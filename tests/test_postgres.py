@@ -522,6 +522,28 @@ class PostgresTests(unittest.TestCase):
         self.call('/api/incidents/review',south,dict(body,rev=row['rev'],state='closed',note='deny'),404)
         self.assertEqual(self.call('/api/incidents/detail',east,body)[1]['state'],'open')
 
+        policy=self.call('/api/autonomy/query',east,dict(scope=scope))[1]['items'][0]
+        job=policy['jobs'][0]
+        approval=dict(scope=scope,id=job['approval'],revision=1,action='approve',note='checked')
+        for session in (south,bob):
+            self.call('/api/desk/act',session,approval,404)
+        self.call('/api/desk/act',east,approval)
+        self.call('/api/autonomy/step',east,dict(scope=scope,id=policy['id'],rev=policy['rev']))
+        for _ in range(150):
+            run=self.call('/api/playbooks/run',east,dict(scope=scope,run_id=job['id']))[1]
+            if run['status']!='running':
+                break
+            time.sleep(.03)
+        self.assertEqual(run['status'],'finished')
+        self.call('/api/playbooks/run',south,dict(scope=scope,run_id=job['id']),404)
+        task=self.call('/api/remedy/query',east,dict(scope=scope))[1]['items'][0]
+        self.call('/api/desk/act',east,dict(scope=scope,id=task['job'],revision=1,action='submit',
+                  performed=now-1200,note='fixture'))
+        request=dict(scope=scope,id=task['id'],rev=task['rev'])
+        self.call('/api/remedy/verify',south,request,404)
+        self.call('/api/remedy/verify',bob,request,403)
+        self.assertEqual(self.call('/api/remedy/verify',east,request)[1]['state'],'quiet')
+
     def test_incident_index_two_web_readers_and_manual_actions(self):
         from tracelens.server import Application
         a=self.a.team.workspace('alice')

@@ -211,14 +211,17 @@ class Workflows(Handoffs):
         if not cluster:
             self.app.agent._claim(key)
         try:
-            with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
+            with (self.app.desk.connect(True) if run.get('policy') else self.store.connect()) as db:
+                if not run.get('policy'):
+                    db.execute('BEGIN IMMEDIATE')
                 if cluster:
                     self.app.agent.claim_in(db,key)
                 if run.get('policy'):
                     policy=self.app.autonomy.read(db,scope,run['policy'])
                     self.app.autonomy.gate(db,scope,run)
-                    if not self.app.autonomy.valid(db,scope,policy,policy['jobs'][-1]):
+                    item=policy['jobs'][-1]
+                    if (self.app.autonomy.approval(db,scope,policy,item)!='approved'
+                            or not self.app.autonomy.valid(db,scope,policy,item)):
                         raise AppError('授权输入已变化。',409)
                 if schedule:
                     self._consume_trigger(db,scope,schedule,key)
@@ -303,11 +306,19 @@ class Workflows(Handoffs):
                     (scope!=DEMO_SOURCE and self.app.intel.scope()!=scope) or
                     (scope==DEMO_SOURCE and authorize is None and self.app.intel.scope()!=scope)):
                 raise Halt('授权或来源已变化。')
-            with self.store.connect() as db:
+            checkpoint=r.get('policy') and (not cache['loaded'] or r['status']=='paused')
+            with (self.app.desk.connect() if checkpoint else self.store.connect()) as db:
                 command=db.execute('SELECT command FROM collaborations WHERE id=?',(r['id'],)).fetchone()[0]
                 if r.get('policy') and command!='stop':
                     if self.app.autonomy.gate(db,scope,r)=='pause':
                         command='pause'
+                    elif checkpoint and command!='pause':
+                        policy=self.app.autonomy.read(db,scope,r['policy'])
+                        item=policy['jobs'][-1]
+                        if (scope!=self.app.intel.scope() or
+                                self.app.autonomy.approval(db,scope,policy,item)!='approved' or
+                                not self.app.autonomy.valid(db,scope,policy,item)):
+                            raise Halt('审批或调查范围已变化。')
                 if r['book_id'] not in TEMPLATES and r['book_id']!='draft' and not db.execute(
                     'SELECT 1 FROM playbooks WHERE scope=? AND id=? AND enabled=1',(scope,r['book_id'])).fetchone():
                     raise Halt('剧本已停用。')

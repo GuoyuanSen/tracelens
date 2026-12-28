@@ -35,6 +35,14 @@ class Policies(Finance):
             time.sleep(.025)
         self.fail(run['status']+' '+run['reason'])
 
+    def test_approval_expiring_during_preparation(self):
+        self.create()
+        self.approve()
+        with patch.object(self.app.autonomy,'approval',side_effect=['approved','invalid']):
+            self.step()
+        self.assertEqual(self.policy()['status'],'tripped')
+        self.assertFalse(self.app.workflows.recent(DEMO_SOURCE))
+
     def test_manual_gate_once_and_replay(self):
         self.create()
         self.step()
@@ -58,6 +66,12 @@ class Policies(Finance):
                 (DEMO_SOURCE,key)).fetchone()[0],2)
 
     def test_pause_running_and_resume(self):
+        self.exercise_pause(False)
+
+    def test_revoked_approval_blocks_resume(self):
+        self.exercise_pause(True)
+
+    def exercise_pause(self,revoke):
         self.create()
         key=self.approve()
         ready,go=threading.Event(),threading.Event()
@@ -72,8 +86,13 @@ class Policies(Finance):
             self.step('pause')
             go.set()
             self.wait(key,'paused')
-            self.step('resume')
-            self.wait(key)
+            if revoke:
+                with patch.object(self.app.autonomy,'approval',return_value='invalid'):
+                    self.step('resume')
+                    self.wait(key,'stopped')
+            else:
+                self.step('resume')
+                self.wait(key)
 
     def test_approval_with_stale_revision_or_rejection(self):
         self.create()
