@@ -59,6 +59,27 @@ class Verification(Finance):
         self.assertEqual(self.task()['rounds'][0]['review'],'已复核终端记录')
         self.assertNotEqual(self.task()['job'],t['job'])
 
+    def test_revoke_while_query_in_flight(self):
+        self.submit_receipt()
+        with patch.object(self.app.watch,'allowed',side_effect=[True,False]):
+            with self.assertRaises(AppError):
+                self.act('verify')
+        self.assertFalse(self.task()['checks'])
+        self.assertNotIn('lease',self.task())
+        self.assertEqual(self.act('verify')['state'],'quiet')
+
+    def test_platform_switch_during_query_discards_result(self):
+        self.submit_receipt()
+        original=DemoClient.logs
+        def switch(client,*args):
+            self.app.post('/api/mode',dict(mode='live'))
+            return original(client,*args)
+        with patch.object(DemoClient,'logs',switch),self.assertRaises(AppError):
+            self.act('verify')
+        self.app.post('/api/mode',dict(mode='demo'))
+        self.assertNotIn('lease',self.task())
+        self.assertFalse(self.task()['checks'])
+
     def test_timing_and_schedule(self):
         self.submit_receipt(-4500)
         self.act('schedule',hours=1)

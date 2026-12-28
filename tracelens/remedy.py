@@ -178,6 +178,9 @@ class Remedy:
                 yield self.inc.identified(db,scope,row)
 
     def verify(self,scope,b,auto=False):
+        allowed=self.app.watch.scheduler_allowed if auto else self.app.watch.allowed
+        if not allowed() or self.app.intel.scope()!=scope:
+            denied()
         with self.desk.connect(True) as db:
             t=self.load(db,scope,b)
             if t.get('lease',0)>now() or (auto and not 0<t['due']<=now()):
@@ -213,7 +216,15 @@ class Remedy:
             current=self.load(db,scope,b)
             if current.get('token')!=t['token']:
                 raise AppError('本次复查已失效。',409)
-            if case:
+            invalid=(scope!=self.app.intel.scope() or not allowed() or self.app.sources.offline()
+                     or 'auditor' in self.desk.info(db)['roles'] or t['lease']<=now())
+            if invalid:
+                # Release only our own lease. Never publish a result after revocation.
+                current.pop('token')
+                current.pop('lease')
+                db.execute('UPDATE inc_remedy SET doc=? WHERE scope=? AND id=?',(pack(current),scope,t['id']))
+                check=None
+            elif case:
                 check=compare(t,analysis,self.known(db,scope,t,end))
                 for hit in check['hits']:
                     if not hit['ref']:
@@ -225,14 +236,17 @@ class Remedy:
                 check.update(case=case['id'],snapshot=case['snapshots'][0]['id'])
             else:
                 check=dict(start=start,end=end,state='gap',gaps=['只读查询失败，请检查授权和来源'],hits=[],count=0)
-            check['auto']=auto
-            t['checks'].append(check)
-            t.pop('token')
-            t.pop('lease')
-            t.update(state=check['state'],due=end+t['interval'] if t['interval'] else 0)
-            if t['state'] in ('persistent','recurrent'):
-                t['due']=0
-            self.save(db,scope,t,('定时' if auto else '手动')+'复查 · '+LABELS[t['state']])
+            if not invalid:
+                check['auto']=auto
+                t['checks'].append(check)
+                t.pop('token')
+                t.pop('lease')
+                t.update(state=check['state'],due=end+t['interval'] if t['interval'] else 0)
+                if t['state'] in ('persistent','recurrent'):
+                    t['due']=0
+                self.save(db,scope,t,('定时' if auto else '手动')+'复查 · '+LABELS[t['state']])
+        if invalid:
+            raise AppError('来源、授权或复查租约已变化，请重新复查。',409)
         return check
 
     def tick(self,scope):
