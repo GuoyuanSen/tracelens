@@ -55,6 +55,17 @@ def now():
     return int(time.time())
 
 
+def matches_target(word,target):
+    if word.rstrip('.').casefold()==target:
+        return True
+    if ':' in target and ':' in word:
+        try:
+            return canonical_target(word)[0]==target
+        except AppError:
+            return False
+    return False
+
+
 def summary(row,rules):
     key,rev,state,raw=row
     doc=json.loads(raw)
@@ -196,7 +207,11 @@ class Incidents:
                 for k,expires,note,event in db.execute(
                   'SELECT signal,expires,note,eid FROM inc_mute WHERE scope=? AND expires>? ORDER BY expires',(scope,now()))}
 
-    def list(self,params=None):
+    @staticmethod
+    def has_target(rows,target):
+        return any(matches_target(r[k],target) for r in rows for k in ('machine','peer','indicator'))
+
+    def list(self,params=None,*,exact_target=None):
         b=params or {}
         scope=self.app.intel.check_scope(b) if params is not None else self.app.intel.scope()
         warning=''
@@ -227,6 +242,13 @@ class Incidents:
                 if not (view=='all' or (view=='active' and pending) or (view=='urgent' and urgent)
                         or (view=='done' and done) or view==item['state'] or (view=='muted' and item['muted'])):
                     continue
+                if exact_target and exact_target not in item['assets']:
+                    terms=json.loads(row[3]).get('terms',[])
+                    # Indexed terms also contain rule and sensor names. Confirm the actual endpoint.
+                    if not any(matches_target(word,exact_target) for word in terms):
+                        continue
+                    if not self.has_target(self.alerts(db,scope,item['id']),exact_target):
+                        continue
                 if term and term not in ' '.join([item['id'],item['title'],*item['assets'],*item['stages']]).casefold():
                     if not any(term in word for word in json.loads(row[3]).get('terms',[])):
                         continue

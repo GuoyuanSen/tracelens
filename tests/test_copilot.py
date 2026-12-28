@@ -28,6 +28,28 @@ class Questions(Finance):
         self.assertFalse(permissions('/api/copilot/ask','POST',{}))
         self.assertEqual(permissions('/api/copilot/ai','POST',{}),{'model','investigate'})
 
+    def test_explicit_address_never_falls_back_to_a_different_asset(self):
+        context=dict(id=self.eid,rev=self.event['rev'])
+        for target in ('2001:db8::a','[2001:db8::1]:443','::1','192.0.2.1','192.0.2.1:','demo.example.com',
+                       '192.0.2.10 和 2001:db8::a','2001:db8::invalid'):
+            with self.subTest(target=target),self.assertRaises(AppError):
+                self.post('copilot/ask',question=target+' 有哪些外连？',**context)
+        answer=self.post('copilot/ask',question='12:30:00 前有反证吗？',**context)
+        self.assertEqual(answer['id'],self.eid)
+        self.assertEqual(self.post('copilot/ask',question='C2-DEMO.EXAMPLE.COM 有哪些外连？')['id'],self.eid)
+
+    def test_ipv6_event_switch_and_followup(self):
+        host='2001:db8::a'
+        row=DemoClient(self.now).dataset()[0]
+        row['machine']=row['net']['src_ip']=host
+        self.app.storage.create(host,DEMO_SOURCE,analyze(host,self.now-86400,self.now,dict(data=[row],total=1)))
+        answer=self.post('copilot/ask',question='[2001:0db8:0:0:0:0:0:a] 有哪些外连？',
+                         id=self.eid,rev=self.event['rev'])
+        self.assertIn(host,answer['assets'])
+        self.assertNotEqual(answer['id'],self.eid)
+        follow=self.post('copilot/ask',question='有反证吗？',id=answer['id'],rev=answer['rev'])
+        self.assertEqual(follow['id'],answer['id'])
+
     def test_preview_is_bound_and_read_only(self):
         scope='https://tdp.example.org'
         app=self.app

@@ -1,6 +1,7 @@
 """Bounded, read-only question routing. No generated SQL, URLs or tool calls."""
 import re
 from .demo import DEMO_SOURCE
+from .evidence import canonical_target
 from .incidents import checked_key
 from .models import number, string
 from .tdp import AppError
@@ -25,6 +26,28 @@ def intent(question):
     return 'review'
 
 
+def question_target(question):
+    """Resolve one explicit target before falling back to the current incident."""
+    targets=set()
+    for word in re.findall(r'[a-z0-9.:-]+',question,re.I|re.ASCII):
+        token=word.rstrip('.')
+        if token.lower().startswith(('ip:','ipv4:','ipv6:')):
+            token=token.split(':',1)[1]
+        if token.count(':')>=2:
+            if re.fullmatch(r'\d{1,2}:\d{2}:\d{2}',token):
+                continue
+        elif '.' in token:
+            token=re.sub(r':\d*$','',token).split(':')[-1]
+            if not re.search(r'\.[a-z]{2,}$|(?:\.\d+){3}$',token,re.I):
+                continue
+        else:
+            continue
+        targets.add(canonical_target(token)[0])
+    if len(targets)>1:
+        raise AppError('一次只能核对一个目标，请分别提问。')
+    return next(iter(targets),None)
+
+
 class Copilot:
     def __init__(self,app):
         self.app=app
@@ -40,13 +63,12 @@ class Copilot:
         if action!='ask':
             raise AppError('不支持的操作。',404)
         key=b.get('id')
-        target=re.search(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}',q,re.I)
+        target=question_target(q)
         if not key or target:
-            term=target.group() if target else ''
-            board=self.app.incidents.list(dict(scope=scope,view='all',q=term))
+            board=self.app.incidents.list(dict(scope=scope,view='all'),exact_target=target)
             keys=[r['id'] for r in board['items']]
             if not keys:
-                raise AppError('没有匹配的已索引事件，请检查平台或目标。',404)
+                raise AppError('没有匹配的已索引事件，本次未沿用其他事件的证据。',404)
             if key not in keys:
                 key=keys[0]
             candidates=board['total']
@@ -54,6 +76,8 @@ class Copilot:
             candidates=1
         key=checked_key(key)
         d=self.app.incidents.detail(scope,key)
+        if target and not self.app.incidents.has_target(d['alerts'],target):
+            raise AppError('事件目标已变化，请重新选择。',409)
         if key==b.get('id') and number(b.get('rev'),1,2**53-1)!=d['rev']:
             raise AppError('事件已更新，请重新选择上下文。',409)
         a=d['assessment']
