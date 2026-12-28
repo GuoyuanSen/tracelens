@@ -3,7 +3,7 @@ import {esc,stamp,badge} from './ui.js';
 const button=(action,title,id='')=>`<button type="button" class="button small" data-action="remedy-${action}" data-id="${id}">${title}</button>`;
 const history=(c,labels)=>`<div class="sec-line"><div><b>${labels[c.state]}</b> · ${c.auto?'定时':'手动'} · 命中 ${c.count} 条
     <p>${stamp(c.start)} 至 ${stamp(c.end)} · 返回 ${c.coverage?.returned??'未知'} 条</p>
-    ${c.hits.map(x=>`<small>${stamp(x.at)} · ${esc(x.name)} · ${esc(x.ref||'已索引 '+x.id.slice(0,10))}</small>`).join('')}
+    ${c.hits.map(x=>`<small>${stamp(x.at)} · ${esc(x.name)} · ${x.case?`<a href="#case/${x.case}/timeline/${x.snapshot}">来源 ${esc(x.source_ref)} ↗</a>`:esc(x.ref||'已索引 '+x.id.slice(0,10))}</small>`).join('')}
     ${c.gaps.map(x=>`<p class="ic-banner">${esc(x)}</p>`).join('')}</div>
     ${c.case?`<a href="#case/${c.case}/timeline/${c.snapshot}">复查快照 ↗</a>`:''}</div>`;
 
@@ -53,7 +53,7 @@ export function createRemedy({api,state,modal,closeModal,route,toast}){
     }
     const fields=k==='close'?'<label class="field">人工复核依据<input name="note" required maxlength="300"></label>':
       k==='schedule'?`<label class="field">间隔小时（0 暂停，最大 168）<input type="number" name="hours" required value="${t.interval/3600||24}" min="0" max="168"></label><p>授权值守按此周期只读复查并保存快照。人工关闭后仍执行。</p>`:
-      `${k==='assign'?`<label class="field">选择资产<select name="asset">${data.assets.map(a=>`<option value="${a.key}">${esc(a.ip)} · ${esc(a.stable||'身份待补')} · ${esc(a.node)}</option>`).join('')}</select></label>`:''}
+      `${k==='assign'?`<label class="field">选择资产<select name="asset">${data.assets.map(a=>`<option value="${a.key}">${esc(a.ip)} · ${esc(a.stable||'身份待补')} · ${esc(a.node)} · ${a.sensor.slice(0,8)}</option>`).join('')}</select></label>`:''}
       <label class="field">责任人<select name="owner">${data.members.map(u=>`<option ${u===(t?.owner||data.actor)?'selected':''}>${esc(u)}</option>`).join('')}</select></label>
       <label class="field">办理期限（分钟）<input name="minutes" type="number" value="1440" min="1" max="43200" required></label>
       <label class="field">处置目标（协作可见）<input name="goal" maxlength="120" value="${esc(t?.goal)}" placeholder="填写脱敏工单号及预期结果" required></label>

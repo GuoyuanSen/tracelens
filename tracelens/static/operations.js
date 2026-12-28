@@ -7,7 +7,7 @@ const parts={system:'系统执行',queue:'等待领取',human:'人工核查',app
 const grains={day:'日',week:'周',month:'月'};
 const heat={green:'稳定',amber:'耗时波动 / 重试',red:'失败 / 逾期',gray:'样本不足'};
 const states={finished:'已完成',failed:'失败',stopped:'已停止',interrupted:'已中断',waiting_human:'待人工',running:'执行中',paused:'暂停'};
-const sources={web:'发起调查',debug:'试跑',timer:'定时复核',watch:'值守触发',mcp:'MCP'};
+const sources={policy:'自主运营策略',web:'发起调查',debug:'试跑',timer:'定时复核',watch:'值守触发',mcp:'MCP'};
 const ratio=n=>n==null?'—':n+'%';
 const duration=n=>n==null?'—':n<1&&n>0?'<1 ms':n<1000?Math.round(n)+' ms':n<60000?+(n/1000).toFixed(1)+' 秒':n<3600000?+(n/60000).toFixed(1)+' 分':+(n/3600000).toFixed(1)+' 小时';
 const seconds=n=>duration(n==null?null:n*1000);

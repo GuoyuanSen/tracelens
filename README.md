@@ -12,6 +12,8 @@
 
 ## 下载安装
 
+本分支为 **v2.0.0 本地开发版**。以下公开下载仍指向 v1.4.0。要体验本分支请用独立演练目录运行源码，详见[自主运营指南](docs/autonomy.md)。
+
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
 | [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Windows-x64-v1.4.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
@@ -23,6 +25,8 @@
 桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0)
 
 > **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
+
+## 本地开发版本
 
 ### [v1.5.0 · 风险处置与验证](docs/remedy.md)
 
@@ -43,6 +47,10 @@
 ### [v1.9.0 · 客户运营](docs/mssp.md)
 
 按逐户授权汇总个人工作区，区分演练与正式来源。切换后办理任务，按授权导出客户报告。
+
+### [v2.0.0 · 自主安全运营](docs/autonomy.md)
+
+基于高优先级事件、覆盖缺口和疑似复发申请人工审批，按预算运行只读剧本，支持暂停、失败保护和逐步回放。
 
 ## v1.4.0 新增智能事件中心
 

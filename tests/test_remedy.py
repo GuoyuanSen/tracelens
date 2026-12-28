@@ -83,9 +83,26 @@ class Verification(Finance):
             return compare(t,a,[])
         self.assertTrue(inspect_row(2)['late'])
         self.assertEqual(inspect_row(2)['state'],'persistent')
+        original=row['device_id']
+        row['device_id']='another-sensor'
+        self.assertEqual(inspect_row(2)['state'],'gap')
+        row['device_id']=original
         row['assets']['asset_id']='other'
         self.assertEqual(inspect_row(2)['state'],'gap')
         self.assertEqual(len(inspect_row(4)['gaps']),2)
+
+    def test_late_ingestion_blocks_closing_a_quiet_window(self):
+        self.submit_receipt()
+        self.assertEqual(self.act('verify')['state'],'quiet')
+        raw=DemoClient(self.now).dataset()[2]
+        raw.update(time=self.now-30,id='late')
+        a=analyze(raw['machine'],self.now-60,self.now,dict(data=[raw],total=1))
+        self.app.storage.create(raw['machine'],DEMO_SOURCE,a)
+        self.app.get('/api/incidents')
+        with self.assertRaises(AppError) as error:
+            self.act('close',note='snapshot changed')
+        self.assertEqual(error.exception.status,409)
+        self.assertEqual(self.act('verify')['state'],'persistent')
 
     def test_stale_wrong_source_and_invalid_completion(self):
         job=self.assign()['job']

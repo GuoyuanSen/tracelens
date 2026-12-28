@@ -78,7 +78,7 @@ def project(event,partial):
     signal=fingerprint([partition,rule,kind,event['phase'],event['direction'],src,dst,event['indicator'],
                         field(raw,'net.dest_port'),field(raw,'net.type'),event['result'],
                         event['severity'],event['connected'],field(raw,'attacker'),field(raw,'victim')])
-    return dict(id=key,at=event['time'],machine=machine or '身份缺失',asset=stable or '',
+    return dict(id=key,at=event['time'],sensor=fingerprint(sensor),machine=machine or '身份缺失',asset=stable or '',
         node=(sensor[1] or sensor[0] or '节点缺失')[:96],peer=peer[:160],indicator=event['indicator'][:256],
         src=src[:100],dst=dst[:100],name=event['name'][:170],kind=kind[:48],
         severity=event['severity'],direction=event['direction'][:48],actor=actor,network=network,

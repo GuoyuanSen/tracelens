@@ -19,6 +19,19 @@ class Profiles(Finance):
             result=self.post('incidents/evidence',id=r['eid'],alert=r['id'],ref=r['ref'],snapshot=r['snapshot'])
             self.assertEqual(r['at'],result['record']['time'])
 
+    def test_same_node_distinct_sensor_and_legacy_recovery(self):
+        import json
+        with self.app.storage.connect() as db:
+            for key,raw in db.execute('SELECT id,doc FROM inc_alerts').fetchall():
+                row=json.loads(raw)
+                row.pop('sensor',None)
+                db.execute('UPDATE inc_alerts SET doc=? WHERE id=?',(json.dumps(row),key))
+        raw=DemoClient(self.now).dataset()[2]
+        raw['device_id']='another-sensor'
+        self.app.storage.create(raw['machine'],DEMO_SOURCE,analyze(raw['machine'],1,self.now,dict(data=[raw],total=1)))
+        self.app.get('/api/incidents')
+        self.assertEqual(sorted(x['count'] for x in self.post('chain/query')['items']),[1,17])
+
     def test_identity_boundaries_and_filters(self):
         raw=DemoClient(self.now).dataset()[2]
         raw['assets']['asset_id']='changed'

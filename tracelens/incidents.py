@@ -18,7 +18,7 @@ from .triage import CAP, MODEL, WINDOW, assess, fingerprint, groups, project
 
 STATES={'open':'待研判','working':'调查中','confirmed':'已确认','benign':'误报','closed':'已关闭'}
 PENDING=('open','working')
-ACTIONS={'remedy':'处置验证','create':'自动聚合','append':'新增来源或证据','merge':'人工合并','split':'人工拆分',
+ACTIONS={'policy':'自主运营','remedy':'处置验证','create':'自动聚合','append':'新增来源或证据','merge':'人工合并','split':'人工拆分',
          'review':'人工研判','mute':'启用静默','restore':'解除静默','model':'模型复核'}
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS inc_events (
@@ -99,6 +99,22 @@ class Incidents:
     def alerts(db,scope,key):
         return [json.loads(r[0]) for r in db.execute(
             'SELECT doc FROM inc_alerts WHERE scope=? AND event_id=? ORDER BY at,id',(scope,key))]
+
+    def identified(self,db,scope,row):
+        # v1.4 stored the node label only. Recover the sensor from a checked source
+        # before associating an old record with observations from other events.
+        if 'sensor' not in row:
+            origin=db.execute('SELECT cid,sid,ref FROM inc_refs WHERE scope=? AND aid=? ORDER BY rowid LIMIT 1',
+                              (scope,row['id'])).fetchone()
+            if not origin:
+                raise AppError('旧告警缺少来源，请核对索引。',409)
+            case=self.store.read_case(db,origin[0])
+            snap=snapshot_for(case,origin[1])
+            original=next((e for e in snap['analysis']['evidence'] if e['ref']==origin[2]),None)
+            if case['source']!=scope or not original or fingerprint(original['raw'])!=row['id']:
+                raise AppError('旧告警来源不一致，请核对原始证据。',409)
+            row['sensor']=project(original,row['partial'])['sensor']
+        return row
 
     def recalculate(self,db,scope,key,manual=False):
         _,rev,state,raw=self.fetch(db,scope,key)

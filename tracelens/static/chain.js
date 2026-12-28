@@ -34,7 +34,7 @@ export function createChain({state,api,modal}){
       <div class="sec-metrics">${Object.entries(x.parts).map(([k,n])=>`<div><small>${esc(k)}</small><strong>+${n}</strong></div>`).join('')}</div>
       <p>全部历史独立告警的关注顺序，分值不代表失陷概率。${x.partial?'部分来源覆盖不全。':''}${x.isolated?'身份不足，单条展示。':''}</p></div>
       <div class="panel sec-card"><h2>处置历史</h2>${d.tasks.map(t=>`<div class="sec-line"><div>${esc(t.goal)} · ${esc(t.owner)}
-      <small>${stamp(t.created)} · 共 ${1+t.rounds.length} 轮 · ${esc(t.review||t.receipt||'等待办理')}</small></div><a href="#remedy/${t.eid}">查看回执与验证 ↗</a></div>`).join('')||'<p>暂无关联处置</p>'}</div>
+      <small>${stamp(t.created)} · 共 ${t.cycles} 轮 · ${esc(t.review||t.receipt||'等待办理')}</small></div><a href="#remedy/${t.eid}">查看回执与验证 ↗</a></div>`).join('')||'<p>暂无关联处置</p>'}</div>
       <div class="panel sec-card"><h2>行为时间线 · ${x.count} 条</h2>
       ${d.observations.length?`<p>同地址关联日志（身份待核） · ${d.observations.map(r=>esc(r.source+' '+r.ref)).join('、')}</p>`:''}
       ${d.facts.map(fact).join('')}<div class="actions">${d.page>1?`<a href="${url(x.key,d.page-1)}">上一页</a>`:''}

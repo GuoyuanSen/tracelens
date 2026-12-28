@@ -132,7 +132,7 @@ class Desk:
         seq=db.execute('INSERT INTO desk.events(scope,job,doc) VALUES (?,?,?)',
                        (scope_key(scope),entry['job'],json.dumps(entry,ensure_ascii=False))).lastrowid
         for name in set(recipients)-{'',None}:
-            if j and (j.get('trial') or j.get('remedy')):
+            if j and (j.get('trial') or j.get('remedy') or j.get('policy')):
                 db.execute('INSERT INTO desk.inbox(seq,scope,recipient,delivery) VALUES (?,?,?,?)',
                            (seq,scope_key(scope),name,'internal'))
                 continue
@@ -238,6 +238,8 @@ class Desk:
         if (state=='review' and me in j['reviewers'] and me not in j['votes']
                 and self.eligible(p,j,me,'reviewer')):
             actions+=['approve','return','reject']
+        if j.get('policy'):
+            return [k for k in actions if k in ('approve','reject','cancel')]
         return actions
 
     @staticmethod
@@ -289,6 +291,8 @@ class Desk:
                evidence=evidence,expired=False,returned=False,rework=False,trial=run['dry'],
                basis=[dict(code=f['code'],title=FACTS.get(f['code'],'关联判断'),status=f['status'],support=f['support'][:10],against=f['against'][:10])
                       for f in packet['facts'][:16]],prior=prior[-10:])
+        if run.get('policy'):
+            j['policy']=run['policy']
         if run.get('remedy'):
             j['remedy']=run['remedy']
         if (shared and not self.lead(p,self.actor)) or (backup!=self.actor and not self.lead(p,backup)):

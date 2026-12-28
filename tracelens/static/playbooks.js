@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const tabs={library:'我的剧本',templates:'模板库',runs:'执行中心',triggers:'自动触发'};
 const states={waiting_human:'待人工处理',finished:'已完成',failed:'失败',skipped:'已跳过',running:'运行中',paused:'已暂停',pausing:'暂停中',
   stopped:'已停止',stopping:'停止中',interrupted:'已中断',waiting:'等待中',awaiting:'待确认'};
-const source={web:'手动执行',mcp:'MCP',debug:'案例试跑',timer:'定时执行',watch:'值守触发'};
+const source={policy:'自主运营策略',web:'手动执行',mcp:'MCP',debug:'案例试跑',timer:'定时执行',watch:'值守触发'};
 const active=r=>['running','paused','pausing','stopping','waiting_human'].includes(r.status);
 const status=s=>badge(states[s]||s,({finished:'green',failed:'red',running:'blue',paused:'orange',awaiting:'orange'})[s]||'outline');
 const btn=(name,title,id='',cls='small')=>`<button type="button" class="button ${cls}" data-action="pb-${name}" data-id="${esc(id)}">${title}</button>`;

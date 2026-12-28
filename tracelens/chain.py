@@ -15,7 +15,7 @@ STAGES={'phishing':'钓鱼访问','file':'文件活动','c2':'远控通信','exp
 def identity(row):
     if not row['asset'] or not row['reliable']:
         return row['id']
-    return fingerprint([row['machine'],row['asset'],row['node']])
+    return fingerprint([row['machine'],row['asset'],row['node'],row['sensor']])
 
 
 def profile(key,rows,tasks):
@@ -62,10 +62,13 @@ class Chain:
             for event,state,doc in db.execute("""SELECT a.event_id,e.state,a.doc FROM inc_alerts a
                  JOIN inc_events e ON e.scope=a.scope AND e.id=a.event_id WHERE a.scope=? ORDER BY a.at,a.id""",(scope,)):
                 r=dict(json.loads(doc),eid=event,state=state)
+                self.app.incidents.identified(db,scope,r)
                 grouped[identity(r)].append(r)
             for doc, in db.execute('SELECT doc FROM inc_remedy WHERE scope=? ORDER BY rowid DESC',(scope,)):
                 t=self.app.remedy.receipt(db,scope,json.loads(doc))
-                histories[t['asset']['key']].append(t)
+                histories[t['asset']['key']].append({k:t.get(k) for k in
+                    ('eid','state','goal','owner','created','receipt','review')})
+                histories[t['asset']['key']][-1]['cycles']=1+len(t['rounds'])
             items=[profile(k,rows,histories[k]) for k,rows in grouped.items()
                    if (not eid or any(r['eid']==eid for r in rows)) and
                    term in ' '.join(rows[0][v] for v in ('machine','asset','node')).casefold()]

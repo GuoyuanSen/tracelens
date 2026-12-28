@@ -128,8 +128,8 @@ function detail(d,j,events){
     </section></div><aside class="dk-stack"><section class="panel"><div class="panel-header"><h2>办理任务</h2>${badge(priority[j.priority],j.priority==='high'?'orange':'outline')}</div>
       <div class="panel-body"><div class="actions">${['take','submit','revise','approve','return','reject','move','replace','cancel'].filter(k=>j.actions.includes(k)&&(d.team||!['move','replace'].includes(k)||j.status==='overdue')).map(k=>
         btn(k,!d.team&&['move','replace'].includes(k)?'重新计时':buttons[k],j.id,['take','submit','revise','approve'].includes(k)?'primary':['reject','cancel'].includes(k)?'stop small':'small')).join('')||'<small>当前无可用操作</small>'}</div>
-      <p class="dk-note">${review?'同意仅对本轮意见有效。退回补证将清空当前票数。驳回会终止本次剧本。':'提交核查时请附上可验证的依据及引用，意见将随剧本传给下游复核人。'}</p>
-      ${j.run&&j.remedy?'<a href="#remedy">返回处置验证 ↗</a>':j.run?`<a href="#playbooks/run/${j.run}">查看剧本执行与报告 ↗</a>`:''}</div></section>
+      <p class="dk-note">${j.policy?'审批只允许单次本地调查。请核对快照摘要、剧本和授权范围。':j.remedy?'请确认实际完成时间和工单依据。回执将交由发起人在处置验证中复查。':review?'同意仅对本轮意见有效。退回补证将清空当前票数。驳回会终止本次剧本。':'提交核查时请附上可验证的依据及引用，意见将随剧本传给下游复核人。'}</p>
+      ${j.run&&j.policy?'<a href="#autonomy">查看自主运营策略 ↗</a>':j.run&&j.remedy?'<a href="#remedy">返回处置验证 ↗</a>':j.run?`<a href="#playbooks/run/${j.run}">查看剧本执行与报告 ↗</a>`:''}</div></section>
     <section class="panel"><div class="panel-header"><h2>办理记录</h2><small>最新在前</small></div>${timeline(d,events)}</section></aside></div>`;
 }
 

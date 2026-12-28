@@ -71,6 +71,8 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path.startswith('/api/autonomy/'):
+        return set() if path=='/api/autonomy/query' else {'automate','investigate'}
     if path=='/api/mssp/query':
         return set()
     if path=='/api/copilot/ask':

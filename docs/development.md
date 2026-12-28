@@ -9,6 +9,8 @@ python3 scripts/verify_mcp.py
 python3 scripts/package.py
 ```
 
+可选浏览器回归使用 Node.js 18+、本机 Chrome 与 playwright-core 1.57。在独立验证目录安装该模块后，从仓库根目录执行 `NODE_PATH=build/qa/node_modules node scripts/verify_roadmap.cjs`（按实际安装路径调整 NODE_PATH）。脚本使用临时数据和回环随机端口，覆盖分派、回执、复发重开、画像引用、窄屏布局、报告下载、追问、单工作区看板、策略审批及回放。
+
 多租户和集群测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。
 
 在安装 Helm 3 和 PyYAML 的环境执行 `python3 scripts/check_helm.py` 检查渲染结果、权限边界、可选资源和无效参数。使用 promtool 从 `monitoring` 目录运行 `promtool test rules alerts-test.yaml` 验证规则触发和恢复。Kubernetes 实机测试见[部署指南](kubernetes.md)。
@@ -19,6 +21,7 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  autonomy.py       自主安全运营
   mssp.py       客户运营
   copilot.py       调查助手
   value.py       价值驾驶舱

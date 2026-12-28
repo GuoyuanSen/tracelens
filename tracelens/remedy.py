@@ -24,8 +24,8 @@ def assets(rows):
     for a in rows:
         if not a['reliable']:
             continue
-        key=fingerprint([a['machine'],a['asset'],a['node']])
-        item=result.setdefault(key,dict(key=key,ip=a['machine'],stable=a['asset'],node=a['node'],
+        key=fingerprint([a['machine'],a['asset'],a['node'],a['sensor']])
+        item=result.setdefault(key,dict(key=key,ip=a['machine'],stable=a['asset'],node=a['node'],sensor=a['sensor'],
                                        first=a['at'],before=[],patterns=[]))
         item['before'].append(a['id'])
         pair=[a['band'],a['kind']]
@@ -41,6 +41,8 @@ def compare(t,analysis,known):
     gaps=[]
     if analysis['coverage']['partial']:
         gaps.append('返回结果截断、丢弃或总量未知')
+    if not asset.get('sensor'):
+        gaps.append('原任务的采集设备无法唯一确认')
     if not asset['stable']:
         gaps.append('基线缺少稳定资产标识')
     if start>t['performed']:
@@ -53,7 +55,8 @@ def compare(t,analysis,known):
         if r['id'] in seen or r['machine']!=asset['ip'] or not t['performed']<r['at']<=end:
             return
         seen.add(r['id'])
-        if not r['reliable'] or r['asset']!=asset['stable'] or r['node']!=asset['node']:
+        if (not r['reliable'] or r['asset']!=asset['stable'] or r['node']!=asset['node']
+                or r.get('sensor')!=asset.get('sensor')):
             gaps.append('同地址的资产标识、角色或采集节点不一致')
         elif asset['stable'] and [r['band'],r['kind']] in asset['patterns']:
             matches[r['id']]=dict(at=r['at'],ref=ref,id=r['id'],name=r['name'])
@@ -74,7 +77,8 @@ def compare(t,analysis,known):
     else:
         state='verified' if cutoff else 'quiet'
     return dict(start=start,end=end,state=state,gaps=list(dict.fromkeys(gaps)),late=late,
-                count=len(matches),hits=list(matches.values())[:20],coverage=analysis['coverage'])
+                count=len(matches),hits=sorted(matches.values(),key=lambda m:-m['at'])[:20],
+                coverage=analysis['coverage'])
 
 
 class Remedy:
@@ -85,12 +89,23 @@ class Remedy:
         with app.storage.connect() as db:
             db.executescript(SCHEMA)
 
+    def choices(self,db,scope,eid):
+        return assets(self.inc.identified(db,scope,r) for r in self.inc.alerts(db,scope,eid))
+
     def receipt(self,db,scope,t):
         row=db.execute('SELECT doc FROM desk.jobs WHERE scope=? AND owner=? AND id=?',
                        (scope_key(scope),self.desk.actor,t['job'])).fetchone()
         if not row:
             raise AppError('协作回执不可用。',409)
         j=json.loads(row[0])
+        if 'sensor' not in t['asset']:
+            # Resolve the old node-only identity without moving evidence between sensors.
+            previous=set(t['asset']['before'])
+            candidates=[a for a in self.choices(db,scope,t['eid']).values() if previous.intersection(a['before'])]
+            if len(candidates)==1 and previous<=set(candidates[0]['before']):
+                t['asset'].update(sensor=candidates[0]['sensor'],key=candidates[0]['key'])
+            else:
+                t['asset']['sensor']=''
         t.update(owner=j['assignee'],deadline=j['due'],job_state=j['status'])
         if t['state']=='assigned':
             if j['status']=='submitted':
@@ -120,12 +135,13 @@ class Remedy:
             event=self.inc.fetch(db,scope,eid,number(b.get('rev'),1,2**53-1))
             if event[2] in ('closed','benign'):
                 raise AppError('请先重新打开事件。',409)
-            asset=assets(self.inc.alerts(db,scope,eid)).get(checked_key(b.get('asset'),64))
+            asset=self.choices(db,scope,eid).get(checked_key(b.get('asset'),64))
             if not asset:
                 raise AppError('资产身份不可用。',409)
-            for d, in db.execute('SELECT doc FROM inc_remedy WHERE scope=? AND eid=? AND asset=?',
-                                 (scope,eid,asset['key'])):
-                if self.receipt(db,scope,json.loads(d))['state']!='cancelled':
+            for d, in db.execute('SELECT doc FROM inc_remedy WHERE scope=? AND eid=?',(scope,eid)):
+                existing=self.receipt(db,scope,json.loads(d))
+                if existing['state']!='cancelled' and (existing['asset']['key']==asset['key']
+                        or set(existing['asset']['before']).intersection(asset['before'])):
                     raise AppError('该资产已分派，请在原任务继续。',409)
         else:
             asset=prior['asset']
@@ -153,6 +169,13 @@ class Remedy:
             t['due']=now()+t['interval']
         self.save(db,scope,t,('重新分派' if prior else '分派')+'给 '+owner+' · '+goal)
         return dict(id=key,job=t['job'])
+
+    def known(self,db,scope,t,end):
+        for raw, in db.execute('SELECT doc FROM inc_alerts WHERE scope=? AND at>? AND at<=?',
+                               (scope,t['performed'],end)):
+            row=json.loads(raw)
+            if row['machine']==t['asset']['ip']:
+                yield self.inc.identified(db,scope,row)
 
     def verify(self,scope,b,auto=False):
         with self.desk.connect(True) as db:
@@ -191,9 +214,13 @@ class Remedy:
             if current.get('token')!=t['token']:
                 raise AppError('本次复查已失效。',409)
             if case:
-                rows=db.execute('SELECT doc FROM inc_alerts WHERE scope=? AND at>? AND at<=?',
-                                (scope,t['performed'],end))
-                check=compare(t,analysis,(json.loads(d) for d, in rows))
+                check=compare(t,analysis,self.known(db,scope,t,end))
+                for hit in check['hits']:
+                    if not hit['ref']:
+                        source=db.execute('SELECT cid,sid,ref FROM inc_refs WHERE scope=? AND aid=? ORDER BY rowid LIMIT 1',
+                                          (scope,hit['id'])).fetchone()
+                        if source:
+                            hit.update(case=source[0],snapshot=source[1],source_ref=source[2])
                 db.execute('INSERT INTO cases VALUES(?,?,?)',(case['id'],pack(case),case['updated_at']))
                 check.update(case=case['id'],snapshot=case['snapshots'][0]['id'])
             else:
@@ -232,7 +259,7 @@ class Remedy:
                 if b.get('eid'):
                     eid=checked_key(b['eid'])
                     row=self.inc.fetch(db,scope,eid)
-                    options=list(assets(self.inc.alerts(db,scope,eid)).values())
+                    options=list(self.choices(db,scope,eid).values())
                     items=[x for x in items if x['eid']==eid]
                 for t in items:
                     t.pop('token',None)
@@ -258,6 +285,10 @@ class Remedy:
             elif action=='close' and t['state']=='quiet':
                 if now()-t['checks'][-1]['end']>3600:
                     raise AppError('复查超过一小时，请再次核实。',409)
+                last=t['checks'][-1]
+                window=dict(time_from=last['start'],time_to=now(),coverage=last['coverage'],evidence=[])
+                if compare(t,window,self.known(db,scope,t,window['time_to']))['state']!='quiet':
+                    raise AppError('已索引证据发生变化，请重新复查后再关闭。',409)
                 note=string(b.get('note'),300)
                 t.update(verified_until=t['checks'][-1]['end'],review=note,state='verified',closed=now())
                 note='人工验证关闭 · '+note

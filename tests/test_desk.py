@@ -260,6 +260,36 @@ class TeamReviewTests(DeskBase):
         self.act(self.active(self.bob),'submit',self.bob)
         return self.wait(r,node='approve')
 
+    def test_private_remediation_and_policy_reviewer_revocation(self):
+        for app in (self.app,self.bob,self.carol):
+            app.post('/api/mode',dict(mode='demo'))
+        self.scope=self.app.intel.scope()
+        now=int(time.time())
+        self.app.post('/api/investigate',dict(ip='192.0.2.10',time_from=now-86400,time_to=now))
+        event=self.app.get('/api/incidents')['items'][0]
+        body=dict(scope=self.scope,eid=event['id'])
+        asset=self.app.post('/api/remedy/query',body)['assets'][0]
+        self.app.post('/api/remedy/assign',dict(body,rev=event['rev'],owner='bob',asset=asset['key'],
+                      goal='工单核查',minutes=60))
+        j=self.active(self.bob)
+        self.assertNotIn('192.0.2.10',json.dumps(j))
+        self.assertFalse(self.bob.post('/api/remedy/query',dict(scope=self.scope))['items'])
+        with self.assertRaises(AppError):
+            self.act(j,'submit',self.carol,performed=now-120)
+        self.act(j,'submit',self.bob,performed=now-120)
+        self.assertEqual(self.app.post('/api/remedy/query',body)['items'][0]['owner'],'bob')
+        self.app.post('/api/autonomy/create',dict(scope=self.scope,consent=True,reviewer='carol',
+                      priority=3,book='outbound',rule='priority',limit=1))
+        gate=self.active(self.carol)
+        with self.assertRaises(AppError):
+            self.act(gate,'approve',self.app)
+        self.act(gate,'approve',self.carol)
+        self.configure('carol',[])
+        self.app.autonomy.tick(self.scope)
+        p=self.app.post('/api/autonomy/query',dict(scope=self.scope))['items'][0]
+        self.assertEqual((p['status'],p['used']),('tripped',0))
+        self.assertFalse(self.app.workflows.recent(self.scope))
+
     def test_multi_vote_return_and_replay_rejection(self):
         r=self.review()
         j=self.active(self.carol)

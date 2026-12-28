@@ -504,10 +504,13 @@ class PostgresTests(unittest.TestCase):
             targets=['192.0.2.10','192.0.2.20'],time_from=now-86400,time_to=now))
         row=self.call('/api/incidents',east)[1]['items'][0]
         body=dict(scope=scope,id=row['id'])
+        self.call('/api/autonomy/create',east,dict(scope=scope,priority=3,rule='priority',book='outbound',
+            reviewer='alice',limit=1,consent=True))
         q=self.call('/api/remedy/query',east,dict(scope=scope,eid=row['id']))[1]
         self.call('/api/remedy/assign',east,dict(scope=scope,eid=row['id'],rev=q['rev'],
             asset=q['assets'][0]['key'],owner='alice',minutes=60,goal='receipt'))
         for session in (south,bob):
+            self.assertFalse(self.call('/api/autonomy/query',session,dict(scope=scope))[1]['items'])
             self.call('/api/copilot/ask',session,dict(body,rev=row['rev'],question='风险'),404)
             self.assertFalse(self.call('/api/value/query',session,dict(scope=scope))[1]['rows'])
             self.assertFalse(self.call('/api/chain/query',session,dict(scope=scope))[1]['items'])

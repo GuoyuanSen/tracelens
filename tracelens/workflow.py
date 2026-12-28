@@ -215,6 +215,11 @@ class Workflows(Handoffs):
                 db.execute('BEGIN IMMEDIATE')
                 if cluster:
                     self.app.agent.claim_in(db,key)
+                if run.get('policy'):
+                    policy=self.app.autonomy.read(db,scope,run['policy'])
+                    self.app.autonomy.gate(db,scope,run)
+                    if not self.app.autonomy.valid(db,scope,policy,policy['jobs'][-1]):
+                        raise AppError('授权输入已变化。',409)
                 if schedule:
                     self._consume_trigger(db,scope,schedule,key)
                 prior=None
@@ -300,6 +305,9 @@ class Workflows(Handoffs):
                 raise Halt('授权或来源已变化。')
             with self.store.connect() as db:
                 command=db.execute('SELECT command FROM collaborations WHERE id=?',(r['id'],)).fetchone()[0]
+                if r.get('policy') and command!='stop':
+                    if self.app.autonomy.gate(db,scope,r)=='pause':
+                        command='pause'
                 if r['book_id'] not in TEMPLATES and r['book_id']!='draft' and not db.execute(
                     'SELECT 1 FROM playbooks WHERE scope=? AND id=? AND enabled=1',(scope,r['book_id'])).fetchone():
                     raise Halt('剧本已停用。')
@@ -324,6 +332,10 @@ class Workflows(Handoffs):
         else:
             case=self.store.get(r['case_id'])
             snap=snapshot_for(case,r['snapshot_id'])
+            if r.get('policy'):
+                from .triage import fingerprint as input_hash
+                if input_hash(snap['analysis'])!=r['approved_input']:
+                    raise Halt('审批快照内容已变化。')
             cache['input_signature']=fingerprint(snap['analysis'])
             data=Evidence(self.app,scope,r)
             data.collect(case,snap)
