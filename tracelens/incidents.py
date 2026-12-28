@@ -383,7 +383,7 @@ class Incidents:
         # Capture commits precede indexing. A full index must not cause users to resubmit a saved query.
         return {'results':result}
 
-    def review_model(self,scope,b,send):
+    def review_model(self,scope,b,send,question=None):
         if scope==DEMO_SOURCE or self.app.sources.offline():
             raise AppError('演练或离线模式只使用本地初判。',403)
         key,rev=checked_key(b.get('id')),number(b.get('rev'),1,2**53-1)
@@ -408,16 +408,27 @@ class Incidents:
         analysis=dict(ip='关联事件',time_from=0,time_to=records[-1]['time'],target_kind='incident',
                       evidence=records,coverage={'partial':any(r['partial'] for r in rows)},
                       gaps=['时间为相对秒数；已移除目标、规则原文与身份，缺少终端执行证据。'])
+        packet=evidence_packet(analysis)
+        history=None
+        if question:
+            history={'question':question}
+            packet['history']=history
         data=self.app.adviser._sign(dict(endpoint=model['url'],model=model['model'],revision=model['rev'],
-             event=key,rev=rev,scope_hash=fingerprint(scope),packet=evidence_packet(analysis)))
+             event=key,rev=rev,scope_hash=fingerprint(scope),packet=packet))
         if not send:
             return self.app.adviser._issue(data,secret)
         self.app.adviser._consume(data,b.get('approval'),secret)
         if scope!=self.app.intel.scope() or config.get('ai_key','')!=secret:
             raise AppError('模型或平台已变化。',409)
-        result=self.app.models.classic(generate,config,analysis,None)
+        result=self.app.models.classic(generate,config,analysis,history)
         if secret and secret in result['text']:
             raise AppError('模型返回了敏感内容，结果未保存。',502)
+        if question:
+            with self.transaction() as db:
+                self.fetch(db,scope,key,rev)
+            if scope!=self.app.intel.scope():
+                raise AppError('来源已切换。',409)
+            return {'claims':result['claims']}
         with self.transaction(True) as db:
             row=self.fetch(db,scope,key,rev)
             doc=json.loads(row[3])

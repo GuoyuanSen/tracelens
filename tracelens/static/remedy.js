@@ -58,7 +58,7 @@ export function createRemedy({api,state,modal,closeModal,route,toast}){
       <label class="field">办理期限（分钟）<input name="minutes" type="number" value="1440" min="1" max="43200" required></label>
       <label class="field">处置目标（协作可见）<input name="goal" maxlength="120" value="${esc(t?.goal)}" placeholder="填写脱敏工单号及预期结果" required></label>
       <small>仅创建站内任务。请通过已授权的内部工单传递具体身份，不填写密钥或原始日志。</small>`;
-    modal(btn.textContent,`<form class="ic-form" id="remedy-${k}">${fields}<footer class="form-footer"><span class="inline-error"></span><button class="button primary" type="submit">确认</button></footer></form>`);
+    modal(({assign:"按资产分派",reopen:"重开并分派",schedule:"定时验证",close:"人工验证关闭"})[k],`<form class="ic-form" id="remedy-${k}">${fields}<footer class="form-footer"><span class="inline-error"></span><button class="button primary" type="submit">确认</button></footer></form>`);
   }
   async function submit(f,v){
     const key=f.id.slice(7);

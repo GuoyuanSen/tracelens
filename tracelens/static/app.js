@@ -1,6 +1,7 @@
 import {createRemedy} from './remedy.js';
 import {createChain} from './chain.js';
 import {createValue} from './value.js';
+import {createCopilot} from './copilot.js';
 import {createIncidents} from './incidents.js';
 import {createIdentity} from './identity.js';
 import {createShell} from './shell.js';
@@ -39,6 +40,7 @@ const incidents=createIncidents({state,api,modal,closeModal,toast,route,setConfi
 const remedy=createRemedy({state,api,modal,closeModal,toast,route});
 const chain=createChain({state,api,modal,closeModal,toast,route});
 const value=createValue({state,api,modal,closeModal,toast,route});
+const copilot=createCopilot({state,api,modal,closeModal,toast,route});
 const shell=createShell({state,api,modal,closeModal,toast,route});
 const workspace=createWorkspace({state,api,desk,modal,closeModal,toast,setConfig,route});
 const library=createLibrary({state,api,modal,closeModal,toast,route});
@@ -134,6 +136,7 @@ async function route() {
     if(page==='remedy')return await remedy.show(id,tab,snapshotId);
     if(page==='chain')return await chain.show(id,tab,snapshotId);
     if(page==='value')return await value.show(id,tab,snapshotId);
+    if(page==='copilot')return await copilot.show(id,tab,snapshotId);
     if(page==='incidents')return await incidents.show(id);
     if(page==='identity')return await identity.show(id);
     if(page==='system')return await shell.system();
@@ -374,6 +377,7 @@ document.addEventListener('click',event=>{
   if(name.startsWith('remedy-'))return action(button,()=>remedy.click(button));
   if(name.startsWith('chain-'))return action(button,()=>chain.click(button));
   if(name.startsWith('value-'))return action(button,()=>value.click(button));
+  if(name.startsWith('copilot-'))return action(button,()=>copilot.click(button));
   if(name.startsWith('ic-'))return action(button,()=>incidents.click(button));
   if(name.startsWith('iam-'))return action(button,()=>identity.click(button));
   if(name.startsWith('tl-'))return action(button,()=>['tl-find','tl-theme','tl-launch','tl-domain','tl-fill'].includes(name)?shell.click(button):workspace.click(button));
@@ -468,6 +472,7 @@ document.addEventListener('submit',event=>{
     if(form.id.startsWith('remedy-'))return remedy.submit(form,values);
     if(form.id.startsWith('chain-'))return chain.submit(form,values);
     if(form.id.startsWith('value-'))return value.submit(form,values);
+    if(form.id.startsWith('copilot-'))return copilot.submit(form,values);
     if(form.id.startsWith('ic-'))return incidents.submit(form,values);
     if(form.id.startsWith('iam-'))return identity.submit(form,values);
     if(form.id==='tl-launch')return shell.submit(form,values);

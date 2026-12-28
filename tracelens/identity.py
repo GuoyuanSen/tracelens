@@ -71,6 +71,10 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/copilot/ask':
+        return set()
+    if path in ('/api/copilot/preview','/api/copilot/ai'):
+        return {'model','investigate'}
     if path=='/api/value/export':
         return {'export'}
     if path in ('/api/value/query','/api/chain/query','/api/remedy/query'):

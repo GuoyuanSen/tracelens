@@ -109,7 +109,7 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
        ${status(t)}<code>INC-${t.id.slice(0,10).toUpperCase()}</code>${badge(t.muted?'静默中':board.states[t.state],'outline')}
        ${t.manual?badge('人工分组','blue'):''}</div>${can('investigate')?btn('review','人工研判','','primary small'):''}</div>
        <h2>${esc(t.title)}</h2><p>${t.count} 条独立告警　/　${t.bursts} 组信号　/　${t.assets.length} 个资产标识</p>
-       <div class="actions"><a class="button small" href="#chain/${t.id}">资产画像</a><a class="button small" href="#remedy/${t.id}">处置验证</a>${anchor(first,'来源档案')}
+       <div class="actions"><a class="button small" href="#copilot/${t.id}">调查助手</a><a class="button small" href="#chain/${t.id}">资产画像</a><a class="button small" href="#remedy/${t.id}">处置验证</a>${anchor(first,'来源档案')}
        ${can('investigate')?`<a class="ic-link" href="#collab/new/${esc(first.case)}/${esc(first.snapshot)}">协同调查 ↗</a>
         ${open?btn('merge','合并')+(t.count>1?btn('split','拆分'):''):''}
         ${!t.protected&&t.state==='open'&&t.assessment.signals.length===1&&!t.muted?btn('mute','设置静默'):''}

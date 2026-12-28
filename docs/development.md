@@ -19,6 +19,7 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  copilot.py       调查助手
   value.py       价值驾驶舱
   chain.py       攻击链与资产画像
   remedy.py       风险处置与验证

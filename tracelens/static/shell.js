@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const areas=[
   ['工作台','home',[['home','工作台'],['overview','告警总览']]],
   ['事件','incidents',[['incidents','智能事件中心'],['remedy','处置验证'],['chain','攻击链与资产画像']]],
-  ['调查','cases',[['cases','调查档案'],['overview','告警主机'],['agent','自主调查'],['collab','协同调查']]],
+  ['调查','cases',[['cases','调查档案'],['copilot','调查助手'],['overview','告警主机'],['agent','自主调查'],['collab','协同调查']]],
   ['情报','intel',[['intel','情报中心'],['fusion','证据关联'],['graph','关系图谱'],['exchange','情报交换'],['memory','知识库']]],
   ['自动化','playbooks',[['playbooks','剧本中心'],['market','模板市场'],['playbooks/runs','执行中心'],['playbooks/triggers','自动触发'],['watch','持续值守']]],
   ['协作','desk',[['desk','协作中心']]],

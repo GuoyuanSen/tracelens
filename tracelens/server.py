@@ -21,6 +21,7 @@ from .workspace import Workspace
 from .remedy import Remedy
 from .chain import Chain
 from .value import Value
+from .copilot import Copilot
 from .incidents import Incidents
 from .market import Market
 from .operations import Operations
@@ -47,6 +48,7 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/remedy.js': ('remedy.js','text/javascript; charset=utf-8'),
          '/chain.js': ('chain.js','text/javascript; charset=utf-8'),
          '/value.js': ('value.js','text/javascript; charset=utf-8'),
+         '/copilot.js': ('copilot.js','text/javascript; charset=utf-8'),
          '/incidents.js': ('incidents.js','text/javascript; charset=utf-8'),
          '/security.css': ('security.css','text/css; charset=utf-8'),
          '/incidents.css': ('incidents.css','text/css; charset=utf-8'),
@@ -124,6 +126,7 @@ class Application:
         self.ops = Operations(self)
         self.workspace = Workspace(self)
         self.incidents = Incidents(self,account)
+        self.copilot = Copilot(self)
         self.value = Value(self)
         self.chain = Chain(self)
         self.remedy = Remedy(self)
@@ -257,6 +260,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/copilot/') and path.count('/')==3:
+            return self.copilot.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/value/') and path.count('/')==3:
             return self.value.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/chain/') and path.count('/')==3:
