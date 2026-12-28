@@ -1,3 +1,4 @@
+import {createIdentity} from './identity.js';
 import {createShell} from './shell.js';
 import {createWorkspace,welcome} from './workspace.js';
 import {createLibrary} from './library.js';
@@ -29,6 +30,7 @@ const noteDrafts=new Map(),timelineFilters=new Map();
 const market=createMarket({state,api,modal,closeModal,toast,route});
 const ops=createOperations({state,api,modal,toast,route});
 const desk=createDesk({state,api,modal,closeModal,toast,route});
+const identity=createIdentity({state,api,route,modal,closeModal,toast});
 const shell=createShell({state,api,modal,closeModal,toast,route});
 const workspace=createWorkspace({state,api,desk,modal,closeModal,toast,setConfig,route});
 const library=createLibrary({state,api,modal,closeModal,toast,route});
@@ -50,13 +52,20 @@ function severityBadge(value) {const n=Number(value);return badge(severities[n]|
 function statusBadge(value) {return badge(statuses[value]||value,value==='closed'?'green':value==='monitoring'?'orange':'blue');}
 function busy(message='正在查询…') {return `<div class="loading"><span class="spinner"></span>${esc(message)}</div>`;}
 function empty(title,text,action='') {return `<div class="empty"><div class="empty-symbol">◎</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${action}</div>`;}
+let lastInput=Date.now();
+for(const event of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(event,e=>{
+  if(e.isTrusted)lastInput=Date.now();
+},{passive:true});
 async function api(path, body) {
   const read=body===undefined,controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),read?30000:240000);
   try{
-    const response=await fetch(path,{method:read?'GET':'POST',headers:{'Content-Type':'application/json','X-TraceLens-Token':state.token},
+    const response=await fetch(path,{method:read?'GET':'POST',headers:{'Content-Type':'application/json','X-TraceLens-Token':state.token,'X-TraceLens-Activity':Date.now()-lastInput<15000?'1':'0'},
       body:JSON.stringify(body),signal:controller.signal});
-    if(response.status===401)throw new Error('登录状态失效，请重新登录。');
+    if(response.status===401){
+      if(state.account||path==='/api/bootstrap')location.replace('/login?error=session');
+      throw new Error('登录状态失效，请重新登录。');
+    }
     if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('服务未返回有效数据，请检查代理或工作台服务。');
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'本次操作未完成，请检查连接和权限。');
@@ -114,6 +123,7 @@ async function route() {
   $('#main').innerHTML=busy('正在加载…');
   try {
     if(!page||page==='home')return await workspace.show();
+    if(page==='identity')return await identity.show(id);
     if(page==='system')return await shell.system();
     if(page==='about')return shell.about();
     if(page==='market')return await market.show(id,tab,snapshotId);
@@ -349,6 +359,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
   const name=button.dataset.action;
   if(button.closest('.tl-extra'))button.closest('.tl-extra').open=false;
+  if(name.startsWith('iam-'))return action(button,()=>identity.click(button));
   if(name.startsWith('tl-'))return action(button,()=>['tl-find','tl-theme','tl-launch','tl-domain','tl-fill'].includes(name)?shell.click(button):workspace.click(button));
   if(name.startsWith('lib-'))return action(button,()=>library.click(button));
   if(name.startsWith('mk-'))return action(button,()=>market.click(button));
@@ -438,6 +449,7 @@ document.addEventListener('submit',event=>{
   event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]');
   const values=Object.fromEntries(new FormData(form));
   action(button,async()=>{
+    if(form.id.startsWith('iam-'))return identity.submit(form,values);
     if(form.id==='tl-launch')return shell.submit(form,values);
     if(form.id.startsWith('lib-'))return library.submit(form,values);
     if(form.id.startsWith('mk-'))return market.submit(form,values);
@@ -501,7 +513,10 @@ try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
   state.account=bootstrap.account;state.identity=bootstrap.identity;state.version=bootstrap.version;
   $('#app-version').textContent='v'+bootstrap.version;
   if(state.account) {
-    $('.local-mark').textContent='Team · '+state.account;
+    state.permissions=bootstrap.permissions||[];state.org=bootstrap.organization;
+    $('.local-mark').textContent='Team · '+state.org+' · '+state.account;
+    $('.avatar').href='#identity';
+    $('#iam-logout').hidden=false;
 
     $('.avatar').textContent=state.account.slice(0,2).toUpperCase();
     $('.avatar').title=state.account;

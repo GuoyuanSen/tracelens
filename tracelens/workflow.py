@@ -282,7 +282,7 @@ class Workflows(Handoffs):
 
     def _check(self,scope,r,cache,authorize):
         while True:
-            if (not self.app.agent._continue(r['id']) or not self.app.watch.allowed() or
+            if (not self.app.agent._continue(r['id']) or not self.app.watch.scheduler_allowed() or
                     (authorize is not None and not authorize()) or
                     (scope!=DEMO_SOURCE and self.app.intel.scope()!=scope) or
                     (scope==DEMO_SOURCE and authorize is None and self.app.intel.scope()!=scope)):
@@ -604,13 +604,13 @@ class Workflows(Handoffs):
             raise AppError('触发器已停用或更新。',409)
 
     def tick(self):
-        if self.app.watch.allowed():
+        if self.app.watch.scheduler_allowed():
             current=self.app.intel.scope()
             self.app.desk.housekeeping(current)
             self.pump(current)
         scope=self.app.watch.source()
         now=int(time.time())
-        if not scope or not self.app.watch.allowed() or (scope!=DEMO_SOURCE and self.app.sources.offline()):
+        if not scope or not self.app.watch.scheduler_allowed() or (scope!=DEMO_SOURCE and self.app.sources.offline()):
             return
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

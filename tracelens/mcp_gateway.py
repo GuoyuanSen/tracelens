@@ -29,6 +29,7 @@ class Gateway:
         self.storage = app.storage
         self.account = account or 'local'
         self.origin = origin
+        self.enterprise = None
         self._preview = None
         self._lock = threading.Lock()
         with self.storage.connect() as db:
@@ -37,6 +38,7 @@ class Gateway:
                 CREATE TABLE IF NOT EXISTS mcp_tokens (id TEXT PRIMARY KEY, digest TEXT NOT NULL,
                     name TEXT NOT NULL, source TEXT NOT NULL, writes INTEGER NOT NULL, expires INTEGER NOT NULL,
                     created INTEGER NOT NULL, revoked INTEGER, seen INTEGER, unmasked INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS mcp_identity_epoch (id TEXT PRIMARY KEY,revision INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS mcp_collab_access (
                     id TEXT PRIMARY KEY, can_start INTEGER NOT NULL, can_stop INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS mcp_playbook_access (
@@ -118,6 +120,8 @@ class Gateway:
         with self.storage.connect() as db:
             db.execute('INSERT INTO mcp_tokens VALUES (?,?,?,?,?,?,?,NULL,NULL,?)',
                        (key, digest, name.strip(), source, writes, now + days * 86400, now, unmasked))
+            if self.enterprise:
+                db.execute('INSERT INTO mcp_identity_epoch VALUES(?,?)',(key,self.enterprise.generation(self.account)))
             db.execute('INSERT INTO mcp_collab_access VALUES (?,?,?)',(key,can_start,can_stop))
             db.execute('INSERT INTO mcp_playbook_access VALUES (?,?,?,?)',(key,pb_start,pb_stop,json.dumps(books)))
         return {'token': token, 'id': key, 'expires': now + days * 86400}
@@ -143,7 +147,17 @@ class Gateway:
                              (match[2], now)).fetchone()
             if not row or not hmac.compare_digest(row[0], hashlib.sha256(token.encode()).hexdigest()):
                 raise AppError('MCP 令牌无效或已过期。', 401)
+            epoch=db.execute('SELECT revision FROM mcp_identity_epoch WHERE id=?',(match[2],)).fetchone()
+            revision=epoch[0] if epoch else 0
+            if self.enterprise and not self.enterprise.permits(self.account,'mcp',generation=revision):
+                raise AppError('账号或令牌授权已变化。',401)
             policy = self.policy()
+            if self.enterprise:
+                caps=self.enterprise.capabilities(self.account)
+                if 'investigate' not in caps:
+                    policy['tools']=[t for t in policy['tools'] if t not in WRITES and t not in ('get_security_overview','list_alert_hosts')]
+                if 'automate' not in caps:
+                    policy['tools']=[t for t in policy['tools'] if t not in ('run_playbook','stop_playbook')]
             if not policy['enabled'] or (row[1] != DEMO_SOURCE and (
                     not policy['live'] or row[1] != self.live_source())):
                 raise AppError('MCP 已停用或授权的数据源不可用。', 403)
@@ -164,11 +178,13 @@ class Gateway:
         if not row[2]:
             policy['tools'] = [name for name in policy['tools'] if name not in WRITES]
         policy['mask'] = policy['mask'] or not row[3]
-        return policy, {'id': match[2], 'digest': row[0], 'source': row[1], 'expires': expiry,'books':json.loads(rights[2])}
+        return policy, {'id': match[2], 'digest': row[0], 'source': row[1], 'expires': expiry,'epoch':revision,'books':json.loads(rights[2])}
 
     def may_continue(self, principal, hours, budget, tool='start_investigation'):
         if principal['id'] == 'preview':
             return True
+        if self.enterprise and not self.enterprise.permits(self.account,'mcp','investigate',generation=principal.get('epoch',0)):
+            return False
         policy = self.policy()
         if (not policy['enabled'] or tool not in policy['tools']
                 or policy['hours'] < hours or policy['budget'] < budget or not self.app.watch.allowed()):
@@ -336,6 +352,12 @@ class Gateway:
                        'active': not revoked and expires > now, 'revoked': bool(revoked), 'unmasked': bool(unmasked)}
                       for key,name,source,writes,expires,created,seen,revoked,unmasked in db.execute(
                       'SELECT id,name,source,writes,expires,created,seen,revoked,unmasked FROM mcp_tokens ORDER BY rowid DESC')]
+            if self.enterprise:
+                revision=self.enterprise.generation(self.account)
+                epochs=dict(db.execute('SELECT id,revision FROM mcp_identity_epoch'))
+                for item in tokens:
+                    if epochs.get(item['id'],0)!=revision:
+                        item.update(active=False,revoked=True)
             grants={key:(bool(start),bool(stop)) for key,start,stop in db.execute('SELECT * FROM mcp_collab_access')}
             permissions={key:(bool(a),bool(b)) for key,a,b in db.execute('SELECT id,can_start,can_stop FROM mcp_playbook_access')}
             for t in tokens:

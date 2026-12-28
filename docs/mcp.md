@@ -35,7 +35,7 @@ Claude Desktop 可将管理页提供的 `mcpServers` 配置合并到本地配置
 
 ## Team · Streamable HTTP
 
-使用当前版本的 Caddyfile 和应用镜像。客户端连接同一站点的 `https://<主机名>[:端口]/mcp`，每次请求提供独立的 `Authorization: Bearer <令牌>`。先信任管理员提供的 HTTPS 证书。MCP 入口不接受网页登录密码、浏览器令牌或请求参数中的账号。客户端需支持自定义 Bearer 头，本版不提供 OAuth 登录或旧式 SSE 端点。
+使用当前版本的 Caddyfile 和应用镜像。客户端连接同一站点的 `https://<主机名>[:端口]/mcp`，每次请求提供独立的 `Authorization: Bearer <令牌>`。先信任管理员提供的 HTTPS 证书。MCP 入口不接受网页登录密码、浏览器令牌或请求参数中的账号。客户端需支持自定义 Bearer 头，MCP 端点不提供 OAuth 登录或旧式 SSE。Team 还要求成员具备 MCP 权限，停用、变更功能角色或全部下线后需重新签发令牌。企业账号授权有时限，详见[身份管理](identity.md)。
 
 ```toml
 [mcp_servers.tracelens]

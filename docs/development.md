@@ -1,6 +1,6 @@
 # 本地开发与测试
 
-以下命令在完整源码仓库执行。
+以下命令在完整源码仓库执行。使用 Python 3.12 虚拟环境执行 `python3 -m pip install "PyJWT[crypto]==2.15.1"` 可运行完整的 Team 签名验证测试。无此依赖时跳过该项，Local 运行不需要额外依赖。
 
 ```bash
 python3 -m unittest discover -s tests -v

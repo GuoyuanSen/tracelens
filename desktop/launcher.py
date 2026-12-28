@@ -30,7 +30,10 @@ def check_package(server, url):
         with opener.open(Request(url + path, data=payload, headers=headers), timeout=10) as response:
             return json.load(response)
 
-    if request('/api/bootstrap')['version'] != __version__:
+    bootstrap = request('/api/bootstrap')
+    if bootstrap.get('account') or 'session' in bootstrap or '/login' in FILES:
+        raise RuntimeError('Local edition unexpectedly requires a Team account')
+    if bootstrap['version'] != __version__:
         raise RuntimeError('Version mismatch')
     if request('/api/mode', {'mode': 'demo'})['mode'] != 'demo':
         raise RuntimeError('Demo mode unavailable')

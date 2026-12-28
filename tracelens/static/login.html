@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>登录 · TraceLens 威胁透镜</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/identity.css">
+  <script src="/login.js" type="module"></script>
+</head>
+<body class="iam-login">
+  <header><div><img src="/favicon.svg" width="38" height="38" alt="">TraceLens</div><span>Team　/　私有部署</span></header>
+  <main>
+    <section class="iam-hero">
+      <div class="iam-eyebrow">TRACELENS　/　威胁透镜</div>
+      <h1>让每个判断都有证据可循</h1>
+      <p>在同一工作区关联证据、交接调查、复核结论。</p>
+      <img src="/scene.svg" alt="合成案例示意，DNS 解析、进程外连与拦截事件">
+    </section>
+    <section class="iam-card" aria-labelledby="org">
+      <small>登录工作区</small><h2 id="org">TraceLens</h2>
+      <button type="button" id="sso" hidden>企业单点登录</button>
+      <div class="iam-divider" hidden>或使用本地账号</div>
+      <form id="password" hidden>
+        <label>账号<input name="account" required autocomplete="username" autocapitalize="none" maxlength="32" placeholder="输入团队账号"></label>
+        <label>密码<input type="password" name="password" autocomplete="current-password" required placeholder="输入密码"></label>
+        <button id="enter" type="submit">登录</button>
+      </form>
+      <div role="alert" id="login-status">正在检查可用登录方式…</div>
+      <small id="hint">如需开通访问权限，请联系组织管理员。</small>
+    </section>
+  </main>
+  <footer><span>TraceLens · 威胁透镜　<span id="version"></span></span><span>仅限授权成员使用</span></footer>
+</body>
+</html>

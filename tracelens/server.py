@@ -59,6 +59,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/market.js': ('market.js','text/javascript; charset=utf-8'),
          '/operations.js': ('operations.js','text/javascript; charset=utf-8'),
          '/operations.css': ('operations.css','text/css; charset=utf-8'),
+         '/identity.css': ('identity.css','text/css; charset=utf-8'),
+         '/identity.js': ('identity.js','text/javascript; charset=utf-8'),
          '/shell.js': ('shell.js','text/javascript; charset=utf-8'),
          '/workspace.js': ('workspace.js','text/javascript; charset=utf-8'),
          '/library.js': ('library.js','text/javascript; charset=utf-8'),
@@ -355,7 +357,7 @@ class Application:
         if action == 'agent':
             snap = snapshot_for(case, body.get('snapshot_id'))
             self.case_client(case, snap['analysis'])
-            return self.agent.start(case, body)
+            return self.agent.start(case, body, authorize=self.watch.allowed)
         if action == 'agent-stop':
             return self.agent.stop(case, body)
         if action == 'remediation':

@@ -2,6 +2,12 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v1.1.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.0) · Team 企业身份与权限管理
+
+新增 OIDC 授权码与 PKCE 登录、MFA 声明校验、本地与企业混合登录、组织分组、协作职责与自定义功能权限。支持查看会话、强制下线、停用成员、撤销旧 MCP 授权和集中安全审计。桌面与 Local 继续免登录。
+
+升级时同步替换网关与应用，核对 `TEAM_REVIEW_ADMINS`。默认沿用本地账号。请在首次企业登录前按[身份管理指南](docs/identity.md)完成旧工作区绑定。Team 仍为单组织、单实例。
+
 ## [v1.0.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.0.0) · 品牌与工作台重构
 
 统一六个业务入口、角色工作队列和四种调查方式。加入全局搜索、深浅主题、个人视图、批量状态调整、快照报告预览、系统检查和离线备份工具。

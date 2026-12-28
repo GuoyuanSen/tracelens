@@ -17,6 +17,8 @@ class TeamTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = temp.name
         self.team = Team(self.root, ORIGIN)
+        self.team.local_accounts=lambda:{'alice','bob'}
+        self.cookies={}
 
     def call(self, user, path='/api/bootstrap', token='', body=None, status=200, **changes):
         payload = json.dumps(body).encode()
@@ -24,6 +26,13 @@ class TeamTests(unittest.TestCase):
                'REQUEST_METHOD': 'GET' if body is None else 'POST', 'HTTP_X_TRACELENS_TOKEN': token,
                'CONTENT_TYPE': 'application/json', 'CONTENT_LENGTH': str(len(payload)),
                'wsgi.input': io.BytesIO(payload), **changes}
+
+        if user in ('alice','bob'):
+            self.team.local_accounts=lambda:{'alice','bob'}
+            key=(self.team,user)
+            if key not in self.cookies:
+                self.cookies[key]=self.team.identity.local_login(user,env)[1].split(';')[0]
+            env['HTTP_COOKIE']=self.cookies[key]
 
         def response(code, headers):
             self.assertEqual(int(code[:3]), status)
@@ -33,7 +42,7 @@ class TeamTests(unittest.TestCase):
 
     def test_requires_account_host_and_same_origin(self):
         for user in ('', '../alice', 'Alice', 'a/b'):
-            self.call(user, status=403)
+            self.call(user, status=401)
         self.call('alice', status=403, HTTP_HOST='not-allowed.example.com')
         self.call('alice', status=403, HTTP_ORIGIN='https://other.example.com')
         self.call('alice', status=403, HTTP_SEC_FETCH_SITE='cross-site')

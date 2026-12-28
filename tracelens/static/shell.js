@@ -36,8 +36,8 @@ export function createShell({state,api,modal,closeModal,route,toast}){
     if(positions.size>64)positions.delete(positions.keys().next().value);
     previous=current;
     const key=page==='case'?'cases':page||'home';
-    const group=key==='overview'?areas[1]:areas.find(g=>g[2].some(a=>a[0]===key))||areas[0];
-    const label=names[page]||({case:'调查详情'})[page]||'工作台';
+    const group=key==='identity'?areas[6]:key==='overview'?areas[1]:areas.find(g=>g[2].some(a=>a[0]===key))||areas[0];
+    const label=names[page]||({case:'调查详情',identity:'账号与安全'})[page]||'工作台';
     document.title=label+' · TraceLens 威胁透镜';
     for(const a of top.children){
       const active=a.dataset.nav===group[1];
@@ -46,11 +46,11 @@ export function createShell({state,api,modal,closeModal,route,toast}){
     }
     $('system-link').classList.toggle('active',group[1]==='system');
     const exact=group[2].find(([path])=>path===key+'/'+id)?.[0]||key;
-    const links=[...group[2]];
-    if(group[1]==='system'&&state.identity?.admin)links.push(['desk/members','成员与权限']);
+    const links=group[2].filter(([k])=>!state.account||k!=='mcp'||state.permissions.includes('mcp'));
+    if(group[1]==='system'&&state.account)links.unshift(['identity',state.identity.admin?'企业管理':'账号与安全']);
     sub.hidden=group[1]==='home'||links.length<2||page==='case';
     sub.innerHTML=`<div class="tl-sub">${links.map(entry=>navLink(entry,entry[0]===exact)).join('')}
-      ${group[1]==='cases'&&page!=='cases'?'<button class="tl-link" data-action="tl-launch">＋ 发起调查</button>':''}
+      ${group[1]==='cases'&&page!=='cases'&&(!state.account||state.permissions.includes('investigate'))?'<button class="tl-link" data-action="tl-launch">＋ 发起调查</button>':''}
       ${activeCase&&group[1]==='intel'?`<a class="tl-back" href="${activeCase.url}">← 返回调查 · ${esc(activeCase.target)}</a>`:''}</div>`;
     const link=sub.querySelector('.active');
     if(link&&!sub.hidden)link.parentNode.scrollLeft=link.offsetLeft-link.parentNode.offsetLeft-80;
@@ -66,7 +66,7 @@ export function createShell({state,api,modal,closeModal,route,toast}){
     modal('全局搜索',`<div class="tl-search"><input type="search" id="tl-query" aria-label="搜索功能、对象或任务" placeholder="输入功能、IP、域名或任务编号" autocomplete="off">
       <div id="tl-results"></div><small>↑ ↓ 选择　Enter 打开　Esc 关闭</small></div>`);
     const input=$('tl-query'),results=$('tl-results');
-    const shortcutsList=[...new Map([...Object.entries(names),...shortcuts,...(state.identity?.admin?[['desk/members','成员与权限']]:[])])].map(([key,title])=>[key,title,'功能']);
+    const shortcutsList=[...new Map([...Object.entries(names),...shortcuts,...(state.account?[['identity','登录会话'],...(state.identity.admin?[['identity/members','组织与成员'],['identity/roles','角色权限'],['identity/source','身份源配置'],['identity/audit','安全审计']]:[])]:[])])].map(([key,title])=>[key,title,'功能']);
     let items=shortcutsList,at=0;
     function paint(){
       const word=input.value.trim().toLowerCase();
@@ -114,7 +114,7 @@ export function createShell({state,api,modal,closeModal,route,toast}){
         <div class="tl-group"><a href="#sources">连接记录 ↗</a><a href="#mcp">MCP 审计 ↗</a><a href="#desk/audit">协作审计 ↗</a><a href="#playbooks/runs">执行日志 ↗</a></div>
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>批量调整 · ${{'status-investigating':'调查中','status-closed':'已归档','status-monitoring':'持续观察'}[x.action]||'状态'} · ${x.count} 份</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.1.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>
@@ -122,7 +122,7 @@ export function createShell({state,api,modal,closeModal,route,toast}){
       <h2>面向企业安全团队的多 Agent 威胁调查与运营平台</h2>
       <p>核对网络、DNS、终端与威胁情报，在同一份证据上调查、协作和复盘。</p>
       <p>TraceLens 为独立的非官方项目，未获得 ThreatBook 官方背书。支持与已授权的 ThreatBook TDP 环境对接，产品名称仅用于说明兼容性。</p>
-      <div class="actions"><a href="#system" class="button primary">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens-tdp/tree/v1.0.0/docs">使用文档 ↗</a></div></section>`;
+      <div class="actions"><a href="#system" class="button primary">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens-tdp/tree/v1.1.0/docs">使用文档 ↗</a></div></section>`;
   }
   async function launch(target='',mode='single'){
     const version=state.routeVersion;

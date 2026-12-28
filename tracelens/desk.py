@@ -420,7 +420,7 @@ class Desk:
             seq,destination,doc=data
             db.execute("UPDATE desk.inbox SET delivery='attempted' WHERE seq=? AND recipient=?",(seq,self.actor))
         channel,url,signature=self.channel()
-        ok=(url and signature==destination and self.app.watch.allowed() and scope==self.app.intel.scope()
+        ok=(url and signature==destination and self.app.watch.scheduler_allowed() and scope==self.app.intel.scope()
             and deliver(channel,url,{'desk':True,'event':json.loads(doc)['action']}))
         with self.connect(True) as db:
             db.execute('UPDATE desk.inbox SET delivery=? WHERE seq=? AND recipient=?',

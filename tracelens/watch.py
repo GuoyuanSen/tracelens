@@ -128,6 +128,7 @@ class Watch:
         self.shutdown = threading.Event()
         self.worker = None
         self.allowed = lambda: True
+        self.scheduler_allowed = lambda: self.allowed()
         with self.storage.connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS watch_tasks (
@@ -265,7 +266,7 @@ class Watch:
                 raise AppError('任务未启用、正在执行或尚未到期。', 409)
             if task['source']!=DEMO_SOURCE and offline:
                 raise AppError('离线模式下已暂停真实平台复查。',409)
-            if not self.allowed() or task['source'] != source:
+            if not self.scheduler_allowed() or task['source'] != source:
                 raise AppError('当前账号或数据源不可用。', 409)
             if now <= task['cursor'] + 1:
                 raise AppError('还没有新的可查时间段，请稍后再试。', 409)
@@ -323,7 +324,7 @@ class Watch:
             prior = db.execute('SELECT doc FROM watch_daily WHERE source=? AND day=? AND target=?', key).fetchone()
             totals = daily(([json.loads(prior[0])] if prior else []) + [run], key[1])['targets'][0]
             db.execute('INSERT OR REPLACE INTO watch_daily VALUES (?,?,?,?)', (*key, dumps(totals)))
-        if self.allowed() and self.source() == task['source'] and (task['source']==DEMO_SOURCE or not self.app.sources.offline()):
+        if self.scheduler_allowed() and self.source() == task['source'] and (task['source']==DEMO_SOURCE or not self.app.sources.offline()):
             self._follow(task, run, child)
         return run
 
@@ -390,7 +391,7 @@ class Watch:
             db.execute('UPDATE watch_runs SET doc=? WHERE id=?', (dumps(run), run['id']))
 
     def tick(self):
-        if not self.allowed():
+        if not self.scheduler_allowed():
             return
         now = int(self.clock())
         source = self.source()
@@ -400,7 +401,7 @@ class Watch:
             rows = db.execute("""SELECT id FROM watch_tasks WHERE state='active' AND source=?
                 AND due<=? AND expires<=? ORDER BY due LIMIT 10""", (source, now, now)).fetchall()
         for (task_id,) in rows:
-            if self.shutdown.is_set() or not self.allowed():
+            if self.shutdown.is_set() or not self.scheduler_allowed():
                 return
             try:
                 self.run(task_id)
@@ -414,10 +415,11 @@ class Watch:
         def loop():
             while not self.shutdown.is_set():
                 try:
-                    self.tick()
-                    self.app.workflows.tick()
-                    self.app.exchange.taxii.tick()
-                    self.app.desk.deliver_one(self.app.intel.scope())
+                    if self.scheduler_allowed():
+                        self.tick()
+                        self.app.workflows.tick()
+                        self.app.exchange.taxii.tick()
+                        self.app.desk.deliver_one(self.app.intel.scope())
                 except Exception:
                     # A temporary storage or configuration error must not kill the scheduler.
                     self.shutdown.wait(POLL)

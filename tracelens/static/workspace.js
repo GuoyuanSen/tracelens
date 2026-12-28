@@ -113,17 +113,18 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     if(d.actor!==state.identity.actor)throw new Error('账号已切换，请刷新后重新进入。');
     if(scope!==context){filter='all';term='';selected='';scope=context}
     const audit=d.roles.includes('auditor');
+    const can=permission=>!state.account||state.permissions.includes(permission);
     if(pinned){
       const entry=d.jobs.find(j=>j.run===pinned&&pending(j));
       if(entry){selected=entry.id;pinned=''}
       else if(w.runs.some(r=>r.id===pinned&&['stopped','failed','finished','interrupted'].includes(r.status)))pinned='';
     }
-    if(!state.config.ready&&!state.config.offline&&!d.jobs.length&&!w.cases.length&&!w.runs.length&&!audit&&!d.admin&&!d.lead&&!d.roles.length){
+    if(!state.config.ready&&!state.config.offline&&!d.jobs.length&&!w.cases.length&&!w.runs.length&&!audit&&can('automate')&&!d.admin&&!d.lead&&!d.roles.length){
       $('main').innerHTML=welcome();return;
     }
     state.identity={actor:d.actor,admin:d.admin,lead:d.lead,team:d.team,roles:d.roles,scope:w.scope};
     const unread=d.notices.filter(n=>!n.seen).length;
-    const actions=audit?[['desk/audit','操作审计'],['ops/team','协作统计']]:d.admin?[['system','系统检查'],['desk/members','成员管理'],['ops','运营分析']]:
+    const actions=audit?[['identity/audit','安全审计'],['desk/audit','操作审计'],['ops/team','协作统计']]:d.admin?[['identity/members','企业管理'],['system','系统检查'],['identity/audit','安全审计'],['ops','运营分析']]:
       d.lead?[['desk/board','团队看板'],['ops/team','团队效率']]:[['overview','告警总览'],['market','模板市场']];
     const subtitle=audit?'核对授权范围内的办理意见和事件记录':d.lead?'跟进团队积压、临期任务和协作进度':'核查证据、办理任务，继续最近的调查';
     const queue=`<div class="tl-grid"><section class="panel tl-queue">
@@ -134,12 +135,12 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     const inbox=`<section class="panel tl-inbox-empty"><span class="tl-tile">${icon('check')}</span><div><h2>暂无待办任务</h2>
         <p class="subtitle">可从档案继续调查，或查看当前平台的任务进度。</p></div>${link('desk/board','查看任务看板')}</section>`;
     $('main').innerHTML=`<div class="page-heading"><div><h1>${audit?'审计工作台':d.lead?'团队工作台':'调查工作台'}</h1>
-      <p class="subtitle">${esc(role(d))}　/　${subtitle}</p></div><div class="actions">
+      <p class="subtitle">${state.org?esc(state.org)+'　/　':''}${esc(role(d))}　/　${subtitle}</p></div><div class="actions">
       ${btn('reload',icon('refresh')+' 刷新')}${link('desk/notices','通知'+(unread?' · '+unread:''))}
-      ${!audit?btn('launch',icon('plus')+' 发起调查','','primary'):link('desk/audit','审计记录','primary')}</div></div>
-      ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${link('settings','配置连接')} ${link('fusion/import','导入证据')}</div>`:''}
+      ${audit?link('desk/audit','审计记录','primary'):can('investigate')?btn('launch',icon('plus')+' 发起调查','','primary'):link('identity','账号与安全')}</div></div>
+      ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${can('configure')?link('settings','配置连接'):''} ${can('investigate')?link('fusion/import','导入证据'):''}</div>`:''}
       <div class="tl-strip"><div class="actions">${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}</div>
-        <div class="actions">${!audit?btn('demo','新建演练')+link('desk',d.lead?'团队分派 ↗':'协作中心 ↗','small ghost'):''}</div></div>
+        <div class="actions">${!audit?(can('automate')?btn('demo','新建演练'):'')+link('desk',d.lead?'团队分派 ↗':'协作中心 ↗','small ghost'):''}</div></div>
       ${d.jobs.length?queue:inbox}${recent()}`;
     if(d.jobs.length){
       renderQueue();

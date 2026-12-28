@@ -2,9 +2,15 @@
 
 适用于可信内网的小团队。每位成员在浏览器通过 HTTPS 登录。管理端固定 TDP 和可选模型服务地址，账号分别保存 API 凭据、演练模式、证据和查询进度。Local 版继续使用原启动脚本，原有本机档案不会自动上传。
 
+## v1.1.0 企业身份与升级
+
+默认使用本地账号登录。首次部署和升级均请核对 `TEAM_REVIEW_ADMINS`，该名单也将获得组织管理权限。配置企业登录时先保留应急管理员，按[单点登录、旧账号绑定和授权指南](identity.md)验证后再切换模式。
+
+已有部署请先[停服备份](backup.md)，保留原有环境文件、账号、证书、卷和 Compose 项目名。同时更新应用、网关与 Compose，执行 `docker compose up -d --build --force-recreate --wait`。旧的浏览器认证需要重新登录。先核对历史档案、审批、角色与 MCP 接入，再开放给其他成员。
+
 ## 在部署主机上启动
 
-准备 Docker Engine 和 Compose v2 或更新版本。以下操作在包含 `compose.yaml` 的目录执行，首次构建需要获取 Python、Waitress 和 Caddy。先用默认的回环地址体验。
+准备 Docker Engine 和 Compose v2 或更新版本。以下操作在包含 `compose.yaml` 的目录执行，首次构建需要获取 Python、Waitress、PyJWT 及其加密依赖和 Caddy。先用默认的回环地址体验。
 
 ```bash
 cp deploy/team.env.example .env
@@ -16,7 +22,7 @@ docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./deploy/ro
 - 第一条命令仅用于首次初始化，已有配置时保留原文件。Windows 可在 Git Bash 或 WSL 中执行。
 - 账号以小写字母开头，最长 32 位，可含小写英文字母、数字、下划线和连字符。脚本提示两次输入口令，仅将 bcrypt 哈希写入 `deploy/users`。不要提交、分发或打包这个文件。
 - 默认使用 Caddy 内部 CA。由管理员核对并通过可信渠道分发公开的 `root.crt`，在访问端按组织策略信任该 CA，或由管理员替换为内网已信任的证书。保护好证书卷中的私钥。不要忽略证书警告。
-- 在部署主机打开 **https://localhost:8443**，使用新账号登录。初始地址为空，点击 **自主调查 → 进入演练** 即可使用合成案例。浏览器会缓存 HTTP Basic 凭据，共享设备建议使用独立的隐私窗口，用完后关闭所有隐私窗口。
+- 在部署主机打开 **https://localhost:8443**，使用新账号登录。初始地址为空，点击 **自主调查 → 进入演练** 即可使用合成案例。使用后请从顶栏退出。若使用共享设备，还请结束身份源会话并关闭隐私窗口。
 
 ## 开放给内网成员
 
@@ -58,9 +64,9 @@ TEAM_THREATBOOK_ENABLED=0
 
 ## 接入 MCP 客户端
 
-升级至 v0.5 时同时更新 `deploy/Caddyfile`、`compose.yaml` 和应用，重建网关和应用。`/mcp` 仅接受当前账号签发的独立 Bearer 令牌，Caddy 不将浏览器身份头传入此入口。其余站点和 `/api/mcp/*` 管理路径仍通过 Basic Auth 和应用会话保护。
+升级至 v0.5 时同时更新 `deploy/Caddyfile`、`compose.yaml` 和应用，重建网关和应用。`/mcp` 仅接受当前账号签发的独立 Bearer 令牌，Caddy 不将浏览器身份头传入此入口。其余站点和 `/api/mcp/*` 管理路径由浏览器会话和防跨站令牌保护。
 
-用户需在管理中心明确启用 MCP，选择工具、创建令牌并授权数据来源。不要在反向代理或网关日志中记录 Authorization、请求正文和响应正文。请保留站点 HTTPS、Host 和 Origin 检查。当前没有 OAuth 登录，客户端需能发送 Bearer 请求头。见[MCP 接入手册](mcp.md)。
+用户需在管理中心明确启用 MCP，选择工具、创建令牌并授权数据来源。不要在反向代理或网关日志中记录 Authorization、请求正文和响应正文。请保留站点 HTTPS、Host 和 Origin 检查。MCP 接口未提供 OAuth 登录，客户端需能发送 Bearer 请求头。见[MCP 接入手册](mcp.md)。
 
 ## 持续值守和通知
 
@@ -76,16 +82,16 @@ TEAM_WATCH_HOOKS='{"alice":{"webhook":"https://receiver.example.com/tracelens"},
 
 ## 账号和升级
 
-- 增加账号时执行 `bash deploy/add-user.sh bob`，然后执行 `docker compose up -d --force-recreate gateway`。停用账号时从 `deploy/users` 移除该行并重建网关。已开始的只读任务可能继续运行到停止条件。
+- 增加账号时执行 `bash deploy/add-user.sh bob`，然后执行 `docker compose up -d --force-recreate gateway`。停用普通成员时先在企业管理中停用，以撤销会话及旧 MCP 令牌，再按需从 `deploy/users` 移除该行并重建网关。已开始的只读任务可能继续运行到停止条件。
 - 账号名也是数据目录的标识。删除账号不会清除存档，不要把已有账号名分配给其他人。改密时为原账号替换哈希，重建网关。
 - 升级前等待调查结束，停服并备份 `workspaces`、`certificates` 两个命名卷、`.env` 和 `deploy/users`。在同一目录使用新版源码，保留上述文件和 Compose 项目名，再运行 `docker compose up -d --build --wait`。如解压到不同目录，需继续指定原来的 Compose 项目名。
 - `docker compose down` 停止并移除容器，保留命名卷。避免使用删除卷的参数。数据卷中含明文 API 配置和调查证据，应限制宿主机访问并对磁盘及备份加密。
 
 ## 服务边界
 
-网关采用 [Caddy Basic Auth](https://caddyserver.com/docs/caddyfile/directives/basic_auth)，认证后用[反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)重写账号头并移除浏览器认证头。应用仅监听挂载在两容器间的 [Waitress Unix 套接字](https://docs.pylonsproject.org/projects/waitress/en/stable/arguments.html#unix-socket)。不要共享套接字卷、额外映射后端端口或直接把本地版暴露到网络。
+网关仅在 `POST /auth/local` 采用 [Caddy Basic Auth](https://caddyserver.com/docs/caddyfile/directives/basic_auth)，认证后用[反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)重写账号头并移除浏览器认证头。应用仅监听挂载在两容器间的 [Waitress Unix 套接字](https://docs.pylonsproject.org/projects/waitress/en/stable/arguments.html#unix-socket)。不要共享套接字卷、额外映射后端端口或直接把本地版暴露到网络。
 
-应用按账号隔离工作区，不同用户之间不共享档案。部署主机管理员能访问所有数据。只支持单实例，没有组织权限管理、SSO、集中审计、自动留存或公网服务所需的滥用防护。
+应用按账号隔离工作区，不同用户之间不共享档案。部署主机管理员能访问所有数据。支持企业登录、组织权限和安全审计。单实例运行，不支持高可用和租户隔离，请勿直接开放到公网。
 
 ## 升级到 v0.6
 

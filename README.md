@@ -4,7 +4,7 @@
 
 **从一条告警到一份可复核的调查报告。** TraceLens 面向企业安全团队，帮助分析员把网络、DNS、终端和威胁情报放回同一条时间线，区分已确认的事实、相反证据和仍需补查的线索。可以在个人电脑离线体验，也可以在可信内网私有部署，由团队分派、补证和审批。
 
-[下载 v1.0.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.0.0)　·　[离线体验](#第一次调查)　·　[Team 部署](docs/deployment.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
+[下载 v1.1.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.0)　·　[离线体验](#第一次调查)　·　[Team 部署](docs/deployment.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
 
 **20 个内置剧本**　/　**35 种工作流节点**　/　**90 个 MCP 工具**　/　**12 个合成评测案例**
 
@@ -14,15 +14,29 @@
 
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.0.0/TraceLens-Windows-x64-v1.0.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.0.0/TraceLens-macOS-arm64-v1.0.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
-| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.0.0/TraceLens-macOS-x64-v1.0.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
-| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.0.0/TraceLens-Local-v1.0.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.0.0/TraceLens-Team-v1.0.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.0/TraceLens-Windows-x64-v1.1.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.0/TraceLens-macOS-arm64-v1.1.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
+| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.0/TraceLens-macOS-x64-v1.1.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
+| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.0/TraceLens-Local-v1.1.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.0/TraceLens-Team-v1.1.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
 
-桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.0.0)
+桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.0)
 
-> **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.0 沿用旧数据目录、应用标识和 MCP 配置。[备份、恢复与回退](docs/backup.md)
+> **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。Team 升级前请核对原管理员名单。[备份、恢复与回退](docs/backup.md)
+
+## v1.1.0 新增企业登录与权限管理
+
+在 Team 私有部署中，管理员可以接入企业身份源、按组分配调查和审批职责，成员可查看并结束自己的登录会话。现有团队可先沿用本地账号，分批迁移到企业单点登录。桌面版与 Local 版保持免登录。
+
+| 任务 | 操作 |
+| --- | --- |
+| 接入企业账号 | 在部署端配置 OIDC，在 **设置 → 企业管理 → 身份源** 检查连接，使用测试账号确认组映射和 MFA 声明 |
+| 调整职责 | 在 **组织与成员** 分组并分配协作职责，在 **角色权限** 单独控制调查、自动化、连接配置、模型、导出和 MCP |
+| 处理离职或误授权 | 停用成员或结束全部会话，检查旧 MCP 令牌是否失效，在 **安全审计** 核对操作记录 |
+
+[Keycloak 与 Entra ID 配置、账号绑定和升级步骤](docs/identity.md) · [部署与恢复](docs/deployment.md)
+
+![Team 企业管理。管理员按组织分组查看成员、身份来源、职责和功能权限](docs/identity-v1.1.png)
 
 ## 第一次调查
 
@@ -54,7 +68,7 @@ Local 可由本人完成上述演练。Team 可在 **协作 → 发起协作演�
 - **TDP**　通过 **设置 → 连接设置** 配置已授权的 HTTPS 地址和独立请求方凭据。兼容目标为 ThreatBook TDP 3.3.13 的安全态势、告警主机和日志只读接口。单次查询最长 31 天，每个快照最多保留 500 条有效记录。注意查询权限和覆盖提示。[接口范围](docs/local.md#结果覆盖与兼容性)
 - **DNS、终端和情报**　OneDNS、OneSEC 和通用 EDR 支持导出文件或组织自建的授权 HTTPS 网关。外部情报接收方和指标需单独核对。[数据源手册](docs/fusion.md)
 - **模型与 MCP**　模型可选，未配置时仍可按本地规则调查。使用模型前检查接收方和数据预览。MCP 默认关闭，90 个工具中 83 个只读。外部客户端可将结果转交模型，请按最小范围授权。[Agent 与模型](docs/management.md) · [MCP 接入](docs/mcp.md)
-- **私有部署**　Team 按账号与平台隔离档案，协作只共享经授权的任务数据。部署主机管理员可以接触存储文件。密钥和备份未做应用层加密，需限制目录和备份访问。Team 适用于可信内网单实例，不提供 SSO 或公有多租户服务。
+- **私有部署**　Team 按账号与平台隔离档案，协作只共享经授权的任务数据。部署主机管理员可以接触存储文件。密钥和备份未做应用层加密，需限制目录和备份访问。Team 支持可信内网单组织、单实例部署。多租户和高可用集群仍在规划中。
 - **调查边界**　不自动封禁地址、隔离设备或改写 TDP 策略。人工状态变更只更新工作区。模型建议和质量评分需结合证据人工复核。[架构与权限边界](docs/architecture.md)
 
 ## 开发与反馈

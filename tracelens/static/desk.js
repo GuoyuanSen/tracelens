@@ -75,6 +75,7 @@ function board(d,jobs){
   }).join('')}</div>`;
 }
 function members(d){
+  if(d.team)return '<section class="panel panel-body"><h2>组织与成员</h2><p>分组、协作职责和功能权限已统一到企业管理。</p><a class="button primary" href="#identity/members">管理组织与成员 ↗</a></section>';
   return `<div class="panel"><div class="panel-header"><h2>成员与分组</h2><small>登录账号由部署端管理</small></div>
     ${Object.entries(d.members).map(([name,p])=>`<div class="dk-member"><b>${esc(name)}</b><span>${esc(p.unit||'未分组')}</span>
       <span>${esc(roleText(d,name))}</span>${btn('roles','编辑权限',name)}</div>`).join('')}</div>`;
@@ -175,12 +176,12 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     if(!d.team)tabs.board='任务看板';
     page=tab==='task'?'task':Object.hasOwn(tabs,tab)?tab:'mine';
     const j=task(id);
-    const readOnly=d.roles.includes('auditor');
+    const readOnly=d.roles.includes('auditor')||(d.team&&!state.permissions.includes('automate'));
     $('main').innerHTML=`<div class="page-heading"><div><h1>协作中心</h1><p class="subtitle">${esc(locationLabel(d))} ·
       ${d.team?esc(d.actor)+' · '+esc(roleText(d,d.actor)):'Local · 个人审批'}</p></div>
       <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}
       ${readOnly?'':`<a href="#playbooks/review" class="button small">编排人工任务</a>${btn('example','发起协作演练','','primary')}`}</div></div>
-      <div class="tabs mg-tabs">${Object.entries(tabs).map(([k,t])=>`<a href="#desk/${k}" class="tab ${k===page?'active':''}">${esc(t)}</a>`).join('')}
+      <div class="tabs mg-tabs">${Object.entries(tabs).map(([k,t])=>`<a href="${d.team&&k==='members'?'#identity/members':'#desk/'+k}" class="tab ${k===page?'active':''}">${esc(t)}</a>`).join('')}
       ${page==='task'?'<span class="tab active">任务详情</span>':''}</div>
       ${page==='task'?j?detail(d,j,d.events.filter(e=>e.job===j.id)):'<div class="empty">当前平台未找到该任务或已无权限。</div>':
       page==='notices'?notices(d):page==='metrics'?metrics(d):page==='members'?members(d):

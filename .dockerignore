@@ -6,5 +6,6 @@
 !tracelens/static/*.css
 !tracelens/static/*.html
 !tracelens/static/*.svg
+!tracelens/static/*.png
 **/__pycache__/
 **/*.pyc

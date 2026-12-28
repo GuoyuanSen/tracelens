@@ -64,7 +64,7 @@ export function createLibrary({api,state,modal,closeModal,toast,route}){
         ${c.agent_snapshot?`<a href="#case/${c.id}/agent/${c.agent_snapshot}">自主</a>`:''}
         ${c.book_run?`<a href="#playbooks/run/${c.book_run}">剧本</a>`:''}</div></td></tr>`).join('')}</tbody></table></div>`;
     $('lib-grid').innerHTML=`<div class="toolbar tl-batch"><small>共 ${sorted.length} 份档案</small><span class="spacer"></span><span id="lib-selected"></span>
-      ${btn('csv','导出摘要 CSV')}${readOnly?'':btn('batch','批量改状态')}</div>
+      ${!state.account||state.permissions.includes('export')?btn('csv','导出摘要 CSV'):''}${readOnly?'':btn('batch','批量改状态')}</div>
       ${sorted.length?table:'<div class="empty">暂无符合条件的档案。可调整筛选条件或发起调查。</div>'}
       <div class="pagination">${sel('size','每页条数',{10:'10 条 / 页',20:'20 条 / 页',50:'50 条 / 页'},f.size)}
         <small>第 ${page} / ${pages} 页</small><div class="actions">${btn('prev','上一页','small',page===1?'disabled':'')}${btn('next','下一页','small',page>=pages?'disabled':'')}</div></div>`;
@@ -91,7 +91,7 @@ export function createLibrary({api,state,modal,closeModal,toast,route}){
     const d=await api('/api/workspace/library');
     if(serial!==state.routeVersion)return;
     if(scope!==d.scope){page=1;filter=initial();active=''}
-    rows=d.cases;scope=d.scope;views=d.views;readOnly=state.identity.roles.includes('auditor');
+    rows=d.cases;scope=d.scope;views=d.views;readOnly=state.identity.roles.includes('auditor')||(state.account&&!state.permissions.includes('investigate'));
     selection.clear();render();
   }
   async function click(b){

@@ -116,7 +116,7 @@ export function createOperations({state,api,modal,toast,route}){
   function controls(){
     const dates=filter.from?{from:filter.from,to:filter.to}:{from:subdate(settings.today,filter.days-1),to:settings.today};
     return `<div class="page-heading"><div><h1>运营分析</h1><p class="subtitle">${esc(settings.live?scope:scope.startsWith('demo:')?'合成演练':'本机离线库')} · 按启动日期统计 · UTC+8</p></div>
-       <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}${btn('export','导出报表','','primary')}</div></div>
+       <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}${!state.account||state.permissions.includes('export')?btn('export','导出报表','','primary'):''}</div></div>
       <div class="tabs mg-tabs">${Object.entries(tabs).map(([k,value])=>`<a class="tab ${page===k?'active':''}" href="#ops/${k}">${value}</a>`).join('')}</div>
       <form class="op-filters" id="op-range">
         ${pick('trial','数据范围',{'1':'演练与试跑',...(settings.live?{'0':'真实调查'}:{})},+filter.trial)}
@@ -218,7 +218,7 @@ export function createOperations({state,api,modal,toast,route}){
     if(page==='books')content=bookPage(d);
     if(page==='agents')content=agentPage(d);
     if(page==='team')content=teamPage(d,!!filter.book);
-    if(page==='trends')content=`<section class="panel">${title('按'+grains[d.grain]+'汇总',btn('csv','CSV 明细'))}${trends(d)}
+    if(page==='trends')content=`<section class="panel">${title('按'+grains[d.grain]+'汇总',!state.account||state.permissions.includes('export')?btn('csv','CSV 明细'):'')}${trends(d)}
       <p class="op-hint">按各周期起点展示有记录的区间。周一为周起点，首尾可能只覆盖部分日期。时间以启动日为准。</p></section>`;
     if(page==='nodes'&&d.focus){
       const selected=d.books[0];

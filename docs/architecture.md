@@ -2,7 +2,7 @@
 
 ## 数据流
 
-本地版通过本机 Python HTTP 服务访问 TDP HTTPS 开放接口。部署版由 Caddy 处理 HTTPS 与账号认证，经私有 Unix 套接字访问 Waitress。两版共用同一套 Application 和调查逻辑。
+本地版通过本机 Python HTTP 服务访问 TDP HTTPS 开放接口。Team 由 Caddy 处理 HTTPS 和本地密码校验，经私有 Unix 套接字访问 Waitress。`oidc.py` 验证企业身份，`identity.py` 管理单组织成员、权限、会话与安全事件。浏览器使用 Secure、HttpOnly、SameSite=Lax 的不透明会话 Cookie。会话及登录事务保存在单进程内存中。工作区授权和审计保存在共享协作库，MCP 令牌另行校验成员授权版本。详见[企业身份管理](identity.md)。两版共用同一套 Application 和调查逻辑。
 
 本机服务在每次请求时生成秒级时间戳，以 `ApiKey + Timestamp` 为签名串，使用 Secret 做 HMAC-SHA256，再 URL-safe Base64 编码并移除填充。API Key、时间戳与签名通过查询参数发送，Secret 不发送。TDP 请求仅允许三个已知的只读接口，不提供通用 URL 代理。
 
