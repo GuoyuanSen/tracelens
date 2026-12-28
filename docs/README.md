@@ -31,4 +31,4 @@
 
 ## 品牌资源
 
-[应用标识](../tracelens/static/favicon.svg) · [首页横幅](brand/banner.png) · [分享封面](brand/social-preview.png)
+[应用标识](../tracelens/static/favicon.svg) · [2.0 首页横幅](brand/banner-v2.svg) · [分享封面](brand/social-preview.png)
