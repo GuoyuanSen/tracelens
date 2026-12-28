@@ -62,6 +62,15 @@ class Customers(Finance):
             self.session['user']='bob'
             self.assertFalse(self.call('query')['items'])
 
+    def test_revoke_during_report(self):
+        def revoke(*args):
+            self.target.settings['mssp'].clear()
+            return {}
+        with patch.object(self.app.mssp,'summary',side_effect=revoke):
+            with self.assertRaises(AppError) as error:
+                self.call('report',slug='west')
+            self.assertEqual(error.exception.status,403)
+
     def test_denied_and_no_task_fields(self):
         self.target.team.identity.permits.side_effect=lambda name,*caps:'export' not in caps
         self.target.settings['mssp']['alice']['rights']=['summary','report']

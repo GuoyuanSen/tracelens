@@ -87,7 +87,7 @@ def grants(fleet,source,session):
         if 'report' in rights and not (target.team.identity.permits(name,'export') and
                                        source.team.identity.permits(session['user'],'export')):
             rights=[k for k in rights if k!='report']
-        yield target,name,rights
+        yield target,name,list(rights)
 
 
 def service(fleet,source,session,action,body):
@@ -110,7 +110,17 @@ def service(fleet,source,session,action,body):
         else:
             data=dict(metrics=score([]),demo=False,empty=True,
                       filters=dict(start=now()-30*86400,end=now(),asset='',priority=1))
-        if not target.active or not target.team.identity.permits(name,*(['export'] if action=='report' else [])):
+        # Aggregation can outlive a short grant. Revalidate before returning any data.
+        settings=target.settings.get('mssp')
+        current=settings.get(name) if isinstance(settings,dict) else None
+        if (not target.active or not isinstance(current,dict)
+                or type(current.get('until')) is not int or current['until']<=now()
+                or not isinstance(current.get('rights'),list)
+                or any(right not in current['rights'] for right in rights)
+                or account(source,target,session)!=name
+                or (action=='report' and not (target.team.identity.permits(name,'export')
+                                              and source.team.identity.permits(actor,'export')))):
+            audit(actor,'forbidden',detail='mssp '+action)
             denied()
         target.team.identity.log(name,'mssp',detail=action)
         if action=='report':
