@@ -1,3 +1,4 @@
+import {createIncidents} from './incidents.js';
 import {createIdentity} from './identity.js';
 import {createShell} from './shell.js';
 import {createWorkspace,welcome} from './workspace.js';
@@ -31,6 +32,7 @@ const market=createMarket({state,api,modal,closeModal,toast,route});
 const ops=createOperations({state,api,modal,toast,route});
 const desk=createDesk({state,api,modal,closeModal,toast,route});
 const identity=createIdentity({state,api,route,modal,closeModal,toast});
+const incidents=createIncidents({state,api,modal,closeModal,toast,route,setConfig});
 const shell=createShell({state,api,modal,closeModal,toast,route});
 const workspace=createWorkspace({state,api,desk,modal,closeModal,toast,setConfig,route});
 const library=createLibrary({state,api,modal,closeModal,toast,route});
@@ -123,6 +125,7 @@ async function route() {
   $('#main').innerHTML=busy('正在加载…');
   try {
     if(!page||page==='home')return await workspace.show();
+    if(page==='incidents')return await incidents.show(id);
     if(page==='identity')return await identity.show(id);
     if(page==='system')return await shell.system();
     if(page==='about')return shell.about();
@@ -182,7 +185,7 @@ function renderOverview() {
   $('#main').innerHTML=heading('SECURITY INVESTIGATIONS','调查总览',
     state.config.mode==='demo'?'以下为合成日志，演练过程不会连接真实 TDP。':'按时间和严重程度筛选告警主机。',`
     <button class="button" data-action="new">${icon('search')} 单次调查</button>
-    <a class="button primary" href="#collab">${icon('agent')} 协同调查</a>`)+`
+    <a class="button" href="#incidents">${icon('alert')} 智能事件中心</a><a class="button primary" href="#collab">${icon('agent')} 协同调查</a>`)+`
   <div class="range-bar" id="overview-range">
     <label for="hours">${icon('clock')} 查询范围</label>
     <select id="hours">${[[24,'过去 24 小时'],[72,'过去 3 天'],[168,'过去 7 天']].map(([v,t])=>`<option value="${v}" ${state.hours===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -359,6 +362,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
   const name=button.dataset.action;
   if(button.closest('.tl-extra'))button.closest('.tl-extra').open=false;
+  if(name.startsWith('ic-'))return action(button,()=>incidents.click(button));
   if(name.startsWith('iam-'))return action(button,()=>identity.click(button));
   if(name.startsWith('tl-'))return action(button,()=>['tl-find','tl-theme','tl-launch','tl-domain','tl-fill'].includes(name)?shell.click(button):workspace.click(button));
   if(name.startsWith('lib-'))return action(button,()=>library.click(button));
@@ -449,6 +453,7 @@ document.addEventListener('submit',event=>{
   event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]');
   const values=Object.fromEntries(new FormData(form));
   action(button,async()=>{
+    if(form.id.startsWith('ic-'))return incidents.submit(form,values);
     if(form.id.startsWith('iam-'))return identity.submit(form,values);
     if(form.id==='tl-launch')return shell.submit(form,values);
     if(form.id.startsWith('lib-'))return library.submit(form,values);

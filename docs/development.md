@@ -19,6 +19,8 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  incidents.py       事件索引、人工研判、静默和来源证据验证
+  triage.py          本地特征、近邻分类和风险规则
   workspace.py       工作台、个人筛选视图和批量档案状态变更
   server.py          本机 HTTP 服务与共用业务接口
   connectors.py      实例、凭据隔离、查询配额与运行状态

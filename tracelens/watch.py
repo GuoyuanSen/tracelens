@@ -127,6 +127,7 @@ class Watch:
         self.channels = Notifications(self.storage, {} if hooks is None and self.storage.managed is not None else hooks)
         self.shutdown = threading.Event()
         self.worker = None
+        self.last_index_error = None
         self.allowed = lambda: True
         self.scheduler_allowed = lambda: self.allowed()
         with self.storage.connect() as db:
@@ -405,6 +406,13 @@ class Watch:
             return
         now = int(self.clock())
         source = self.source()
+        if source and hasattr(self.app,'incidents'):
+            try:
+                self.app.incidents.sync(source,limit=3)
+                self.last_index_error=None
+            except Exception:
+                # Indexing is retried independently. Never interrupt scheduled monitoring.
+                self.last_index_error=int(self.clock())
         if source!=DEMO_SOURCE and (self.app.sources.offline() or not self.app.sources.selected()['enabled']):
             return
         with self.storage.connect() as db:

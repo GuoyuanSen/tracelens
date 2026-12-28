@@ -60,5 +60,11 @@
   "watch_tasks": {"shared":false,"columns":["id","source","target","state","due","token","expires","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT","INTEGER","TEXT"],"pk":["id"],"indexes":[[true,["source","target"]]],"required":["source","target","state","due","expires","doc"],"defaults":{"expires":"0"}},
   "workspace_log": {"shared":false,"columns":["seq","scope","at","action","amount"],"types":["INTEGER","TEXT","INTEGER","TEXT","INTEGER"],"pk":["seq"],"indexes":[[false,["scope","seq"]]],"required":[],"defaults":{}},
   "workspace_views": {"shared":false,"columns":["scope","name","doc","at"],"types":["TEXT","TEXT","TEXT","INTEGER"],"pk":["scope","name"],"indexes":[],"required":[],"defaults":{}},
-  "workspace_config": {"shared":false,"columns":["id","doc"],"types":["INTEGER","TEXT"],"pk":["id"],"indexes":[],"required":["doc"],"defaults":{}}
+  "workspace_config": {"shared":false,"columns":["id","doc"],"types":["INTEGER","TEXT"],"pk":["id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_alerts": {"shared":false,"columns":["scope","id","event_id","at","doc"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","event_id","at"]]],"required":[],"defaults":{}},
+  "inc_events": {"shared":false,"columns":["scope","id","band","first_at","last_at","rev","state","doc"],"types":["TEXT","TEXT","TEXT","INTEGER","INTEGER","INTEGER","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","band","last_at"]]],"required":[],"defaults":{}},
+  "inc_history": {"shared":false,"columns":["scope","id","eid","at","actor","action","note","other"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","eid","at"]]],"required":[],"defaults":{}},
+  "inc_mute": {"shared":false,"columns":["scope","signal","expires","note","eid"],"types":["TEXT","TEXT","INTEGER","TEXT","TEXT"],"pk":["scope","signal"],"indexes":[],"required":[],"defaults":{}},
+  "inc_refs": {"shared":false,"columns":["scope","aid","cid","sid","ref"],"types":["TEXT","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","aid","sid","ref"],"indexes":[[false,["scope","sid"]]],"required":[],"defaults":{}},
+  "inc_snap": {"shared":false,"columns":["scope","sid","duplicates","partial"],"types":["TEXT","TEXT","INTEGER","INTEGER"],"pk":["scope","sid"],"indexes":[],"required":[],"defaults":{}}
 }

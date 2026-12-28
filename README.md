@@ -4,7 +4,7 @@
 
 **从一条告警到一份可复核的调查报告。** TraceLens 面向企业安全团队，帮助分析员把网络、DNS、终端和威胁情报放回同一条时间线，区分已确认的事实、相反证据和仍需补查的线索。可以在个人电脑离线体验，也可以在可信内网私有部署，由团队分派、补证和审批。
 
-[下载 v1.3.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0)　·　[离线体验](#第一次调查)　·　[运营中心](docs/saas.md)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
+[下载 v1.4.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0)　·　[智能事件中心](docs/incidents.md)　·　[离线体验](#第一次调查)　·　[运营中心](docs/saas.md)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
 
 **20 个内置剧本**　/　**35 种工作流节点**　/　**90 个 MCP 工具**　/　**12 个合成评测案例**
 
@@ -14,17 +14,36 @@
 
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Windows-x64-v1.3.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-macOS-arm64-v1.3.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
-| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-macOS-x64-v1.3.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
-| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Local-v1.3.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Team-v1.3.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Windows-x64-v1.4.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-macOS-arm64-v1.4.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
+| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-macOS-x64-v1.4.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
+| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Local-v1.4.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Team-v1.4.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
 
-桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0)
+桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0)
 
 > **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
 
-## v1.3.0 新增 SaaS 运营中心
+## v1.4.0 新增智能事件中心
+
+在顶栏打开 **事件**。队列按复核优先级排序。选择事件即可查看自动初判、支持与反向线索、采集缺口和建议。点击引用编号核对原始告警，也可以回到来源快照继续协同调查。
+
+![智能事件中心，使用内置合成样例展示降噪、事件队列和判断依据](docs/incidents-v1.4.png)
+
+| 操作 | 结果 |
+| --- | --- |
+| 同步告警 | 选择 1–5 台告警主机和时间窗口，使用已有只读接口保存调查快照 |
+| 告警降噪 | 区分原始重复、跨快照重叠和短时重复行为。保留每条可复核的来源 |
+| 事件聚合 | 结合资产、采集节点、通信角色和对象，按时间窗口聚合。支持人工合并、拆分、限时静默和操作记录 |
+| AI 自动研判 | 本地近邻分类器结合证据规则给出优先级和置信度。外部模型仅在预览、确认后接收脱敏摘要 |
+
+首次使用点 **体验合成事件**。空白工作区的示例将 24 条输入记录整理为 21 条独立告警、9 组信号和 7 个事件。这个例子展示队列压缩过程，不能用于推算实际准确率、误报率或节省工时。
+
+本地分类器使用合成特征样例，置信度不代表失陷概率。闭环判断仍需人工复核。原平台、租户、账号和配额边界保持不变。
+
+[降噪与聚合口径](docs/incidents.md#降噪与聚合口径) · [模型数据范围](docs/incidents.md#自动初判和外部模型) · [升级步骤](docs/incidents.md#升级)
+
+## SaaS 运营中心
 
 平台管理员可以查看各租户的订阅期限、资源余量和使用趋势。点击“仅有演练”或“暂无新增档案”，可以找到需要协助接入的团队。租户管理员在 **设置 → 企业管理 → 套餐与用量** 查看本组织的额度。
 
@@ -115,6 +134,7 @@ Local 可由本人完成上述演练。Team 可在 **协作 → 发起协作演�
 | 入口 | 能完成的工作 |
 | --- | --- |
 | **工作台** | 查看当前角色的待办、临期任务和最近调查。在同一屏核对依据、提交意见或复核 |
+| **事件** | 归并重复告警、复核优先级、追溯原始证据、人工纠正与静默 |
 | **调查** | 从 IP、域名、告警主机或已存快照开始单次、自主、协同或剧本调查。保存筛选视图，预览报告 |
 | **情报** | [关联 DNS 与终端](docs/fusion.md)，[核对情报冲突](docs/intelligence.md)，查看[图谱与交换](docs/exchange.md)、[历史知识](docs/memory.md) |
 | **自动化** | [编排剧本](docs/playbooks.md)、安装模板、[配置持续值守](docs/watch.md)，按新增或变化触发复查 |

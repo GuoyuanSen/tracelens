@@ -33,7 +33,7 @@ export function welcome(){
       ['tl-demo','desk','人工复核','审批演练','提交核查意见，尝试退回补证，完成后导出调查报告。']
     ].map(([act,i,title,label,desc])=>`<button class="panel tl-scene-card" data-action="${act}"><span class="op-row"><span class="tl-tile">${icon(i)}</span>${icon('arrow')}</span>
        <strong>${title}</strong><span>${desc}</span><small>${label}　↗</small></button>`).join('')}</div></section>
-    <div class="tl-guides"><a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
+    <div class="tl-guides"><a href="#incidents">${icon('alert')} 智能事件中心</a><a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
     <a href="#cases">${icon('archive')} 历史档案</a></div></div>`;
 }
 function headline(j){
@@ -139,7 +139,7 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
       ${btn('reload',icon('refresh')+' 刷新')}${link('desk/notices','通知'+(unread?' · '+unread:''))}
       ${audit?link('desk/audit','审计记录','primary'):can('investigate')?btn('launch',icon('plus')+' 发起调查','','primary'):link('identity','账号与安全')}</div></div>
       ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${can('configure')?link('settings','配置连接'):''} ${can('investigate')?link('fusion/import','导入证据'):''}</div>`:''}
-      <div class="tl-strip"><div class="actions">${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}</div>
+      <div class="tl-strip"><div class="actions">${link('incidents','智能事件中心','small ghost')}${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}</div>
         <div class="actions">${!audit?(can('automate')?btn('demo','新建演练'):'')+link('desk',d.lead?'团队分派 ↗':'协作中心 ↗','small ghost'):''}</div></div>
       ${d.jobs.length?queue:inbox}${recent()}`;
     if(d.jobs.length){

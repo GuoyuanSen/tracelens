@@ -53,6 +53,34 @@ def policy(db, name, private):
     db.execute(f'GRANT SELECT,INSERT,UPDATE,DELETE ON {name} TO tl_runtime')
 
 
+def install_tables(db,upgrade=False):
+    for name,spec in TABLES.items():
+        if upgrade and (not name.startswith('inc_') or db.execute('SELECT to_regclass(%s)',('tl.'+name,)).fetchone()[0]):
+            continue
+        columns=[]
+        for col,kind in zip(spec['columns'],spec['types']):
+            field=col+' '+TYPES[kind]
+            if col==AUTO.get(name):
+                field+=" DEFAULT nextval('tl.item_order')"
+            elif col in spec['defaults']:
+                field+=' DEFAULT '+spec['defaults'][col]
+            if col in spec['required']:
+                field+=' NOT NULL'
+            columns.append(field)
+        columns.extend(["rowid bigint DEFAULT nextval('tl.item_order') NOT NULL",
+                        f'tenant_id text DEFAULT {TENANT} NOT NULL REFERENCES tenants(slug)'])
+        if not spec['shared']:
+            columns.append(f'account_id text DEFAULT {ACCOUNT} NOT NULL')
+        columns.append('PRIMARY KEY('+','.join(keys(spec)+spec['pk'])+')')
+        db.execute(f"CREATE TABLE {name} ("+','.join(columns)+')')
+        for unique,fields in spec['indexes']:
+            index=','.join(keys(spec)+fields)
+            db.execute('CREATE '+('UNIQUE ' if unique else '')+f'INDEX ON {name}({index})')
+        policy(db,name,not spec['shared'])
+        if not name.startswith('iam_') and name not in ('members','investigation_lease','mcp_audit'):
+            db.execute(f'CREATE TRIGGER meter AFTER INSERT OR UPDATE OR DELETE ON {name} FOR EACH ROW EXECUTE FUNCTION charge()')
+
+
 def install(admin, password):
     """Run only from a one-shot initializer, using a dedicated database."""
     with psycopg.connect(**admin) as db:
@@ -60,6 +88,8 @@ def install(admin, password):
         if db.execute("SELECT to_regclass('tl.schema_version')").fetchone()[0]:
             if db.execute('SELECT version FROM tl.schema_version').fetchone()!=(VERSION,):
                 raise RuntimeError('Unsupported schema version')
+            db.execute("SET LOCAL search_path=tl,pg_catalog")
+            install_tables(db,upgrade=True)
             cluster_state.install(db)
             saas.install(db)
             return
@@ -131,29 +161,7 @@ def install(admin, password):
         policy(db,'worker_slots',False)
         policy(db,'workspace_registry',False)
         db.execute('INSERT INTO schema_version VALUES (%s)',(VERSION,))
-        for name, spec in TABLES.items():
-            columns=[]
-            for col,kind in zip(spec['columns'],spec['types']):
-                field=col+' '+TYPES[kind]
-                if col==AUTO.get(name):
-                    field+=" DEFAULT nextval('tl.item_order')"
-                elif col in spec['defaults']:
-                    field+=' DEFAULT '+spec['defaults'][col]
-                if col in spec['required']:
-                    field+=' NOT NULL'
-                columns.append(field)
-            columns.extend(["rowid bigint DEFAULT nextval('tl.item_order') NOT NULL",
-                            f'tenant_id text DEFAULT {TENANT} NOT NULL REFERENCES tenants(slug)'])
-            if not spec['shared']:
-                columns.append(f'account_id text DEFAULT {ACCOUNT} NOT NULL')
-            columns.append('PRIMARY KEY('+','.join(keys(spec)+spec['pk'])+')')
-            db.execute(f"CREATE TABLE {name} ("+','.join(columns)+')')
-            for unique,fields in spec['indexes']:
-                index=','.join(keys(spec)+fields)
-                db.execute('CREATE '+('UNIQUE ' if unique else '')+f'INDEX ON {name}({index})')
-            policy(db,name,not spec['shared'])
-            if not name.startswith('iam_') and name not in ('members','investigation_lease','mcp_audit'):
-                db.execute(f'CREATE TRIGGER meter AFTER INSERT OR UPDATE OR DELETE ON {name} FOR EACH ROW EXECUTE FUNCTION charge()')
+        install_tables(db)
         db.execute("""
           CREATE TRIGGER lease AFTER INSERT OR UPDATE OR DELETE ON investigation_lease FOR EACH ROW EXECUTE FUNCTION slots();
           CREATE TRIGGER changes AFTER INSERT OR UPDATE OF document ON cases FOR EACH ROW EXECUTE FUNCTION dirty();

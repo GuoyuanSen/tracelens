@@ -480,3 +480,44 @@ class PostgresTests(unittest.TestCase):
         self.call('/api/tenants/enabled',ops,dict(slug=slug,revision=current['revision'],enabled=False))
         self.assertFalse(self.assign(ops,plan,resume=True)['enabled'])
         self.assertNotIn(slug,self.fleet.spaces)
+
+    def test_incident_isolation_across_tenants_and_members(self):
+        sessions=[self.login(user,tenant) for user,tenant in (
+            ('alice',self.east),('alice',self.south),('bob',self.east))]
+        east,south,bob=sessions
+        for session in sessions:
+            self.call('/api/mode',session,dict(mode='demo'))
+        scope=self.a.team.workspace('alice').intel.scope()
+        now=int(time.time())
+        self.call('/api/incidents/collect',east,dict(scope=scope,confirm=True,
+            targets=['192.0.2.10','192.0.2.20'],time_from=now-86400,time_to=now))
+        row=self.call('/api/incidents',east)[1]['items'][0]
+        body=dict(scope=scope,id=row['id'])
+        for session in (south,bob):
+            self.assertFalse(self.call('/api/incidents',session)[1]['items'])
+            self.call('/api/incidents/detail',session,body,status=404)
+        self.call('/api/incidents/review',bob,dict(body,rev=row['rev'],state='closed',note='deny'),403)
+        self.call('/api/incidents/preview',bob,dict(body,rev=row['rev']),403)
+        self.call('/api/incidents/review',south,dict(body,rev=row['rev'],state='closed',note='deny'),404)
+        self.assertEqual(self.call('/api/incidents/detail',east,body)[1]['state'],'open')
+
+    def test_incident_index_two_web_readers_and_manual_actions(self):
+        from tracelens.server import Application
+        a=self.a.team.workspace('alice')
+        a.post('/api/mode',dict(mode='demo'))
+        scope=a.intel.scope()
+        b=Application(self.a.storage('alice',self.a.team.managed),account='alice',origin=ORIGIN,team=self.a.team)
+        now=int(time.time())
+        a.post('/api/investigate',dict(ip='192.0.2.10',time_from=now-86400,time_to=now))
+        with ThreadPoolExecutor(2) as pool:
+            boards=list(pool.map(lambda app:app.get('/api/incidents'),[a,b]))
+        self.assertEqual([x['stats']['alerts'] for x in boards],[17,17])
+        detail=b.post('/api/incidents/detail',dict(scope=scope,id=boards[0]['items'][0]['id']))
+        result=b.post('/api/incidents/split',dict(scope=scope,id=detail['id'],rev=detail['rev'],
+                alerts=[detail['alerts'][0]['id']],note='scope verification'))
+        second=a.post('/api/incidents/detail',dict(scope=scope,id=result['id']))
+        self.assertEqual(second['count'],1)
+        self.assertTrue(second['manual'])
+        with self.db.connect(self.south,'alice') as tx:
+            for table in ('inc_events','inc_alerts','inc_snap','inc_history','inc_refs','inc_mute'):
+                self.assertEqual(tx.execute('SELECT count(*) FROM '+table).fetchone()[0],0)

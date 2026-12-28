@@ -18,6 +18,7 @@ from .evaluation import Evaluation
 from .desk import Desk
 from .workflow import Workflows
 from .workspace import Workspace
+from .incidents import Incidents
 from .market import Market
 from .operations import Operations
 from .exchange import Exchange
@@ -40,6 +41,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/incidents.js': ('incidents.js','text/javascript; charset=utf-8'),
+         '/incidents.css': ('incidents.css','text/css; charset=utf-8'),
          '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
          '/ui.js': ('ui.js', 'text/javascript; charset=utf-8'),
          '/memory.js': ('memory.js', 'text/javascript; charset=utf-8'),
@@ -113,6 +116,7 @@ class Application:
         self.market = Market(self)
         self.ops = Operations(self)
         self.workspace = Workspace(self)
+        self.incidents = Incidents(self,account)
 
     def client(self):
         config = self.storage.config()
@@ -154,6 +158,8 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/incidents':
+            return self.incidents.list()
         if path=='/api/workspace':
             return self.workspace.home()
         if path=='/api/workspace/library':
@@ -241,6 +247,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/incidents/') and path.count('/')==3:
+            return self.incidents.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/workspace/'):
             return self.workspace.change(path.split('/')[-1],body)
         if path.startswith('/api/market/'):
