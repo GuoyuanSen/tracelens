@@ -19,6 +19,7 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  chain.py       攻击链与资产画像
   remedy.py       风险处置与验证
   incidents.py       事件索引、人工研判、静默和来源证据验证
   triage.py          本地特征、近邻分类和风险规则
