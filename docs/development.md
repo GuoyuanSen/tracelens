@@ -19,6 +19,7 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  value.py       价值驾驶舱
   chain.py       攻击链与资产画像
   remedy.py       风险处置与验证
   incidents.py       事件索引、人工研判、静默和来源证据验证

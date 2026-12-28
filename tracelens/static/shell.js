@@ -8,7 +8,7 @@ const areas=[
   ['情报','intel',[['intel','情报中心'],['fusion','证据关联'],['graph','关系图谱'],['exchange','情报交换'],['memory','知识库']]],
   ['自动化','playbooks',[['playbooks','剧本中心'],['market','模板市场'],['playbooks/runs','执行中心'],['playbooks/triggers','自动触发'],['watch','持续值守']]],
   ['协作','desk',[['desk','协作中心']]],
-  ['分析','ops',[['ops','运营分析'],['evaluation','评估中心']]],
+  ['分析','ops',[['ops','运营分析'],['value','价值驾驶舱'],['evaluation','评估中心']]],
   ['设置','system',[['system','系统检查'],['sources','数据源'],['settings','连接设置'],['management','Agent 与模型'],['mcp','MCP 管理'],['about','关于']]],
 ];
 const shortcuts=[['desk/mine','我的待办'],['desk/review','审批中心'],['desk/audit','操作审计'],['desk/notices','站内通知'],

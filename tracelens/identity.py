@@ -71,7 +71,9 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
-    if path in ('/api/chain/query','/api/remedy/query'):
+    if path=='/api/value/export':
+        return {'export'}
+    if path in ('/api/value/query','/api/chain/query','/api/remedy/query'):
         return set()
     if path=='/api/remedy/schedule':
         return {'automate','investigate'}
