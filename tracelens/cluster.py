@@ -1,6 +1,7 @@
 """Opt-in Web/Worker coordination for the PostgreSQL Team deployment."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 import re
 import signal
 import threading
@@ -12,7 +13,8 @@ from psycopg_pool import PoolTimeout
 
 from . import __version__, replay
 from .agent import Plan
-from .cluster_state import CURRENT, NOW, LostLease, clear_access, fence
+from .observability import Telemetry, snapshot
+from .cluster_state import CURRENT, NOW, OFFLINE, LostLease, clear_access, fence
 from .models import number
 from .postgres import bind
 from .tdp import AppError
@@ -20,7 +22,6 @@ from .tdp import AppError
 PERIODIC=('watch','triggers','taxii','notify')
 RUNS=('agent','collab','playbook')
 PULSE=5
-OFFLINE=16
 
 
 def record(db,actor,action,ref,detail=''):
@@ -100,6 +101,8 @@ class Controller:
         self.revisions={}
         self.draining=False
         self.pulse=None
+        self.ephemeral=os.getenv('TEAM_EPHEMERAL_NODE')=='1'
+        self.telemetry=Telemetry(self,os.getenv('TEAM_DIAGNOSTICS_PORT','0'),os.getenv('TEAM_METRICS_TOKEN_FILE',''))
         self.reserved=set()
         self.lock=threading.Lock()
         with self.db.raw() as conn:
@@ -126,6 +129,9 @@ class Controller:
                 VALUES(%s,%s,%s,%s,{NOW},%s,{NOW}) ON CONFLICT(name) DO UPDATE SET
                 boot=excluded.boot,role=excluded.role,version=excluded.version,heartbeat=excluded.heartbeat,
                 slots=CASE WHEN cluster_nodes.role=excluded.role THEN cluster_nodes.slots ELSE excluded.slots END,started=excluded.started""",(self.name,self.role,self.boot,__version__,self.slots))
+            if self.ephemeral:
+                conn.execute("UPDATE cluster_nodes SET ephemeral=true,draining=false WHERE boot=%s",(self.boot,))
+                conn.execute(f"DELETE FROM cluster_nodes WHERE ephemeral AND heartbeat<{NOW}-3600 AND boot<>%s",(self.boot,))
             record(conn,self.name,'online',self.role,__version__)
         self.heartbeat()
 
@@ -138,6 +144,9 @@ class Controller:
                 self.stop_event.set()
                 return
             self.draining,self.slots=row
+            if self.ephemeral and self.telemetry.is_terminating() and not self.draining:
+                conn.execute('UPDATE cluster_nodes SET draining=true WHERE boot=%s',(self.boot,))
+                self.draining=True
             if self.role=='worker':
                 with self.lock:
                     live=list(self.reserved)
@@ -156,25 +165,41 @@ class Controller:
                     self.draining=True
         self.pulse=threading.Thread(target=pulse,daemon=True,name='cluster-pulse')
         self.pulse.start()
+        self.telemetry.start()
 
     def stop(self):
         self.stop_event.set()
+        self.telemetry.stop()
         if self.pulse:
             self.pulse.join(timeout=2)
         try:
             with self.db.raw() as conn:
-                conn.execute('UPDATE cluster_nodes SET heartbeat=0 WHERE boot=%s',(self.boot,))
+                if self.ephemeral:
+                    conn.execute('DELETE FROM cluster_nodes WHERE boot=%s',(self.boot,))
+                else:
+                    conn.execute('UPDATE cluster_nodes SET heartbeat=0 WHERE boot=%s',(self.boot,))
         except (psycopg.Error,PoolTimeout):
             return  # Missing pulse also makes the node ineligible.
 
     def request(self,env,start,dispatch):
+        if env.get('PATH_INFO') in ('/live','/ready') or not self.telemetry.port:
+            return self._serve(env,start,dispatch)
+        with self.telemetry.inflight():
+            return self._serve(env,start,dispatch)
+
+    def _serve(self,env,start,dispatch):
+        started=time.monotonic()
+        def emit(status,headers):
+            if env.get('PATH_INFO') not in ('/ready','/live'):
+                self.telemetry.observe(status,time.monotonic()-started)
+            return start(status,headers)
         def respond(status,body):
             data=json.dumps(body,ensure_ascii=False).encode()
-            start(status,[('Cache-Control','no-store'),('Content-Type','application/json; charset=utf-8'),
+            emit(status,[('Cache-Control','no-store'),('Content-Type','application/json; charset=utf-8'),
                           ('Content-Length',str(len(data)))])
             return [data]
         def tagged(status,headers):
-            return start(status,headers+[('X-TraceLens-Node',self.name)])
+            return emit(status,headers+[('X-TraceLens-Node',self.name)])
         try:
             if env.get('PATH_INFO')=='/live':
                 return respond('200 OK',{'live':True})
@@ -184,6 +209,8 @@ class Controller:
                 if not row or row[0] or self.stop_event.is_set():
                     return respond('503 Service Unavailable',{'error':'节点正在维护。'})
             if env.get('PATH_INFO')=='/ready':
+                if self.telemetry.is_terminating():
+                    return respond('503 Service Unavailable',{'ready':False})
                 return respond('200 OK',{'ready':True})
             if env.get('PATH_INFO','').startswith(('/api/','/auth/','/mcp','/t/')) or env.get('PATH_INFO')=='/':
                 self.refresh()
@@ -243,7 +270,7 @@ class Controller:
             conn.execute('DELETE FROM cluster_history WHERE seq<=(SELECT max(seq)-10000 FROM cluster_history)')
 
     def claim(self):
-        if self.draining or self.stop_event.is_set() or self.role!='worker':
+        if self.draining or self.stop_event.is_set() or self.role!='worker' or self.telemetry.is_terminating():
             return None
         with self.db.raw() as conn:
             row=conn.execute(f"""SELECT j.id,j.state,j.owner,j.attempts,j.attempt_limit,j.external,j.tenant_id,
@@ -300,6 +327,8 @@ class Controller:
             CURRENT.reset(token)
             with self.lock:
                 self.reserved.discard(info['id'])
+                if not self.reserved:
+                    self.telemetry.mark_busy(False)
 
     def run(self):
         def stop(*_):
@@ -313,9 +342,9 @@ class Controller:
                     if time.monotonic()>=next_scan:
                         next_scan=time.monotonic()+5
                         self.refresh()
-                        if not self.draining:
+                        if not self.draining and not self.telemetry.is_terminating():
                             self.schedule()
-                    while not self.draining:
+                    while not self.draining and not self.telemetry.is_terminating():
                         with self.lock:
                             if len(self.reserved)>=self.slots:
                                 break
@@ -324,6 +353,7 @@ class Controller:
                             break
                         with self.lock:
                             self.reserved.add(job.info['id'])
+                            self.telemetry.mark_busy(True)
                         pool.submit(self.execute,job)
                 except (psycopg.Error,AppError,PoolTimeout) as error:
                     print('Worker coordination deferred:',type(error).__name__,getattr(error,'sqlstate',None),flush=True)
@@ -463,7 +493,8 @@ class Controller:
         with self.db.raw() as conn:
             nodes=rows(conn.execute(f"""SELECT name,role,version,heartbeat,draining,slots,started,
                 heartbeat>{NOW}-%s AS online,(SELECT count(*) FROM cluster_jobs j WHERE j.boot=n.boot
-                AND state='running' AND expires>{NOW}) AS busy FROM cluster_nodes n ORDER BY role,name""",(OFFLINE,)))
+                AND state='running' AND expires>{NOW}) AS busy FROM cluster_nodes n
+                WHERE NOT ephemeral OR heartbeat>{NOW}-%s ORDER BY role,name""",(OFFLINE,OFFLINE)))
             tasks=rows(conn.execute("""SELECT id,tenant_id,kind,state,priority,owner,attempts,generation,
                 expires,created,updated,detail FROM cluster_jobs WHERE state<>'sleeping'
                 ORDER BY (state='review') DESC,(state='running') DESC,updated DESC LIMIT 200"""))
@@ -475,7 +506,13 @@ class Controller:
                                        WHERE slug<>'platform' ORDER BY slug"""))
             recent=conn.execute(f"""SELECT count(*) FILTER(WHERE action='done'),count(*) FILTER(WHERE action='takeover')
                 FROM cluster_history WHERE at>{NOW}-3600""").fetchone()
-            return dict(nodes=nodes,tasks=tasks,summary=summary,events=events,settings=settings,
+            hourly=rows(conn.execute(f"""SELECT (at/300)*300 AS bucket,
+                    count(*) FILTER (WHERE action='queued') AS queued,
+                    count(*) FILTER (WHERE action='done') AS done,
+                    count(*) FILTER (WHERE action IN ('failed','review')) AS issues
+                FROM cluster_history WHERE at>=({NOW}/300-11)*300 GROUP BY 1 ORDER BY 1"""))
+            return dict(nodes=nodes,tasks=tasks,summary=summary,events=events,settings=settings,hourly=hourly,
+                        health=snapshot(conn,OFFLINE),diagnostics=self.telemetry.summary(),
                         last_hour=dict(completed=recent[0],takeovers=recent[1]),
                         tenants=tenants,current=self.name,at=int(time.time()))
 

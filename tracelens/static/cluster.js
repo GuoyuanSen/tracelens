@@ -135,10 +135,66 @@ export function mount({api,node,say,refresh}){
       ])),linkToTenants()));
   }
   function linkToTenants(){const a=node('a','管理租户配额 ↗','jump');a.href='#tenants';return a}
+  function monitoring(){
+    const health=model.health,diag=model.diagnostics;
+    const total=health.nodes.worker[2];
+    const stats=node('section','','summary');
+    for(const [label,n,unit] of [
+      ['到期任务最久等待',health.oldest,'秒'],['过期执行租约',health.expired,'项'],
+      ['待核实外发',health.jobs.review,'项'],['可用节点并发上限',total,'个槽位']
+    ]){
+      const entry=node('div','','item'),value=node('strong',n);
+      value.append(node('em',unit));entry.append(node('span',label),value);stats.append(entry);
+    }
+    const panel=node('div','','monitor-layout'),figure=node('div','','trend');
+    const chart=node('div','','trend-chart'),legend=node('div','','trend-key');
+    const series=[['queued','新入队'],['done','已完成'],['issues','失败或待核实']];
+    for(const [key,label] of series)legend.append(node('span',label,'trend-'+key));
+    const current=Math.floor(model.at/300)*300;
+    const max=Math.max(1,...model.hourly.flatMap(x=>series.map(([key])=>x[key])));
+    for(let i=11;i>=0;i--){
+      const bucket=current-300*i,values=model.hourly.find(x=>x.bucket===bucket);
+      const label=new Date(bucket*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+      const bar=node('div','','trend-group'),bars=node('div','','trend-bars');
+      const detail=series.map(([key,title])=>title+' '+(values?.[key]||0)).join('，');
+      bar.title=label+'　'+detail;bar.setAttribute('role','img');bar.setAttribute('aria-label',bar.title);
+      for(const [key] of series){
+        const count=values?.[key]||0,track=node('div','','trend-track trend-'+key);
+        if(count>0){
+          const value=node('span',count);
+          track.style.height=(Math.max(4,Math.round(count/max*100)))+'%';track.append(value);
+        }
+        bars.append(track);
+      }
+      bar.append(bars,node('time',label));chart.append(bar);
+    }
+    figure.append(legend,chart,node('p','每组 5 分钟，最后一组仍在统计。仅统计已保留的调度事件。'));
+    const source=node('div','','monitor-source');
+    const seen=diag.last?model.at-diag.last:null;
+    const label=!diag.enabled?'未启用':seen===null?'等待首次抓取':seen>120?'近期未抓取':'已收到抓取请求';
+    source.append(state(label,diag.enabled&&seen!==null&&seen<=120?'':'pending'));
+    for(const [key,value] of [['接入节点',model.current],['最近抓取',stamp(diag.last)],['本进程请求',diag.requests],['其中 5xx',diag.errors]]){
+      const row=node('div','','monitor-detail');row.append(node('span',key),node('b',value));source.append(row);
+    }
+    const guide=node('a','查看监控部署指南 ↗','jump');
+    guide.href='https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.2.0/docs/kubernetes.md';
+    guide.target='_blank';guide.rel='noreferrer';source.append(guide);
+    panel.append(box('近一小时调度趋势',figure),box('Prometheus 采集',source));
+    const checks=[
+      ['Web 副本',health.nodes.web[0],health.nodes.web[0]>=2?'具备冗余':'检查副本和维护状态','nodes'],
+      ['Worker 副本',health.nodes.worker[0],health.nodes.worker[0]>=2?'具备冗余':'检查调度和并发配置','nodes'],
+      ['等待领取',health.jobs.queued+health.jobs.retry,health.oldest>120?'等待超过 120 秒':'未超过等待阈值','tasks'],
+      ['需人工核实',health.jobs.review,health.jobs.review?'先核实外部回执':'暂无待核实记录','recovery']
+    ];
+    view.append(stats,panel,box('运行检查',grid(['检查项','当前值','判定','查看'],checks.map(([key,n,message,page],i)=>[
+      key,n,state(message,(i<2?n<2:i===2?health.oldest>120:n>0)?'paused':''),link('查看详情 ↗',page)
+    ]))));
+  }
   function render(){
     view.replaceChildren();
     $('cluster-info').textContent='当前接入　'+model.current+'　 /　 最近更新　'+stamp(model.at);
-    if(tab==='nodes')view.append(instances());
+    if(tab==='monitoring')monitoring();
+    else if(tab==='nodes')view.append(instances());
     else if(tab==='tasks'){
       const tools=node('div','','task-filters');
       for(const [key,label] of Object.entries({all:'全部',queued:'排队',running:'执行中',parked:'等审批',exception:'异常'})){

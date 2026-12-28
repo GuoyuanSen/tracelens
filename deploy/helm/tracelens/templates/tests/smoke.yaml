@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "tl.name" . }}-test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation
+  labels:
+    {{- include "tl.labels" . | nindent 4 }}
+    app.kubernetes.io/component: smoke
+spec:
+  {{- include "tl.podSecurity" . | nindent 2 }}
+  restartPolicy: Never
+  activeDeadlineSeconds: 80
+  containers:
+    - name: smoke
+      image: {{ include "tl.image" . }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      securityContext:
+        {{- include "tl.containerSecurity" . | nindent 8 }}
+      resources: {{- toYaml .Values.web.resources | nindent 8 }}
+      command:
+        - python
+        - -c
+        - |
+          import json, os, socket, ssl
+          from http.client import HTTPResponse
+          host=os.environ['TRACE_HOST']
+          port=os.environ['TRACE_PORT']
+          name=os.environ['TRACE_SERVICE']
+          context=ssl.create_default_context(cafile='/run/trust/tls.crt')
+          context.verify_flags|=ssl.VERIFY_X509_PARTIAL_CHAIN
+          with socket.create_connection((name,443),timeout=8) as connection:
+              with context.wrap_socket(connection,server_hostname=host) as channel:
+                  authority=host if port=='443' else host+':'+port
+                  request='\r\n'.join(['GET /auth/options HTTP/1.1','Host: '+authority,'Connection: close','',''])
+                  channel.sendall(request.encode())
+                  reply=HTTPResponse(channel)
+                  reply.begin()
+                  if reply.status!=200 or not json.load(reply)['multitenant']:
+                      raise RuntimeError('Team gateway test failed')
+          print('TLS, gateway and Team authentication options OK')
+      env:
+        - {name: TRACE_HOST, value: {{ .Values.site.host | quote }}}
+        - {name: TRACE_PORT, value: {{ .Values.site.port | quote }}}
+        - {name: TRACE_SERVICE, value: {{ include "tl.name" . | quote }}}
+      volumeMounts:
+        - {name: trust, mountPath: /run/trust, readOnly: true}
+  volumes:
+    - name: trust
+      secret:
+        secretName: {{ .Values.site.tlsSecret }}
+        items: [{key: tls.crt, path: tls.crt}]

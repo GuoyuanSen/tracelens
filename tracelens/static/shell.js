@@ -115,7 +115,7 @@ export function createShell({state,api,modal,closeModal,route,toast}){
         <div class="tl-group"><a href="#sources">连接记录 ↗</a><a href="#mcp">MCP 审计 ↗</a><a href="#desk/audit">协作审计 ↗</a><a href="#playbooks/runs">执行日志 ↗</a></div>
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>批量调整 · ${{'status-investigating':'调查中','status-closed':'已归档','status-monitoring':'持续观察'}[x.action]||'状态'} · ${x.count} 份</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.1.2/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.2.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>
@@ -123,7 +123,7 @@ export function createShell({state,api,modal,closeModal,route,toast}){
       <h2>面向企业安全团队的多 Agent 威胁调查与运营平台</h2>
       <p>核对网络、DNS、终端与威胁情报，在同一份证据上调查、协作和复盘。</p>
       <p>TraceLens 为独立的非官方项目，未获得 ThreatBook 官方背书。支持与已授权的 ThreatBook TDP 环境对接，产品名称仅用于说明兼容性。</p>
-      <div class="actions"><a href="#system" class="button primary">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens-tdp/tree/v1.1.2/docs">使用文档 ↗</a></div></section>`;
+      <div class="actions"><a href="#system" class="button primary">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens-tdp/tree/v1.2.0/docs">使用文档 ↗</a></div></section>`;
   }
   async function launch(target='',mode='single'){
     const version=state.routeVersion;

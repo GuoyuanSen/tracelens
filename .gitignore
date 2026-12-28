@@ -34,5 +34,7 @@ htmlcov/
 /deploy/users
 /deploy/*.crt
 !/tracelens/pgschema.json
+!/deploy/helm/tracelens/files/dashboard.json
+!/deploy/helm/tracelens/values.schema.json
 /deploy/secrets/
 /compose.override.yaml

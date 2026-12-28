@@ -1,5 +1,9 @@
 # TraceLens · 威胁透镜｜架构与边界
 
+## Kubernetes 与监控
+
+[Helm 部署](kubernetes.md) 使用独立 Web 和 Worker Deployment。每个 Web Pod 通过共享 Unix 套接字连接其 Caddy 网关。应用使用 Pod 名作为节点标识，正常退出时清除临时节点登记。`observability.py` 提供独立的存活、就绪及指标接口。全局状态仅查询固定的聚合字段，进程请求指标按状态类别统计。诊断端口与业务入口分开。
+
 ## PostgreSQL 与多租户
 
 `tenants.py` 为每个启用租户创建独立的 Team、身份会话、工作区缓存和调度上下文。平台管理路由只提供元数据、配额和治理操作。MCP 以租户专用路径路由，再验证该工作区的令牌摘要和权限版本。租户管理接口不接受客户端指定的当前身份。

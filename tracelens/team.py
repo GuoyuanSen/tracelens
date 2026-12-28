@@ -293,6 +293,12 @@ if __name__ == '__main__':
         if os.getenv('TEAM_CLUSTER_ROLE')=='worker':
             team.cluster.run()
         else:
+            if os.getenv('TEAM_EPHEMERAL_NODE')=='1':
+                # Running as PID 1 in a Pod requires an explicit graceful termination handler.
+                import signal
+                def terminate(*_):
+                    raise SystemExit(0)
+                signal.signal(signal.SIGTERM,terminate)
             serve(team, unix_socket='/run/tracelens/http.sock', unix_socket_perms='600', threads=8,
               max_request_body_size=1048576, expose_tracebacks=False)
     finally:

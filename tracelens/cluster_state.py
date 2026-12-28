@@ -6,6 +6,7 @@ import json
 from .tdp import AppError
 
 # All clocks used for election and leases are database clocks.
+OFFLINE=16
 NOW="floor(extract(epoch FROM clock_timestamp()))::bigint"
 SCOPE="nullif(current_setting('tl.tenant',true),'')"
 SUBJECT="nullif(current_setting('tl.account',true),'')"
@@ -20,6 +21,7 @@ def install(conn):
         if conn.execute('SELECT revision FROM cluster_schema').fetchone()!=(1,):
             raise RuntimeError('Unknown cluster schema revision')
         conn.execute('GRANT DELETE ON cluster_history TO tl_runtime')
+        conn.execute('ALTER TABLE cluster_nodes ADD COLUMN IF NOT EXISTS ephemeral boolean NOT NULL DEFAULT false')
         return
     conn.execute("""
         CREATE TABLE cluster_schema(revision int PRIMARY KEY);
@@ -42,7 +44,7 @@ def install(conn):
         CREATE TABLE cluster_nodes(
             name text PRIMARY KEY,role text NOT NULL,boot text NOT NULL,version text NOT NULL,
             heartbeat bigint NOT NULL,draining boolean NOT NULL DEFAULT false,slots int NOT NULL,
-            started bigint NOT NULL);
+            started bigint NOT NULL,ephemeral boolean NOT NULL DEFAULT false);
         CREATE TABLE cluster_jobs(
             id text PRIMARY KEY,tenant_id text NOT NULL REFERENCES tenants(slug),
             account_id text NOT NULL,kind text NOT NULL,work_key text NOT NULL,

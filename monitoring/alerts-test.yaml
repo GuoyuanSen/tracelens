@@ -1,0 +1,49 @@
+rule_files:
+  - ../deploy/helm/tracelens/files/alerts.yaml
+evaluation_interval: 30s
+tests:
+  - name: Cluster replicas are deduplicated and alerts resolve
+    interval: 30s
+    input_series:
+      - series: 'tracelens_cluster_nodes{namespace="lab",tracelens_cluster="test",role="worker",state="active",instance="a"}'
+        values: '0x5 2x10'
+      - series: 'tracelens_cluster_nodes{namespace="lab",tracelens_cluster="test",role="worker",state="active",instance="b"}'
+        values: '0x5 2x10'
+      - series: 'tracelens_cluster_jobs{namespace="lab",tracelens_cluster="test",state="review"}'
+        values: '1x5 0x10'
+      - series: 'tracelens_cluster_oldest_wait_seconds{namespace="lab",tracelens_cluster="test"}'
+        values: '125x5 0x10'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: TraceLensRoleUnavailable
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: TraceLensRoleUnavailable
+        exp_alerts:
+          - exp_labels: {namespace: lab, tracelens_cluster: test, role: worker, severity: critical}
+            exp_annotations:
+              summary: TraceLens 缺少可用节点
+              description: 检查 worker 副本、心跳、排空状态及最近发布。
+      - eval_time: 2m
+        alertname: TraceLensNeedsReview
+        exp_alerts:
+          - exp_labels: {namespace: lab, tracelens_cluster: test, severity: warning}
+            exp_annotations:
+              summary: TraceLens 有待核实的外部请求
+              description: 打开集群管理的故障与恢复页面，核对外部回执，避免直接重发。
+      - eval_time: 2m30s
+        alertname: TraceLensQueueDelayed
+        exp_alerts:
+          - exp_labels: {namespace: lab, tracelens_cluster: test, severity: warning}
+            exp_annotations:
+              summary: TraceLens 到期任务持续积压
+              description: 检查 Worker 并发、租户配额及任务异常。
+      - eval_time: 4m
+        alertname: TraceLensRoleUnavailable
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: TraceLensNeedsReview
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: TraceLensQueueDelayed
+        exp_alerts: []

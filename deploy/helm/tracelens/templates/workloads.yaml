@@ -1,0 +1,212 @@
+{{- range $role := list "web" "worker" }}
+{{- $web := eq $role "web" }}
+{{- $cfg := index $.Values $role }}
+{{- $name := printf "%s-%s" (include "tl.name" $) $role }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tl.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  {{- if not $cfg.autoscaling.enabled }}
+  replicas: {{ $cfg.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 4
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      {{- include "tl.match" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $role }}
+  template:
+    metadata:
+      labels:
+        {{- include "tl.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $role }}
+        tracelens.io/process: "true"
+      annotations:
+        tracelens.io/config-revision: {{ $.Values.site.configRevision | quote }}
+        {{- if $web }}
+        tracelens.io/gateway-checksum: {{ $.Files.Get "files/Caddyfile" | sha256sum | quote }}
+        {{- end }}
+    spec:
+      {{- include "tl.podSecurity" $ | nindent 6 }}
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "tl.match" $ | nindent 14 }}
+              app.kubernetes.io/component: {{ $role }}
+      containers:
+        - name: {{ $role }}
+          image: {{ include "tl.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            {{- include "tl.containerSecurity" $ | nindent 12 }}
+          resources: {{- toYaml $cfg.resources | nindent 12 }}
+          ports:
+            - {name: diagnostics, containerPort: 9109}
+          startupProbe:
+            httpGet: {path: /live, port: diagnostics}
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: {path: /live, port: diagnostics}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 4
+          readinessProbe:
+            httpGet: {path: /ready, port: diagnostics}
+            periodSeconds: 4
+            timeoutSeconds: 3
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec:
+                command: ["python", "-m", "tracelens.observability", "drain", "{{ sub (int $.Values.terminationGracePeriodSeconds) 10 }}"]
+          env:
+            {{- include "tl.dbEnv" $ | nindent 12 }}
+            - {name: TEAM_BACKEND, value: postgres}
+            - {name: TEAM_CLUSTER_ROLE, value: {{ $role }}}
+            - {name: TEAM_EPHEMERAL_NODE, value: "1"}
+            - name: TEAM_NODE
+              valueFrom:
+                fieldRef: {fieldPath: metadata.name}
+            - {name: TEAM_WORKER_SLOTS, value: {{ $.Values.worker.slots | quote }}}
+            - {name: TEAM_DB_POOL_SIZE, value: {{ $.Values.database.poolSize | quote }}}
+            - {name: TEAM_HOST, value: {{ $.Values.site.host | quote }}}
+            - {name: TEAM_PORT, value: {{ $.Values.site.port | quote }}}
+            - {name: TEAM_PLATFORM_ADMINS, value: {{ $.Values.site.platformAdmins | quote }}}
+            - {name: TEAM_ORGANIZATION, value: {{ $.Values.site.organization | quote }}}
+            - {name: TEAM_TENANTS_FILE, value: /run/tenants/tenants.json}
+            - {name: TEAM_DIAGNOSTICS_PORT, value: "9109"}
+            {{- if $.Values.site.policySecret }}
+            {{- range $key := list "TEAM_OIDC_GROUPS" "TEAM_OIDC_BINDINGS" "TEAM_OIDC_ACR" "TEAM_TDP_URL" "TEAM_AI_URL" "TEAM_WATCH_HOOKS" "TEAM_TDP_URLS" "TEAM_AI_URLS" "TEAM_AI_INTERNAL_URLS" "TEAM_THREATBOOK_ENABLED" "TEAM_VIRUSTOTAL_ENABLED" "TEAM_ABUSEIPDB_ENABLED" "TRACELENS_TAXII_ROOTS" "TRACELENS_FEEDS" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.site.policySecret }}
+                  key: {{ $key }}
+                  optional: true
+            {{- end }}
+            {{- end }}
+            {{- if $.Values.monitoring.enabled }}
+            - {name: TEAM_METRICS_TOKEN_FILE, value: /run/metrics/token}
+            {{- end }}
+            - {name: TEAM_AUTH_MODE, value: {{ $.Values.auth.mode | quote }}}
+            - {name: TEAM_IDLE_MINUTES, value: {{ $.Values.auth.idleMinutes | quote }}}
+            - {name: TEAM_SESSION_HOURS, value: {{ $.Values.auth.sessionHours | quote }}}
+            - {name: TEAM_EMERGENCY_ADMINS, value: {{ $.Values.auth.emergencyAdmins | quote }}}
+            {{- if ne $.Values.auth.mode "local" }}
+            - {name: TEAM_OIDC_ISSUER, value: {{ $.Values.auth.oidc.issuer | quote }}}
+            - {name: TEAM_OIDC_PROVIDER, value: {{ $.Values.auth.oidc.provider | quote }}}
+            - {name: TEAM_OIDC_CLIENT_ID, value: {{ $.Values.auth.oidc.clientId | quote }}}
+            - {name: TEAM_OIDC_GROUP_CLAIM, value: {{ $.Values.auth.oidc.groupClaim | quote }}}
+            - {name: TEAM_OIDC_REQUIRE_MFA, value: {{ ternary "1" "0" $.Values.auth.oidc.requireMfa | quote }}}
+            - {name: TEAM_OIDC_SECRET_FILE, value: /run/oidc/client}
+            {{- if $.Values.auth.oidc.caSecret }}
+            - {name: TEAM_OIDC_CA_FILE, value: /run/oidcca/ca.crt}
+            {{- end }}
+            {{- end }}
+          volumeMounts:
+            {{- include "tl.dbMounts" $ | nindent 12 }}
+            - {name: tmp, mountPath: /tmp}
+            - {name: roster, mountPath: /roster, readOnly: true}
+            - {name: tenants, mountPath: /run/tenants, readOnly: true}
+            {{- if $.Values.monitoring.enabled }}
+            - {name: metrics, mountPath: /run/metrics, readOnly: true}
+            {{- end }}
+            {{- if ne $.Values.auth.mode "local" }}
+            - {name: oidc, mountPath: /run/oidc, readOnly: true}
+            {{- if $.Values.auth.oidc.caSecret }}
+            - {name: oidcca, mountPath: /run/oidcca, readOnly: true}
+            {{- end }}
+            {{- end }}
+            {{- if $web }}
+            - {name: socket, mountPath: /run/tracelens}
+        - name: gateway
+          image: {{ $.Values.gateway.image | quote }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+          securityContext:
+            {{- include "tl.containerSecurity" $ | nindent 12 }}
+          resources: {{- toYaml $.Values.gateway.resources | nindent 12 }}
+          ports:
+            - {name: https, containerPort: 8443}
+          readinessProbe:
+            tcpSocket: {port: https}
+            periodSeconds: 4
+          livenessProbe:
+            tcpSocket: {port: https}
+            periodSeconds: 12
+          lifecycle:
+            preStop:
+              exec: {command: ["sh", "-c", "sleep 5; while test -e /run/tracelens/busy; do sleep 1; done"]}
+          volumeMounts:
+            - {name: socket, mountPath: /run/tracelens, readOnly: true}
+            - {name: gateway, mountPath: /etc/caddy, readOnly: true}
+            - {name: tls, mountPath: /run/tls, readOnly: true}
+            - {name: gateway-data, mountPath: /data}
+            - {name: gateway-config, mountPath: /config}
+            {{- end }}
+      volumes:
+        {{- include "tl.dbVolumes" $ | nindent 8 }}
+        - name: tmp
+          emptyDir: {sizeLimit: 96Mi}
+        - name: tenants
+          secret:
+            secretName: {{ $.Values.site.tenantSecret }}
+            defaultMode: 0440
+            items: [{key: tenants.json, path: tenants.json}]
+        - name: roster
+          secret:
+            secretName: {{ $.Values.site.usersSecret }}
+            defaultMode: 0440
+            items: [{key: active, path: active}]
+        {{- if $.Values.monitoring.enabled }}
+        - name: metrics
+          secret:
+            secretName: {{ $.Values.monitoring.tokenSecret }}
+            defaultMode: 0440
+            items: [{key: token, path: token}]
+        {{- end }}
+        {{- if ne $.Values.auth.mode "local" }}
+        - name: oidc
+          secret:
+            secretName: {{ $.Values.auth.oidc.secretName }}
+            defaultMode: 0440
+            items: [{key: client, path: client}]
+        {{- if $.Values.auth.oidc.caSecret }}
+        - name: oidcca
+          secret:
+            secretName: {{ $.Values.auth.oidc.caSecret }}
+            items: [{key: ca.crt, path: ca.crt}]
+        {{- end }}
+        {{- end }}
+        {{- if $web }}
+        - {name: socket, emptyDir: {}}
+        - {name: gateway-data, emptyDir: {sizeLimit: 32Mi}}
+        - {name: gateway-config, emptyDir: {sizeLimit: 16Mi}}
+        - name: gateway
+          projected:
+            defaultMode: 0440
+            sources:
+              - configMap:
+                  name: {{ include "tl.name" $ }}-gateway
+              - secret:
+                  name: {{ $.Values.site.usersSecret }}
+                  items: [{key: users, path: users}]
+        - name: tls
+          secret:
+            secretName: {{ $.Values.site.tlsSecret }}
+            defaultMode: 0440
+        {{- end }}
+{{- end }}

@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")"
 mkdir -p secrets
 chmod 700 secrets
-for file in owner app; do
+for file in owner app metrics; do
   if [ ! -e "secrets/$file" ]; then
     openssl rand -hex 32 >"secrets/$file"
   fi
@@ -16,5 +16,5 @@ if [ ! -e secrets/tenants.json ]; then
 fi
 # Compose mounts these individual files read-only for the unprivileged container UID.
 # The parent is private on the host. Only mount the required files for each service.
-chmod 444 secrets/owner secrets/app secrets/tenants.json
-echo 'PostgreSQL secrets ready. Keep deploy/secrets private and backed up.'
+chmod 444 secrets/owner secrets/app secrets/tenants.json secrets/metrics
+echo 'PostgreSQL and monitoring secrets ready. Keep deploy/secrets private and backed up.'

@@ -1,0 +1,47 @@
+{{- include "tl.validate" . }}
+{{- if .Values.database.initialize }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "tl.name" . }}-initialize
+  labels:
+    {{- include "tl.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 240
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        {{- include "tl.match" . | nindent 8 }}
+        app.kubernetes.io/component: initialize
+    spec:
+      {{- include "tl.podSecurity" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: initialize
+          image: {{ include "tl.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "tracelens.postgres"]
+          securityContext:
+            {{- include "tl.containerSecurity" . | nindent 12 }}
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          env:
+            {{- include "tl.dbEnv" . | nindent 12 }}
+            - {name: TEAM_DB_OWNER, value: {{ .Values.database.owner | quote }}}
+            - {name: POSTGRES_PASSWORD_FILE, value: /run/owner/password}
+          volumeMounts:
+            {{- include "tl.dbMounts" . | nindent 12 }}
+            - {name: owner, mountPath: /run/owner, readOnly: true}
+      volumes:
+        {{- include "tl.dbVolumes" . | nindent 8 }}
+        - name: owner
+          secret:
+            secretName: {{ .Values.database.ownerSecret | quote }}
+            defaultMode: 0440
+            items:
+              - {key: password, path: password}
+{{- end }}

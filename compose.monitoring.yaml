@@ -1,0 +1,29 @@
+# Optional overlay for compose.cluster.yaml. Keep all process scrape ports private.
+x-observe: &observe
+  environment:
+    TEAM_DIAGNOSTICS_PORT: "9109"
+    TEAM_METRICS_TOKEN_FILE: /run/secrets/metrics
+  secrets: [metrics]
+services:
+  web-a: *observe
+  web-b: *observe
+  worker-a: *observe
+  worker-b: *observe
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/tracelens/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports: ["127.0.0.1:${TEAM_PROMETHEUS_PORT:-9090}:9090"]
+    secrets: [metrics]
+    volumes:
+      - ./monitoring/compose.yaml:/etc/tracelens/prometheus.yml:ro
+      - ./deploy/helm/tracelens/files/alerts.yaml:/etc/tracelens/alerts.yaml:ro
+      - prometheus_data:/prometheus
+volumes:
+  prometheus_data:
+secrets:
+  metrics:
+    file: ./deploy/secrets/metrics

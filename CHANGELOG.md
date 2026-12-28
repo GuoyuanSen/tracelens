@@ -2,6 +2,12 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v1.2.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.2.0) · Kubernetes 与运行监控
+
+Team 新增 Helm Chart，支持 Web 与 Worker 分别部署、探针、排空、滚动更新、可选 HPA 和网络策略。平台管理员可在集群管理中查看调度趋势和指标抓取状态。附带 Prometheus 配置、8 条告警、Grafana 看板和 Compose 监控叠加文件。Local 与原有 Team 启动方式保留。
+
+[镜像准备、部署、升级与监控](docs/kubernetes.md)。首次升级前备份 PostgreSQL，由初始化任务增加临时节点标记。Helm 回滚不撤销业务数据和独立密钥变更。
+
 ## [v1.1.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.2) · 应用高可用与集群管理中心
 
 Team 新增独立集群部署文件，支持 Web 故障切换、共享会话和跨节点 OIDC 回调。Worker 通过 PostgreSQL 队列领取任务，执行租约与代次校验保护接管后的结果。加入节点排空、并发和优先级管理、外发结果核实与故障记录。Local、SQLite Team 和原有 PostgreSQL 单实例继续可用。

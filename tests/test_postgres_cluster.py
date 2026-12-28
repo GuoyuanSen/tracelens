@@ -219,6 +219,21 @@ class ClusterTests(unittest.TestCase):
         self.assertEqual(self.state(job),'done')
         self.assertEqual(self.app.get('/api/collab/'+run['id'])['status'],'finished')
 
+    def test_real_operational_snapshot_omits_identity_and_task_ids(self):
+        self.queue()
+        controller=self.a.cluster
+        controller.telemetry.observe('200 OK',.1)
+        text=controller.telemetry.render().decode()
+        self.assertIn('tracelens_database_up 1',text)
+        self.assertIn('tracelens_cluster_jobs{state="queued"}',text)
+        self.assertNotIn(self.slug,text)
+        self.assertNotIn('alice',text)
+        self.assertNotIn(self.prefix,text)
+        summary=controller.dashboard()
+        self.assertGreaterEqual(summary['health']['jobs']['queued'],1)
+        self.assertTrue(summary['hourly'])
+        self.assertGreater(summary['diagnostics']['last'],0)
+
     def test_redacted_admin_snapshot_and_concurrent_settings(self):
         self.queue()
         admin=self.a.cluster.dashboard()

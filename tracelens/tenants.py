@@ -450,6 +450,7 @@ def enterprise(root,origin,**defaults):
     config=os.getenv('TEAM_TENANTS_FILE')
     settings=json.loads(Path(config).read_text()) if config else {}
     role=os.getenv('TEAM_CLUSTER_ROLE')
-    cluster=dict(role=role,name=os.environ['TEAM_NODE']) if role else None
-    return Enterprise(root,origin,Database(credentials()),defaults.pop('roster'),
+    cluster=dict(role=role,name=os.environ['TEAM_NODE'],slots=int(os.getenv('TEAM_WORKER_SLOTS','2'))) if role else None
+    pool_size=number(int(os.getenv('TEAM_DB_POOL_SIZE','24')),4,128)
+    return Enterprise(root,origin,Database(credentials(),size=pool_size),defaults.pop('roster'),
         os.getenv('TEAM_PLATFORM_ADMINS','').split(','),defaults.pop('auth'),settings,cluster=cluster,**defaults)

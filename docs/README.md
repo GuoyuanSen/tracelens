@@ -5,6 +5,7 @@
 | 你要做什么 | 入口与指南 |
 | --- | --- |
 | 安装、连接、管理数据 | [Local 启动与连接](local.md) · [Team 部署](deployment.md) · [备份与回退](backup.md) |
+| 部署到 Kubernetes、接入监控 | [Helm、Prometheus、Grafana、扩缩容与回退](kubernetes.md) |
 | 部署多节点服务 | [集群管理、共享会话、排空、任务接管与故障演练](cluster.md) |
 | 管理多家公司或客户 | [PostgreSQL 部署、租户目录、资源配额、停服迁移](tenants.md) |
 | 统一登录、分组、授权与下线 | [Team 企业身份与安全审计](identity.md) |

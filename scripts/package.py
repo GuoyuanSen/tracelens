@@ -6,6 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/kubernetes.md','docs/monitoring-v1.2.png',
     'docs/cluster.md','docs/cluster-v1.1.2.png',
     'docs/tenants.md','docs/tenants-v1.1.1.png','docs/login-v1.1.png','docs/identity-v1.1.png','docs/identity.md','tracelens/static/identity.js','tracelens/static/identity.css',
     'tracelens/workspace.py','tracelens/static/shell.js','tracelens/static/workspace.js',
@@ -43,9 +44,31 @@ COMMON = [
     'tracelens/static/app.js', 'tracelens/static/ui.js', 'tracelens/static/index.html',
     'tracelens/static/scene.svg','tracelens/static/favicon.svg', 'tracelens/static/style.css',
 ]
+OPERATIONS = [
+    'compose.monitoring.yaml',
+    'deploy/kubernetes-secrets.sh',
+    'monitoring/alerts-test.yaml',
+    'monitoring/compose.yaml',
+    'monitoring/prometheus.example.yaml',
+    'scripts/check_helm.py',
+    'tracelens/observability.py',
+    'deploy/helm/tracelens/Chart.yaml',
+    'deploy/helm/tracelens/files/Caddyfile',
+    'deploy/helm/tracelens/files/alerts.yaml',
+    'deploy/helm/tracelens/files/dashboard.json',
+    'deploy/helm/tracelens/templates/_helpers.tpl',
+    'deploy/helm/tracelens/templates/availability.yaml',
+    'deploy/helm/tracelens/templates/gateway.yaml',
+    'deploy/helm/tracelens/templates/initialize.yaml',
+    'deploy/helm/tracelens/templates/monitoring.yaml',
+    'deploy/helm/tracelens/templates/tests/smoke.yaml',
+    'deploy/helm/tracelens/templates/workloads.yaml',
+    'deploy/helm/tracelens/values.schema.json',
+    'deploy/helm/tracelens/values.yaml',
+]
 EDITIONS = {
     'Local': ['run.py', 'start.command', 'start.bat', '.env.example', 'pyproject.toml'],
-    'Team': ['compose.cluster.yaml','deploy/Caddyfile.cluster','tracelens/cluster.py','tracelens/cluster_state.py',
+    'Team': OPERATIONS + ['compose.cluster.yaml','deploy/Caddyfile.cluster','tracelens/cluster.py','tracelens/cluster_state.py',
              'tracelens/cluster_health.py','tracelens/static/cluster.js','compose.postgres.yaml','deploy/setup-postgres.sh','tracelens/pgschema.json',
              'tracelens/tenants.py','tracelens/migrate.py','tracelens/postgres.py',
              'tracelens/static/tenants.html','tracelens/static/tenants.css','tracelens/static/tenants.js',
@@ -66,7 +89,7 @@ def package(edition, paths):
             archive.write(source, name + '/' + path)
         if edition == 'Team':
             archive.writestr(name + '/START-HERE.md',
-                             '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。使用 PostgreSQL 时请先阅读[租户管理和迁移](docs/tenants.md)。双 Web 和双 Worker 见[集群管理](docs/cluster.md)。\n')
+                             '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。使用 PostgreSQL 时请先阅读[租户管理和迁移](docs/tenants.md)。双 Web 和双 Worker 见[集群管理](docs/cluster.md)。Helm 安装、升级和 Prometheus 配置见[云原生运维](docs/kubernetes.md)。\n')
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('Invalid distribution archive')

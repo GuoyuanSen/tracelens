@@ -1,0 +1,63 @@
+groups:
+  - name: tracelens.operations
+    interval: 30s
+    rules:
+      - alert: TraceLensScrapeFailed
+        expr: up{tracelens_cluster!=""} == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens 监控目标连续两分钟不可达
+          description: 检查监控端口、网络策略、令牌和 Pod 状态。
+      - alert: TraceLensDatabaseUnavailable
+        expr: max by (namespace, tracelens_cluster) (tracelens_database_up) == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: TraceLens 所有可抓取实例均无法读取 PostgreSQL
+          description: 检查数据库连接数、TLS、网络及主库状态。
+      - alert: TraceLensRoleUnavailable
+        expr: max by (namespace, tracelens_cluster, role) (tracelens_cluster_nodes{state="active"}) == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: TraceLens 缺少可用节点
+          description: 检查 {{ $labels.role }} 副本、心跳、排空状态及最近发布。
+      - alert: TraceLensRedundancyReduced
+        expr: max by (namespace, tracelens_cluster, role) (tracelens_cluster_nodes{state="active"}) == 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens 仅剩一个可用副本
+          description: 核对 {{ $labels.role }} 的目标副本数和调度事件。
+      - alert: TraceLensQueueDelayed
+        expr: max by (namespace, tracelens_cluster) (tracelens_cluster_oldest_wait_seconds) > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens 到期任务持续积压
+          description: 检查 Worker 并发、租户配额及任务异常。
+      - alert: TraceLensStaleLease
+        expr: max by (namespace, tracelens_cluster) (tracelens_cluster_expired_leases) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens 存在过期未接管的租约
+          description: 检查在线执行节点和调度记录。
+      - alert: TraceLensNeedsReview
+        expr: max by (namespace, tracelens_cluster) (tracelens_cluster_jobs{state="review"}) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens 有待核实的外部请求
+          description: 打开集群管理的故障与恢复页面，核对外部回执，避免直接重发。
+      - alert: TraceLensWebErrorRate
+        expr: |
+          sum by (namespace, tracelens_cluster) (rate(tracelens_http_requests_total{code_class="5xx"}[5m]))
+          / clamp_min(sum by (namespace, tracelens_cluster) (rate(tracelens_http_requests_total[5m])), 0.001) > 0.05
+          and sum by (namespace, tracelens_cluster) (increase(tracelens_http_requests_total[5m])) >= 20
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: TraceLens Web 近五分钟错误率高于 5%
+          description: 检查工作台就绪状态及数据库响应。
