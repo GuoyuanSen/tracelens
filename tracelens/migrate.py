@@ -94,6 +94,7 @@ def transfer(root, users, admins, operators, mode='preflight', database=None, la
         if dest:
             dest.execute('SELECT pg_advisory_xact_lock(77621319)')
             if writing:
+                dest.execute("SELECT set_config('tl.importing','1',true)")
                 if dest.execute('SELECT 1 FROM tenants WHERE slug=%s',(DEFAULT,)).fetchone():
                     raise ValueError('The default tenant exists. Refusing to overwrite it')
                 dest.execute("""INSERT INTO tenants(slug,label,member_limit,max_bytes,agents,created)

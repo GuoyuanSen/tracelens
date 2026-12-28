@@ -243,3 +243,24 @@ class ClusterTests(unittest.TestCase):
         self.a.cluster.manage('ops','/api/cluster/settings',cfg)
         with self.assertRaises(AppError):
             self.b.cluster.manage('ops','/api/cluster/settings',cfg)
+
+    def test_saas_expiration_retires_worker_and_both_web_sessions(self):
+        from tracelens.saas import manage,as_date
+        code='offer-'+secrets.token_hex(4)
+        manage(self.a,'ops','create',dict(code=code,label='Trial',price=0,seats=5,agents=3,
+              storage=64,limits=dict(cases=None,playbooks=5,models=0)))
+        manage(self.a,'ops','subscribe',dict(slug=self.slug,revision=2,code=code,version=1,
+              mode='trial',through=as_date(time.time()).isoformat()))
+        self.queue()
+        worker=self.left.claim()
+        other={'HTTP_COOKIE':self.other.identity.local_login('alice',{})[1].split(';')[0]}
+        with self.db.raw() as db:
+            db.execute('UPDATE saas_contracts SET until_at=1 WHERE tenant_id=%s',(self.slug,))
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sum(pool.map(lambda f:f.expire_due(),[self.a,self.b])),1)
+        for system in self.system:
+            system.cluster.refresh()
+            self.assertNotIn(self.slug,system.spaces)
+            self.assertIsNone(system.lookup(self.env))
+            self.assertIsNone(system.lookup(other))
+        self.assertEqual(self.state(worker),'cancelled')

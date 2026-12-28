@@ -8,6 +8,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
+from . import saas
 from .identity import BIND, COOKIE, USER, Identity, cookies, denied
 from .models import number, string
 from .oidc import sha
@@ -105,10 +106,14 @@ class Enterprise(Team):
                     "SELECT 1 FROM tenant_events WHERE action='import' AND target='default'").fetchone():
                 raise RuntimeError('Existing SQLite data detected. Run the offline Team migration first.')
         self.load(PLATFORM)
+        self.expire_due()
         with db.raw() as conn:
             active=conn.execute("SELECT slug FROM tenants WHERE enabled AND slug<>'platform'").fetchall()
         for slug, in active:
             self.load(slug)
+
+    def expire_due(self):
+        return saas.due(self)
 
     def local_accounts(self):
         try:
@@ -141,6 +146,10 @@ class Enterprise(Team):
             return self.cluster.start()
         def restore():
             while not self.stop_event.is_set():
+                try:
+                    self.expire_due()
+                except Exception:
+                    print('Subscription check deferred',flush=True)
                 for space in tuple(self.spaces.values()):
                     if space.active and space.slug!=PLATFORM:
                         try:
@@ -165,6 +174,7 @@ class Enterprise(Team):
                 FROM tenants WHERE slug<>'platform' ORDER BY created,slug""").fetchall()
             history=conn.execute("""SELECT at,actor,action,target,detail FROM tenant_events
                 ORDER BY seq DESC LIMIT 80""").fetchall()
+            contracts=saas.contract_rows(conn)
             result=[]
             for slug,label,active,seats,capacity,agents,used,rev,created in listing:
                 admins=[k for k, in conn.execute('SELECT name FROM directory WHERE tenant_id=%s AND admin ORDER BY name',(slug,))]
@@ -174,8 +184,9 @@ class Enterprise(Team):
                     count=conn.execute('SELECT count(*) FROM iam_users WHERE enabled=1').fetchone()[0]
                     running=conn.execute('SELECT count(*) FROM worker_slots WHERE until_at>extract(epoch FROM clock_timestamp())').fetchone()[0]
                 result.append(dict(slug=slug,label=label,enabled=active,seats=seats,storage=capacity//MIB,
-                    agents=agents,used=used,members=count,running=running,admins=admins,revision=rev,created=created))
-            return dict(tenants=result,events=history)
+                    agents=agents,used=used,members=count,running=running,admins=admins,revision=rev,created=created,
+                    contract=contracts[slug]))
+            return dict(tenants=result,events=history,plans=saas.get_plans(conn))
 
     def account(self,name):
         if not isinstance(name,str) or name not in self.local_accounts() or name in self.operators:
@@ -198,6 +209,9 @@ class Enterprise(Team):
                     raise AppError('租户状态已改变，请刷新。',409)
                 if action in ('create','edit'):
                     label=string(b.get('label'),64)
+                    if not row and b.get('code'):
+                        # The selected revision supplies all capacity values inside this transaction.
+                        b=dict(b,seats=1,storage=1,agents=1)
                     seats=number(b.get('seats'),1,100000)
                     storage=number(b.get('storage'),1,10485760)*MIB
                     agents=number(b.get('agents'),1,1024)
@@ -208,7 +222,15 @@ class Enterprise(Team):
                         conn.execute('INSERT INTO directory VALUES(%s,%s,true)',(slug,admin))
                         bind(conn,slug)
                         Identity.ensure(Transaction(conn,slug,'',True),admin)
+                        if b.get('code'):
+                            saas.assign(conn,actor,slug,b,creating=True)
+                            seats,storage,agents=conn.execute(
+                                'SELECT member_limit,max_bytes,agents FROM tenants WHERE slug=%s',(slug,)).fetchone()
                     else:
+                        existing=conn.execute('''SELECT member_limit,max_bytes,agents FROM tenants t JOIN saas_contracts c
+                            ON t.slug=c.tenant_id WHERE t.slug=%s''',(slug,)).fetchone()
+                        if existing and existing!=(seats,storage,agents):
+                            raise AppError('套餐配额由订阅管理，请在运营中心变更套餐。',409)
                         bind(conn,slug)
                         active=conn.execute('SELECT count(*) FROM iam_users WHERE enabled=1').fetchone()[0]
                         in_use=conn.execute(f'SELECT count(*) FROM worker_slots WHERE until_at>{NOW}').fetchone()[0]
@@ -218,6 +240,9 @@ class Enterprise(Team):
                             revision=revision+1 WHERE slug=%s""",(label,seats,storage,agents,slug))
                     audit(conn,actor,action,slug,f'{label} · {seats} 人 · {storage//MIB} MiB · {agents} 并发')
                 elif action=='enabled' and type(b.get('enabled')) is bool and b['enabled']!=row[1]:
+                    if not row[1] and conn.execute(f'''SELECT 1 FROM saas_contracts WHERE tenant_id=%s
+                            AND (expired_at IS NOT NULL OR until_at<={NOW})''',(slug,)).fetchone():
+                        raise AppError('该租户已到期，请先续期。',409)
                     if row[1]:
                         bind(conn,slug)
                         conn.execute('UPDATE iam_users SET rev=rev+1,until_at=0')
@@ -378,14 +403,14 @@ class Enterprise(Team):
         ids=team.identity
         if path=='/auth/logout':
             return team.handle(env,headers)
-        if space.slug==PLATFORM or path.startswith('/api/tenants'):
+        if space.slug==PLATFORM or path.startswith(('/api/tenants','/api/saas')):
             session,csrf=ids.current(env)
             actor=session['user']
             if space.slug==PLATFORM and actor not in self.operators:
                 denied()
             if method=='GET' and space.slug==PLATFORM:
                 files={'/':('tenants.html','text/html'),'/tenants.js':('tenants.js','text/javascript'),
-                       '/tenants.css':('tenants.css','text/css')}
+                       '/tenants.css':('tenants.css','text/css'),'/saas.js':('saas.js','text/javascript')}
                 if self.cluster:
                     files['/cluster.js']=('cluster.js','text/javascript')
                 if path in files:
@@ -394,6 +419,18 @@ class Enterprise(Team):
                 if path=='/api/bootstrap':
                     return dict(account=actor,token=csrf,platform=True,cluster=bool(self.cluster)),None,200
             if not hmac.compare_digest(env.get('HTTP_X_TRACELENS_TOKEN','').encode(),csrf.encode()):
+                denied()
+            if path.startswith('/api/saas'):
+                if space.slug!=PLATFORM:
+                    if path!='/api/saas/current' or method!='GET' or actor not in space.admins:
+                        denied()
+                    with self.db.raw() as conn:
+                        return saas.report(conn,env.get('QUERY_STRING',''),space.slug),None,200
+                if method=='GET' and path=='/api/saas':
+                    with self.db.raw() as conn:
+                        return saas.report(conn,env.get('QUERY_STRING','')),None,200
+                if method=='POST' and path.count('/')==3:
+                    return saas.manage(self,actor,path.rsplit('/',1)[1],self.body(env,path)),None,200
                 denied()
             if self.cluster and space.slug==PLATFORM and path.startswith('/api/cluster'):
                 if method=='GET' and path=='/api/cluster':
@@ -432,6 +469,12 @@ class Enterprise(Team):
     def __call__(self,env,start_response):
         if self.cluster:
             return self.cluster.request(env,start_response,self.dispatch)
+        if env.get('PATH_INFO','').startswith(('/api/','/auth/','/t/','/mcp')):
+            try:
+                self.expire_due()
+            except Exception:
+                start_response('503 Service Unavailable',[('Content-Length','0'),('Cache-Control','no-store')])
+                return [b'']
         return self.dispatch(env,start_response)
 
     def dispatch(self,env,start_response):

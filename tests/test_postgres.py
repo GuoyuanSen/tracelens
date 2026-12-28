@@ -290,3 +290,193 @@ class PostgresTests(unittest.TestCase):
             self.assertEqual(transfer(*args),before)
         with self.db.connect(target,'alice') as tx:
             self.assertEqual(tx.execute('SELECT count(*) FROM cases').fetchone()[0],1)
+            self.assertEqual(tx.db.execute('SELECT count(*) FROM saas_usage').fetchone()[0],0)
+
+    def plan(self,**changes):
+        return dict(dict(code='p-'+secrets.token_hex(5),label='Growth',price=55000,
+                    seats=3,storage=30,agents=2,limits=dict(cases=2,playbooks=1,models=2)),**changes)
+
+    def assign(self,ops,p,slug=None,**changes):
+        slug=slug or self.east
+        row=next(t for t in self.fleet.dashboard()['tenants'] if t['slug']==slug)
+        payload=dict(slug=slug,revision=row['revision'],code=p['code'],version=1,mode='active')
+        return self.call('/api/saas/subscribe',ops,dict(payload,**changes))[1]
+
+    def test_saas_version_pinning_and_capacity(self):
+        ops=self.login('ops','')
+        p=self.plan()
+        self.call('/api/saas/create',ops,p)
+        self.assign(ops,p)
+        before=self.login('alice',self.east)
+        self.call('/api/saas/publish',ops,dict(p,revision=1,price=88000,seats=8))
+        self.call('/api/saas/publish',ops,dict(p,revision=1),409)
+        details=self.call('/api/saas/current',before)[1]['tenant']
+        self.assertEqual((details['price'],details['version'],details['seats']),(55000,1,3))
+        self.call('/api/tenants/edit',ops,dict(member='alice',slug=self.east,revision=details['revision'],
+                    seats=20,agents=1,storage=10,label='Repriced'),409)
+        self.assign(ops,p,version=2)
+        self.assertEqual(self.call('/api/saas/current',before)[1]['tenant']['seats'],8)
+        self.call('/api/saas/availability',ops,dict(code=p['code'],revision=2,available=False))
+        self.call('/api/saas/subscribe',ops,dict(slug=self.south,revision=1,code=p['code'],version=2,mode='active'),409)
+        self.assertEqual(self.call('/api/saas/current',before)[1]['tenant']['price'],88000)
+
+    def test_subscription_scope_and_export(self):
+        ops=self.login('ops','')
+        alice=self.login('alice',self.east)
+        bob=self.login('bob',self.east)
+        p=self.plan()
+        self.call('/api/saas/create',alice,p,403)
+        self.call('/api/saas/create',(ops[0],'invalid'),p,403)
+        self.call('/api/saas',alice,status=403)
+        self.call('/api/saas/current',bob,status=403)
+        self.call('/api/saas/current',alice,status=400,QUERY_STRING='tenant='+self.south)
+        self.call('/api/saas/create',ops,p)
+        self.assign(ops,p)
+        data=self.call('/api/saas/current',alice)[1]
+        self.assertEqual(data['tenant']['slug'],self.east)
+        self.assertNotIn(self.south,json.dumps(data))
+        self.assertNotIn('events',data)
+        self.assertNotIn('plans',data)
+        self.call('/api/saas/export',alice,{'month':data['month']},403)
+        rows=self.call('/api/saas/export',ops,{'month':data['month']})[1]['rows']
+        self.assertIn(self.east,[r[0] for r in rows])
+        report=self.call('/api/saas',ops)[1]
+        self.assertEqual(report['events'][0][2],'export_usage')
+
+    def test_quota_atomic_concurrent_and_transaction_rollback(self):
+        ops=self.login('ops','')
+        p=self.plan()
+        self.call('/api/saas/create',ops,p)
+        self.assign(ops,p)
+        with self.assertRaises(RuntimeError),self.db.connect(self.east,'alice') as tx:
+            tx.execute("INSERT INTO cases VALUES('aborted','{}',1)")
+            raise RuntimeError('simulate rollback')
+        def reserve(i):
+            try:
+                with self.db.connect(self.east,'bob' if i%2 else 'alice') as tx:
+                    tx.execute('INSERT INTO cases VALUES(?,?,?)',(str(i),'{}',1))
+                return 200
+            except AppError as exc:
+                return exc.status
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results=list(pool.map(reserve,range(8)))
+        self.assertEqual(sorted(results),[200,200,429,429,429,429,429,429])
+        with self.db.connect(self.east,'alice') as tx:
+            self.assertEqual(tx.db.execute("SELECT sum(amount) FROM saas_usage WHERE metric='cases'").fetchone()[0],2)
+        with self.db.connect(self.south,'alice') as tx:
+            self.assertEqual(tx.db.execute("SELECT count(*) FROM saas_usage").fetchone()[0],0)
+            tx.execute("INSERT INTO cases VALUES('1','{}',1)")
+        with self.db.raw() as conn:
+            self.assertFalse(conn.execute('SELECT 1 FROM saas_usage').fetchone())
+
+    def test_zero_model_limit_and_single_accounting(self):
+        ops=self.login('ops','')
+        p=self.plan(limits=dict(cases=None,playbooks=None,models=0))
+        self.call('/api/saas/create',ops,p)
+        self.assign(ops,p)
+        model={'id':'sample','quota':50,'rev':1}
+        service=self.a.team.workspace('alice').models
+        with self.assertRaises(AppError) as blocked:
+            service.reserve(model,'network')
+        self.assertEqual(blocked.exception.status,429)
+        self.call('/api/saas/publish',ops,dict(p,revision=1,limits=dict(cases=None,playbooks=None,models=2)))
+        self.assign(ops,p,version=2)
+        seq=service.reserve(model,'network')
+        for _ in range(2):
+            service.finish(seq,True,30,{'usage':{'prompt_tokens':8,'completion_tokens':12}})
+        service.finish(service.reserve(model,'network'),False,10,None)
+        stats=self.call('/api/saas/current',self.login('alice',self.east))[1]['tenant']['usage']
+        self.assertEqual((stats['models'],stats['tokens'],stats['unreported']),(2,20,1))
+
+    def test_usage_prevents_downsize_and_switch_does_not_reset(self):
+        ops=self.login('ops','')
+        alice=self.login('alice',self.east)
+        self.call('/api/mode',alice,{'mode':'demo'})
+        p=self.plan()
+        self.call('/api/saas/create',ops,p)
+        for _ in range(2):
+            self.call('/api/investigate',alice,dict(ip='192.0.2.10',time_from=1,time_to=60))
+        self.assign(ops,p)
+        self.call('/api/investigate',alice,dict(ip='192.0.2.10',time_from=1,time_to=60),429)
+        for changes in (dict(seats=1),dict(limits=dict(cases=1,models=None,playbooks=1))):
+            smaller=self.plan(**changes)
+            self.call('/api/saas/create',ops,smaller)
+            revision=self.call('/api/saas/current',alice)[1]['tenant']['revision']
+            self.call('/api/saas/subscribe',ops,dict(slug=self.east,revision=revision,code=smaller['code'],version=1,mode='active'),409)
+        before=self.call('/api/saas/current',alice)[1]['tenant']
+        self.assertEqual(before['code'],p['code'])
+        self.assertEqual(before['usage']['cases'],2)
+        self.assertEqual(before['usage']['demo_cases'],2)
+        self.assertEqual(before['usage']['live_cases'],0)
+        self.call('/api/saas/subscribe',ops,dict(slug=self.east,revision=before['revision'],manual=True))
+        self.assertEqual(self.call('/api/saas/current',alice)[1]['tenant']['status'],'manual')
+        self.call('/api/investigate',alice,dict(ip='192.0.2.10',time_from=1,time_to=60))
+
+    def test_create_with_plan_and_expire_renew(self):
+        from tracelens.saas import as_date
+        ops=self.login('ops','')
+        p=self.plan()
+        name='expired-'+secrets.token_hex(5)
+        self.call('/api/saas/create',ops,p)
+        data=dict(slug=name,label='sample',admin='alice',mode='trial',code=p['code'],version=1)
+        self.call('/api/tenants/create',ops,data,400)
+        self.assertNotIn(name,self.fleet.spaces)
+        self.call('/api/tenants/create',ops,dict(data,through=as_date(time.time()).isoformat()))
+        user=self.login('alice',name)
+        other=self.login('alice',self.south)
+        mcp=self.fleet.spaces[name].team.workspace('alice').mcp
+        mcp.configure(dict(mcp.policy(),enabled=True))
+        token=mcp.issue(dict(name='fixture',days=1,mode='demo'))['token']
+        with self.db.raw() as db:
+            db.execute('UPDATE saas_contracts SET until_at=1 WHERE tenant_id=%s',(name,))
+        self.call('/api/bootstrap',user,status=401)
+        self.call('/api/bootstrap',other)
+        self.assertEqual(self.fleet.expire_due(),0)
+        self.call('/api/tenants/enabled',ops,dict(slug=name,revision=2,enabled=True),409)
+        self.assign(ops,p,name,resume=True)
+        self.call('/api/bootstrap',user,status=401)
+        new=self.login('alice',name)
+        self.assertEqual(self.call('/api/saas/current',new)[1]['tenant']['status'],'active')
+        with self.assertRaises(AppError):
+            self.fleet.spaces[name].team.workspace('alice').mcp.authenticate(token)
+        with self.db.raw() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM tenant_events WHERE target=%s AND action='expire'",(name,)).fetchone()[0],1)
+
+    def test_usage_separates_sources_mcp_preview_and_duplicate_finalization(self):
+        app=self.a.team.workspace('alice')
+        app.post('/api/mode',{'mode':'demo'})
+        case=app.post('/api/investigate',dict(ip='192.0.2.10',time_from=1,time_to=60))
+        app.storage.create(case['ip'],'https://tdp.example.org',case['snapshots'][0]['analysis'])
+        with self.db.connect(self.east,'alice') as tx:
+            for transport,final in (('preview','ok'),('http','denied'),('http','ok')):
+                key=tx.execute("""INSERT INTO mcp_audit(at,actor,transport,tool,status)
+                    VALUES(1,'user',?,'tool','pending')""",(transport,)).lastrowid
+                for _ in range(2):
+                    tx.execute('UPDATE mcp_audit SET status=? WHERE id=?',(final,key))
+        details=self.call('/api/saas/current',self.login('alice',self.east))[1]['tenant']['usage']
+        self.assertEqual([details[k] for k in ('cases','live_cases','demo_cases','mcp')],[2,1,1,1])
+
+    def test_monthly_playbook_quota_not_consumed_by_retry_update(self):
+        ops=self.login('ops','')
+        plan=self.plan()
+        self.call('/api/saas/create',ops,plan)
+        self.assign(ops,plan)
+        with self.db.connect(self.east,'alice') as tx:
+            tx.execute("INSERT INTO playbook_runs VALUES ('scope','one','outbound',1,'web',1,?)",(b'a',))
+            tx.execute("UPDATE playbook_runs SET cache=? WHERE id='one'",(b'b',))
+        with self.assertRaises(AppError) as blocked, self.db.connect(self.east,'bob') as tx:
+            tx.execute("INSERT INTO playbook_runs VALUES ('scope','two','outbound',1,'web',2,?)",(b'c',))
+        self.assertEqual(blocked.exception.status,429)
+        details=self.call('/api/saas/current',self.login('alice',self.east))[1]['tenant']
+        self.assertEqual(details['usage']['playbooks'],1)
+
+    def test_manual_pause_is_preserved_when_updating_plan(self):
+        ops=self.login('ops','')
+        plan=self.plan()
+        self.call('/api/saas/create',ops,plan)
+        self.assign(ops,plan)
+        slug=self.east
+        current=next(t for t in self.fleet.dashboard()['tenants'] if t['slug']==slug)
+        self.call('/api/tenants/enabled',ops,dict(slug=slug,revision=current['revision'],enabled=False))
+        self.assertFalse(self.assign(ops,plan,resume=True)['enabled'])
+        self.assertNotIn(slug,self.fleet.spaces)

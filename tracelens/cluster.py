@@ -110,7 +110,8 @@ class Controller:
                 raise RuntimeError('Run the v1.1.2 schema initializer first')
 
     def refresh(self):
-        # One small version query also detects suspension in another process.
+        self.fleet.expire_due()
+        # The revision query also detects suspension in another process.
         with self.fleet.lock:
             with self.db.raw() as conn:
                 active=dict(conn.execute("SELECT slug,revision FROM tenants WHERE enabled AND slug<>'platform'"))

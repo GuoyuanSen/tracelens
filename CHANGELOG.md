@@ -2,6 +2,12 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v1.3.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0) · SaaS 运营中心与租户订阅
+
+PostgreSQL Team 新增运营概览、套餐版本、租户订阅、按月用量与运营审计。支持试用转正、到期停用、续期和租户管理员自查。套餐可控制成员、存储、并发、月新增档案、剧本和模型额度。真实来源与演练档案分开统计。历史租户保持原有手动配额。未接入支付与结算。
+
+[运营指南](docs/saas.md) · [升级与回退](docs/saas.md#升级与回退)
+
 ## [v1.2.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.2.0) · Kubernetes 与运行监控
 
 Team 新增 Helm Chart，支持 Web 与 Worker 分别部署、探针、排空、滚动更新、可选 HPA 和网络策略。平台管理员可在集群管理中查看调度趋势和指标抓取状态。附带 Prometheus 配置、8 条告警、Grafana 看板和 Compose 监控叠加文件。Local 与原有 Team 启动方式保留。

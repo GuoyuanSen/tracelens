@@ -28,7 +28,7 @@ jobs:
           for file in tracelens/static/*.js; do node --input-type=module --check < "$file"; done
 
   postgres:
-    name: PostgreSQL tenant isolation
+    name: PostgreSQL tenant isolation and SaaS quotas
     runs-on: ubuntu-24.04
     services:
       db:

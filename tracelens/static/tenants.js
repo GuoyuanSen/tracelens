@@ -1,3 +1,4 @@
+import {mountSaas,eventName} from './saas.js';
 const $=id=>document.getElementById(id);
 const labels={create:'新建租户',edit:'编辑配额',suspend:'停用租户',enable:'恢复租户',admin:'移交管理',import:'迁移工作区'};
 const titles=['租户 / 管理员','状态','成员','存储 · MiB','并行调查','操作'];
@@ -40,8 +41,12 @@ function list(){
   for(const t of tenants){
     const row=node('div','','row'),name=node('div'),state=node('div'),actions=node('div','','actions');
     name.append(node('b',t.label),node('span',t.slug+'　/　'+t.admins.join('、'),'caption'));
-    state.append(node('span',t.enabled?'运行中':'已停用',t.enabled?'state':'state paused'));
-    for(const kind of (t.enabled?['edit','admin','suspend']:['enable'])){
+    const sub=t.contract;
+    name.append(node('span',sub.plan+(sub.mode==='trial'?' · 试用':''),'plan-tag'));
+    state.append(node('span',t.enabled?'运行中':sub.expired?'已到期':'已停用',t.enabled?'state':'state paused'));
+    const subscribe=node('a',sub.expired?'续期':'订阅','jump');
+    subscribe.href='#saas/subscriptions/'+t.slug;actions.append(subscribe);
+    for(const kind of (t.enabled?['edit','admin','suspend']:sub.expired?[]:['enable'])){
       const b=node('button',({edit:'编辑',admin:'移交',suspend:'停用',enable:'恢复'})[kind],kind==='suspend'?'warn':'');
       b.onclick=()=>openForm(kind,t);actions.append(b);
     }
@@ -62,7 +67,7 @@ async function refresh(){
   for(const [at,actor,key,slug,detail] of data.events){
     const row=node('div','','event');
     row.append(node('time',new Date(at*1000).toLocaleString('zh-CN',{hour12:false})),...[
-      actor,labels[key]||key,slug,detail||'—'].map(v=>node('span',v)));events.append(row);
+      actor,labels[key]||eventName(key),slug,detail||'—'].map(v=>node('span',v)));events.append(row);
   }
   if(!data.events.length)events.append(node('div','暂无操作记录','empty'));
 }
@@ -85,9 +90,34 @@ function openForm(kind,item={}){
       field('slug','租户标识 · 创建后固定','例如，east');
       field('admin','首位租户管理员','已创建的网关账号');
     }
+    if(kind==='create'){
+      const select=node('select');select.name='code';
+      select.add(new Option('手动设置配额',''));
+      for(const p of data.plans.filter(x=>x.available))select.add(new Option(p.label+' · v'+p.version,p.code));
+      const name=node('label','订阅套餐');name.append(select);fields.append(name);
+      const mode=node('select');mode.name='mode';
+      mode.add(new Option('正式','active'));mode.add(new Option('试用','trial'));
+      const status=node('label','服务类型');status.append(mode);fields.append(status);
+      const date=node('input');date.type='date';date.name='through';
+      const until=node('label','服务截止日（正式留空为长期）');until.append(date);fields.append(until);
+      const sync=()=>{
+        status.hidden=until.hidden=!select.value;
+        date.required=Boolean(select.value)&&mode.value==='trial';
+        const plan=data.plans.find(x=>x.code===select.value);
+        for(const key of ['seats','storage','agents']){
+          const input=fields.querySelector('[name='+key+']');
+          if(input){input.readOnly=Boolean(plan);if(plan)input.value=plan[key]}
+        }
+      };
+      select.onchange=mode.onchange=sync;sync();
+    }
     field('seats','启用成员上限','',item.seats??50,100000);
     field('storage','存储配额（MiB）','',item.storage??10240,10485760);
     field('agents','并行调查上限','',item.agents??4,1024);
+    if(item.contract?.code){
+      for(const key of ['seats','storage','agents'])fields.querySelector('[name='+key+']').readOnly=true;
+      fields.append(node('p','套餐已锁定资源上限，需变更额度请前往运营中心。'));
+    }
   }else if(kind==='admin'){
     field('admin','新管理员','已加入本租户的网关账号');
     fields.append(node('p','移交后原管理员成为普通成员，本租户成员需重新登录并重新签发 MCP 令牌。'));
@@ -105,6 +135,7 @@ $('change').onsubmit=async event=>{
   event.preventDefault();$('submit').disabled=true;$('failure').textContent='';
   const b={slug:selection.slug,revision:selection.revision,...Object.fromEntries(new FormData(event.target))};
   for(const key of ['seats','storage','agents'])if(key in b)b[key]=Number(b[key]);
+  if(b.code)b.version=data.plans.find(p=>p.code===b.code)?.version;
   if(['enable','suspend'].includes(action))b.enabled=action==='enable';
   try{
     await api('/api/tenants/'+('enabled' in b?'enabled':action),b);
@@ -117,9 +148,25 @@ try{
   if(!boot.platform)location.replace('/');
   else{
     token=boot.token;$('account').textContent=boot.account;
+    const saas=mountSaas({api,say,node});
+    const route=async()=>{
+      const active=location.hash.startsWith('#saas/');
+      $('saas-page').hidden=!active;
+      $('tenant-page').hidden=active;
+      document.title=(active?'运营':'租户')+'管理中心 · TraceLens';
+      const target=active?'#saas/overview':'#tenants';
+      for(const a of $('platform-nav').querySelectorAll('a')){
+        if(a.hash===target)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+      }
+      if(active)await saas();else await refresh();
+    };
     if(boot.cluster){
+      $('cluster-nav').hidden=false;
       const panel=await import('/cluster.js');
-      panel.mount({api,say,refresh,node});
-    }else await refresh();
+      panel.mount({api,say,refresh:route,node});
+    }else{
+      window.addEventListener('hashchange',()=>route().catch(e=>say(e.message)));
+      await route();
+    };
   }
 }catch(e){say(e.message)}

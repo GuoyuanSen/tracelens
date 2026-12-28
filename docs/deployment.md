@@ -2,6 +2,10 @@
 
 适用于可信内网的小团队。每位成员在浏览器通过 HTTPS 登录。管理端固定 TDP 和可选模型服务地址，账号分别保存 API 凭据、演练模式、证据和查询进度。Local 版继续使用原启动脚本，原有本机档案不会自动上传。
 
+## v1.3.0 运营管理
+
+[套餐、订阅与用量](saas.md)适用于 PostgreSQL Team、Compose 集群与 Helm 部署。升级前备份并执行新版数据库初始化。标准 SQLite Team 保持原有账号和工作区行为。
+
 ## v1.2.0 云原生部署
 
 Team 包中的 [Helm Chart 与监控指南](kubernetes.md) 适用于需要按角色扩缩容的团队。现有 Compose 集群可以选用随包 Prometheus 配置。SQLite 与单实例部署沿用原有入口。

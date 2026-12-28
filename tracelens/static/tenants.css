@@ -123,3 +123,76 @@ dialog::backdrop{background:#030812ad;backdrop-filter:blur(3px)}
 #cluster-info{overflow-wrap:anywhere}
 @media(max-width:1000px){.monitor-layout{grid-template-columns:1fr}}
 @media(max-width:680px){.cluster-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}.trend-group:nth-child(even) time{visibility:hidden}.trend-track span{display:none}.trend-bars{gap:1px}.trend{padding:16px 13px}.trend-key{gap:10px}.trend-group time{font-size:10px}.trend p{font-size:12px}.cluster-tabs{gap:0 17px}}
+
+.saas-tools,.saas-start,.saas-usage-tools,.saas-total{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.saas-usage-tools{justify-content:space-between;margin-bottom:18px}
+.saas-tools input,.saas-tools select,#saas-inputs input,#saas-inputs select,#fields select{color:inherit;background:#0a1623;border:1px solid #314758;font:inherit;padding:9px 12px;border-radius:7px;max-width:100%;min-width:0}
+.saas-tools select{max-width:280px}
+.saas-tools input[type=month]{color-scheme:dark}
+.saas-start{padding:18px 22px;background:linear-gradient(105deg,#102e35,#122237);border-radius:12px;gap:14px;margin-bottom:22px;border:1px solid #28515c}
+.saas-start p{margin-right:auto;color:#bbd3de}
+.saas-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
+.saas-plans>.box{margin-bottom:0;min-width:0}
+.saas-plan-body,.saas-graph,.plan-mix{padding:16px 22px 23px}
+.saas-plan-body .saas-tools{margin-top:18px;border-top:1px solid #294054;padding-top:16px}
+.saas-plans .tools h2,.saas-plan-body code,.saas-restore,.saas-table code,.plan-tag{overflow-wrap:anywhere}
+.saas-plan-body .saas-tools .primary{margin-left:auto}
+.saas-plan-body code,.saas-table code,.plan-tag{font:12px/1.5 ui-monospace,monospace;color:#93adc6;display:block}
+.plan-tag{color:#7acdc2;font-family:inherit;margin-top:3px}
+.plan-price{padding:5px 0 14px;color:#a8bfd3;border-bottom:1px solid #263c50;margin-bottom:9px}
+.plan-price strong,.saas-total strong{font-weight:600;font-size:25px;color:#dbfff8}
+.plan-mix{padding-top:9px;max-height:330px;overflow:auto}
+.plan-mix progress{margin:2px 0 8px;height:6px}
+.saas-table{max-width:100%;overflow:auto}
+.saas-table table{border-collapse:collapse;text-align:left;width:100%;font-size:13px}
+.saas-table td,.saas-table th{padding:15px 18px;border-bottom:1px solid #233448;overflow-wrap:anywhere;max-width:240px}
+.saas-table td .state{white-space:nowrap}
+.saas-table td b{font-weight:550}
+.saas-table tbody tr:hover{background:#13263b}
+.saas-table th{font-size:12px;padding-block:10px;color:#aac0d4;font-weight:500;background:#122236;white-space:nowrap}
+.saas-table td .actions{gap:12px}
+.limit-warn{color:#ffbe80}
+.saas-total span{color:#93aec7;font-size:13px}
+.saas-total .saas-hint{margin-left:auto;color:#64e0c7}
+.saas-bars{display:flex;align-items:stretch;height:154px;gap:5px;background:repeating-linear-gradient(#21364b 0 1px,transparent 1px 36px);border-bottom:1px solid #324f63;margin:20px 0 42px}
+.saas-bar{display:flex;align-items:flex-end;background:transparent;position:relative;flex:1 1 auto;border:0;min-width:0;padding:0;border-radius:3px}
+.saas-bar span{display:block;width:100%;background:linear-gradient(#60d7c5,#247f97);border-radius:4px 4px 0 0}
+.saas-bar:hover,.saas-bar:focus-visible{background:#245f743d}
+.saas-bar:hover span,.saas-bar:focus-visible span{background:#99fff0}
+.saas-bar small{position:absolute;top:calc(100% + 7px);font-size:11px;letter-spacing:0;color:#9ab4cd;left:0}
+#saas-dialog{width:min(92vw,574px)}
+#saas-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:20px 24px}
+#saas-inputs>p,.saas-restore,.saas-plan-preview{grid-column:1/-1}
+#saas-inputs label{display:grid;gap:7px;color:#ccdae9;font-size:13px;overflow-wrap:anywhere}
+#saas-inputs label.saas-restore{display:flex;align-items:center}
+.saas-plan-preview{background:#0d1928;padding:8px 15px;border:1px solid #273d50;border-radius:8px}
+#saas-error{color:#ffae92;padding:0 24px 12px}
+#fields input[readonly]{color:#9cb1c8}
+#saas-page .summary .item strong{overflow-wrap:anywhere}
+@media(max-width:900px){
+  .saas-table table,.saas-table tbody,.saas-table tr,.saas-table td{display:block;max-width:none}
+  .saas-table thead{display:none}
+  .saas-table tr{padding:14px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-bottom:1px solid #2a3f52}
+  .saas-table td{padding:0;border:0;min-width:0}
+  .saas-table td::before{content:attr(data-label);font-size:11px;color:#96acc1;display:block;margin-bottom:4px}
+  .saas-table td:has(.actions){grid-column:1/-1}
+  .saas-tools{max-width:100%}
+  .saas-tools select{max-width:100%}
+  .saas-bars{gap:2px}
+  #platform-nav{gap:18px}
+}
+@media(max-width:560px){
+  #saas-inputs{grid-template-columns:1fr;gap:12px;padding:17px}
+  .saas-plan-body,.saas-graph,.plan-mix{padding:15px}
+  .saas-start{padding:14px;gap:9px}
+  .saas-total .saas-hint{margin-left:0;width:100%}
+  #saas-inputs input,#saas-inputs select{font-size:16px}
+  .saas-start>p{width:100%}
+}
+.saas-adoption{display:grid;grid-template-columns:1.3fr repeat(3,1fr);align-items:center;gap:16px;margin-bottom:22px;padding:17px 22px;background:#101e2e;border:1px solid #25374c;border-radius:12px}
+.saas-adoption button{display:flex;align-items:center;justify-content:center;gap:10px;background:transparent;border-color:#29455c;white-space:normal}
+.saas-adoption button:not(:disabled):hover{background:#173349;border-color:#418986}
+.saas-adoption button:disabled{cursor:default}
+.saas-adoption strong{font-size:19px;font-weight:600;color:#88ead9}
+@media(max-width:840px){.saas-adoption{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px}.saas-adoption>div{grid-column:1/-1}.saas-adoption button{padding:8px;flex-wrap:wrap;gap:4px}.saas-adoption button .jump{display:none}}
+@media(max-width:580px){.saas-adoption button{display:grid;justify-items:center;font-size:12px}}

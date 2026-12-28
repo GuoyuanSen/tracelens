@@ -13,7 +13,7 @@ from psycopg import sql
 from psycopg_pool import ConnectionPool
 
 from .storage import Storage
-from . import cluster_state
+from . import cluster_state, saas
 from .tdp import AppError
 
 TABLES = json.loads(Path(__file__).with_name('pgschema.json').read_text())
@@ -61,6 +61,7 @@ def install(admin, password):
             if db.execute('SELECT version FROM tl.schema_version').fetchone()!=(VERSION,):
                 raise RuntimeError('Unsupported schema version')
             cluster_state.install(db)
+            saas.install(db)
             return
         if db.execute("SELECT 1 FROM pg_roles WHERE rolname='tl_runtime'").fetchone():
             raise RuntimeError('Use a dedicated PostgreSQL cluster with no pre-existing tl_runtime role')
@@ -168,11 +169,14 @@ def install(admin, password):
           CREATE TRIGGER membership AFTER INSERT OR UPDATE OF enabled ON iam_users FOR EACH ROW EXECUTE FUNCTION seats();
         """)
         cluster_state.install(db)
+        saas.install(db)
 
 def bind(db, tenant, account=''):
     # Parameterized transaction-local settings disappear on commit and rollback.
     db.execute("SELECT set_config('tl.tenant',%s,true),set_config('tl.account',%s,true)",(tenant,account))
-    if not db.execute('SELECT 1 FROM tenants WHERE slug=%s AND enabled',(tenant,)).fetchone():
+    if not db.execute('''SELECT 1 FROM tenants t WHERE slug=%s AND enabled AND NOT EXISTS(
+            SELECT 1 FROM saas_contracts c WHERE c.tenant_id=t.slug AND c.until_at<=extract(epoch FROM clock_timestamp()))
+            ''',(tenant,)).fetchone():
         raise AppError('租户未启用或不存在。',403)
 
 
@@ -191,7 +195,7 @@ class Database:
                 raise RuntimeError('Invalid PostgreSQL runtime role or schema')
             protected={r[0] for r in db.execute("""SELECT relname FROM pg_class WHERE relnamespace='tl'::regnamespace
                AND relrowsecurity AND relforcerowsecurity AND relowner<>current_user::regrole""")}
-            if not set(TABLES).issubset(protected):
+            if not (set(TABLES)|{'saas_usage'}).issubset(protected):
                 raise RuntimeError('Missing forced row security')
 
     @contextmanager
@@ -201,6 +205,11 @@ class Database:
                 yield db
         except psycopg.Error as exc:
             reason={'TL001':'租户存储空间不足。','TL002':'已达到租户并行调查上限。','TL003':'已达到租户成员上限。'}
+            if exc.sqlstate=='TL004':
+                raise AppError('订阅已到期或租户已停用。',403) from None
+            if exc.sqlstate=='TL005':
+                label={'cases':'调查档案','playbooks':'剧本执行','models':'模型请求'}.get(exc.diag.message_detail,'资源')
+                raise AppError('本月'+label+'额度已用完，请联系租户管理员。',429) from None
             if exc.sqlstate in reason:
                 raise AppError(reason[exc.sqlstate],409) from None
             if isinstance(exc,psycopg.errors.UniqueViolation):

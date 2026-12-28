@@ -4,7 +4,7 @@
 
 **从一条告警到一份可复核的调查报告。** TraceLens 面向企业安全团队，帮助分析员把网络、DNS、终端和威胁情报放回同一条时间线，区分已确认的事实、相反证据和仍需补查的线索。可以在个人电脑离线体验，也可以在可信内网私有部署，由团队分派、补证和审批。
 
-[下载 v1.2.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.2.0)　·　[离线体验](#第一次调查)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
+[下载 v1.3.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0)　·　[离线体验](#第一次调查)　·　[运营中心](docs/saas.md)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
 
 **20 个内置剧本**　/　**35 种工作流节点**　/　**90 个 MCP 工具**　/　**12 个合成评测案例**
 
@@ -14,17 +14,34 @@
 
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.2.0/TraceLens-Windows-x64-v1.2.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.2.0/TraceLens-macOS-arm64-v1.2.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
-| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.2.0/TraceLens-macOS-x64-v1.2.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
-| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.2.0/TraceLens-Local-v1.2.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.2.0/TraceLens-Team-v1.2.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Windows-x64-v1.3.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-macOS-arm64-v1.3.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
+| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-macOS-x64-v1.3.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
+| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Local-v1.3.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.3.0/TraceLens-Team-v1.3.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
 
-桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.2.0)
+桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0)
 
 > **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
 
-## v1.2.0 新增 Kubernetes 部署与运行监控
+## v1.3.0 新增 SaaS 运营中心
+
+平台管理员可以查看各租户的订阅期限、资源余量和使用趋势。点击“仅有演练”或“暂无新增档案”，可以找到需要协助接入的团队。租户管理员在 **设置 → 企业管理 → 套餐与用量** 查看本组织的额度。
+
+![运营中心，使用合成租户、模拟用量和示例价格](docs/saas-v1.3.png)
+
+| 运营任务 | 可用能力 |
+| --- | --- |
+| 套餐管理 | 参考模板、月标价、版本发布、上下架，已分配版本保留原额度 |
+| 租户订阅 | 试用、转正、续期、套餐变更、到期停用和恢复访问 |
+| 用量统计 | 区分真实来源和演练档案，按月核对剧本、模型、Token、MCP 和值守记录，支持 CSV 导出 |
+| 客户跟进 | 查看 7 天内到期、达到 80% 月额度的租户，核对服务变更记录 |
+
+适用于 **PostgreSQL Team 单实例、Compose 集群和 Kubernetes**。升级保留原有手动配额。标价用于内部运营参考，本版不执行扣款、开票或自动结算。截图价格均为示例。
+
+[套餐和服务期限](docs/saas.md) · [计量口径](docs/saas.md#统计口径) · [升级与回退](docs/saas.md#升级与回退)
+
+## Kubernetes 部署与运行监控
 
 从 **Team ZIP** 获取 Helm Chart、Prometheus 告警和 Grafana 看板。Web 与 Worker 可以分别升级和扩缩容。已使用 Compose 集群的团队可直接选用监控叠加文件。
 

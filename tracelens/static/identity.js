@@ -58,7 +58,7 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
     return panel('身份源配置',`<div class="panel-body">${summary}</div>`,s?btn('check','检查连接','','primary small'):'')+
       (s?panel('用户组映射 · '+esc(s.group_claim),table(['外部组','分组','职责','功能权限'],Object.entries(s.groups).map(([key,r])=>[
           esc(key),esc(r.unit||'未分组'),chips(data.roles,r.roles||[]),esc(data.profiles[r.profile||'operator'].label)]))):'')+
-      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.2.0/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
+      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.3.0/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
   }
   function auditRows(){
     const q=$('iam-events-filter').value.toLowerCase().trim();
@@ -72,15 +72,33 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
     const v=state.routeVersion,d=await api('/api/identity');
     if(v!==state.routeVersion)return;
     data=d;
-    const tabs={sessions:'登录会话',...(d.me.admin?{members:'组织与成员',roles:'角色权限',source:'身份源'}:{}),...(d.audit?{audit:'安全审计'}:{})};
+    const tabs={sessions:'登录会话',...(d.me.admin&&state.tenant?{subscription:'套餐与用量'}:{}),...(d.me.admin?{members:'组织与成员',roles:'角色权限',source:'身份源'}:{}),...(d.audit?{audit:'安全审计'}:{})};
     tab=Object.hasOwn(tabs,id)?id:'sessions';
+    let subscription;
+    if(tab==='subscription'){
+      const report=await api('/api/saas/current');
+      if(v!==state.routeVersion)return;
+      const service=report.tenant;
+      const phases={active:'正式订阅',manual:'手动配额',trial:'试用中'};
+      const amount=n=>Number(n).toLocaleString('zh-CN');
+      const limits={cases:'新增档案',live_cases:'其中真实档案',demo_cases:'其中演练档案',playbooks:'启动剧本',models:'模型请求',tokens:'已报 Token',unreported:'用量未报',mcp:'MCP 成功',watch:'值守记录'};
+      const details=pair('当前套餐',service.code?service.plan+' · v'+service.version:'手动配额')+
+        pair('服务状态',phases[service.status]||'暂停')+pair('服务截止日',service.through||'长期')+
+        pair('启用成员上限',service.seats)+pair('存储（MiB）',(service.used/1048576).toFixed(1)+' / '+amount(service.storage))+
+        pair('并行调查上限',service.agents);
+      subscription=()=>panel('本租户订阅',`<div class="panel-body">${details}</div>`)+
+        panel(report.current+' 用量',table(['指标','累计','月上限','剩余'],Object.entries(limits).map(([k,title])=>{
+          const used=service.usage[k],limit=service.limits[k];
+          return [title,amount(used),limit==null?'—':amount(limit),limit==null?'—':amount(Math.max(0,limit-used))];
+        })))+'<p class="op-hint">按 UTC+8 自然月统计，含演练操作。上限为 0 的功能不能继续新增。套餐变更请联系平台管理员。</p>';
+    }
     const audit=()=>panel('登录与授权事件 · 最近 300 条','<div class="toolbar"><input type="search" id="iam-events-filter" aria-label="搜索审计记录" placeholder="查找人员、事件或说明"></div><div id="iam-events"></div>',
         '<a href="#desk/audit">协作审计 ↗</a>');
     $('main').innerHTML=`<div class="page-heading"><div><h1>${d.me.admin?'企业管理中心':'账号与安全'}</h1>
       <p class="subtitle">${esc(d.organization)}　/　${esc(d.me.name)}　·　${esc(role(d,d.me))}</p></div>
       <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}${btn('logout','退出登录','','small stop')}</div></div>
       <div class="tabs">${Object.entries(tabs).map(([k,title])=>`<a class="tab ${tab===k?'active':''}" href="#identity/${k}">${title}</a>`).join('')}</div>
-      <div class="iam-screen">${{members:people,roles:profiles,sessions,source,audit}[tab]()}</div>`;
+      <div class="iam-screen">${{members:people,roles:profiles,sessions,source,audit,subscription}[tab]()}</div>`;
     if(tab==='members'){
       $('iam-filter').oninput=memberRows;$('iam-unit').onchange=memberRows;memberRows();
     }

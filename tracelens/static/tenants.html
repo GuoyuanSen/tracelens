@@ -15,8 +15,8 @@
     <span class="platform">平台管理</span>
     <span id="account"></span><button id="logout">退出</button>
   </div></header>
-  <nav class="wrap platform-pages" id="platform-nav" hidden aria-label="平台管理">
-    <a href="#tenants">租户管理</a><a href="#cluster/overview">集群管理</a>
+  <nav class="wrap platform-pages" id="platform-nav" aria-label="平台管理">
+    <a href="#tenants">租户管理</a><a href="#saas/overview">运营中心</a><a id="cluster-nav" href="#cluster/overview" hidden>集群管理</a>
   </nav>
   <main class="wrap" id="tenant-page">
     <section class="heading">
@@ -32,6 +32,31 @@
     <section class="box log"><div class="tools"><h2>平台操作记录</h2><span>最近 80 条</span></div><div id="events"></div></section>
     <footer>TraceLens　·　企业部署　 /　 PostgreSQL</footer>
   </main>
+  <main class="wrap" id="saas-page" hidden>
+    <section class="heading">
+      <div><small>TRACELENS　/　SAAS</small><h1>运营中心</h1>
+        <p id="saas-context">管理订阅、资源和服务期限</p>
+      </div>
+      <div class="saas-tools">
+        <button id="saas-reload">刷新</button>
+        <button class="primary" id="saas-new">＋ 新建套餐</button>
+      </div>
+    </section>
+    <nav class="cluster-tabs" id="saas-tabs" aria-label="运营功能">
+      <a href="#saas/overview">运营概览</a><a href="#saas/plans">套餐管理</a>
+      <a href="#saas/subscriptions">租户订阅</a><a href="#saas/usage">用量统计</a><a href="#saas/audit">操作记录</a>
+    </nav>
+    <div id="saas-view" aria-live="polite"></div>
+    <footer>TraceLens　 /　运营数据按 UTC+8 自然月汇总　·　套餐标价仅供内部记录，不会产生扣款。</footer>
+  </main>
+  <dialog id="saas-dialog" aria-labelledby="saas-title">
+    <form id="saas-form">
+      <div class="tools"><h2 id="saas-title"></h2><button type="button" id="saas-close" aria-label="关闭">✕</button></div>
+      <div id="saas-inputs"></div>
+      <p role="alert" id="saas-error"></p>
+      <div class="buttons"><button type="button" id="saas-cancel">取消</button><button id="saas-submit" class="primary">确认</button></div>
+    </form>
+  </dialog>
   <main class="wrap" id="cluster-page" hidden>
     <section class="heading">
       <div><small>TRACELENS　/　OPERATIONS</small><h1>集群管理中心</h1>
