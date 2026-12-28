@@ -1,5 +1,15 @@
 # TraceLens · 威胁透镜｜架构与边界
 
+## PostgreSQL 与多租户
+
+`tenants.py` 为每个启用租户创建独立的 Team、身份会话、工作区缓存和调度上下文。平台管理路由只提供元数据、配额和治理操作。MCP 以租户专用路径路由，再验证该工作区的令牌摘要和权限版本。租户管理接口不接受客户端指定的当前身份。
+
+`postgres.py` 使用 Psycopg 连接池。每笔应用事务用参数化 `set_config(..., true)` 设置租户和个人工作区，结束后清除。业务表使用复合主键、租户范围的唯一约束和强制行级安全。运行账号不拥有业务表，无 `BYPASSRLS` 权限。未绑定范围时业务行默认不可见。平台目录、租户元数据和平台事件由服务端控制，数据库凭据只供受信服务使用。此设计防护常规业务查询漏写过滤条件，数据库管理员与被攻陷的应用服务超出这一边界。
+
+`pgschema.json` 维护列、类型与索引清单。初始化任务建表，应用运行期不拥有 DDL 权限。事务级建议锁保护原有领取、核准、执行权更新等并发路径，PostgreSQL 触发器更新档案索引队列、租户用量及并行执行租约。迁移和运维详见[租户指南](tenants.md)。下文涉及 SQLite 文件和附加库的描述适用于 Local 与标准 Team。
+
+参考 [PostgreSQL 行级安全](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) 和 [事务局部设置](https://www.postgresql.org/docs/17/sql-set.html)。
+
 ## 数据流
 
 本地版通过本机 Python HTTP 服务访问 TDP HTTPS 开放接口。Team 由 Caddy 处理 HTTPS 和本地密码校验，经私有 Unix 套接字访问 Waitress。`oidc.py` 验证企业身份，`identity.py` 管理单组织成员、权限、会话与安全事件。浏览器使用 Secure、HttpOnly、SameSite=Lax 的不透明会话 Cookie。会话及登录事务保存在单进程内存中。工作区授权和审计保存在共享协作库，MCP 令牌另行校验成员授权版本。详见[企业身份管理](identity.md)。两版共用同一套 Application 和调查逻辑。
@@ -68,7 +78,7 @@ Local 用独立标准输入输出进程，Team 通过 Caddy 的精确 `/mcp` 路
 
 ## 部署边界
 
-[私有部署版](deployment.md)仅适用于可信内网。管理员控制 TDP 和模型地址，账号间隔离配置、SQLite 和会话令牌。服务进程和主机管理员可读取数据。未提供组织权限、密钥托管、集中审计、留存策略或多副本运行。
+[私有部署版](deployment.md)仅适用于可信内网。管理员控制 TDP 和模型地址，账号间隔离配置、SQLite 和会话令牌。服务进程和主机管理员可读取数据。提供组织授权和身份审计，未提供外部密钥托管或多副本运行。
 
 
 ## 角色与事件归并

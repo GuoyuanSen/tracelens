@@ -2,6 +2,12 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v1.1.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.1) · PostgreSQL 与多租户
+
+Team 新增可选 PostgreSQL 部署、租户管理中心、管理员移交、成员与工作区切换，以及成员、业务存储和并行调查配额。数据库强制执行租户和个人工作区行级策略。停用租户后旧会话和 MCP 授权失效。支持 v1.1.0 SQLite 工作区停服迁移、逐表摘要校验和待审批流程复核。Local 和标准 Team 延续原存储方式。
+
+[部署、迁移与限制](docs/tenants.md) · [备份指南](docs/backup.md)
+
 ## [v1.1.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.0) · Team 企业身份与权限管理
 
 新增 OIDC 授权码与 PKCE 登录、MFA 声明校验、本地与企业混合登录、组织分组、协作职责与自定义功能权限。支持查看会话、强制下线、停用成员、撤销旧 MCP 授权和集中安全审计。桌面与 Local 继续免登录。

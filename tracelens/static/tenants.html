@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>租户管理中心 · TraceLens</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/tenants.css">
+  <script type="module" src="/tenants.js"></script>
+</head>
+<body>
+  <header><div class="wrap top">
+    <div class="brand"><img src="/favicon.svg" alt="" width="35" height="35">TraceLens</div>
+    <span class="platform">平台管理</span>
+    <span id="account"></span><button id="logout">退出</button>
+  </div></header>
+  <main class="wrap">
+    <section class="heading">
+      <div><small>TRACELENS　/　TEAM</small><h1>租户管理中心</h1>
+        <p>管理组织接入与资源配额。调查档案和证据仅在所属租户内可见。</p></div>
+      <button class="primary" id="create">＋ 新建租户</button>
+    </section>
+    <section class="summary" id="numbers" aria-label="资源概览"></section>
+    <section class="box">
+      <div class="tools"><h2>租户目录</h2><input type="search" id="filter" placeholder="搜索名称、标识或管理员" aria-label="筛选租户"><button id="refresh">刷新</button></div>
+      <div id="rows" aria-live="polite"></div>
+    </section>
+    <section class="box log"><div class="tools"><h2>平台操作记录</h2><span>最近 80 条</span></div><div id="events"></div></section>
+    <footer>TraceLens　·　企业部署　 /　 PostgreSQL</footer>
+  </main>
+  <div role="alert" id="notice" hidden></div>
+  <dialog id="drawer" aria-labelledby="caption"><form id="change">
+    <div class="tools"><h2 id="caption"></h2><button type="button" id="close" aria-label="关闭">✕</button></div>
+    <div id="fields"></div><p id="failure" role="alert"></p>
+    <div class="buttons"><button type="button" id="cancel">取消</button><button id="submit" class="primary">保存</button></div>
+  </form></dialog>
+</body>
+</html>

@@ -68,7 +68,7 @@ class Models:
         if self.managed:
             try:
                 for env,roots in [('TEAM_AI_URLS',self.allowed),('TEAM_AI_INTERNAL_URLS',self.internal)]:
-                    values=json.loads(os.getenv(env) or '[]')
+                    values=json.loads(self.store.setting(env,'[]'))
                     if not isinstance(values,list):
                         raise ValueError()
                     roots.update(address(v,True) for v in values)

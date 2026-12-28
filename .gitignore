@@ -33,3 +33,6 @@ htmlcov/
 # Private deployment accounts
 /deploy/users
 /deploy/*.crt
+!/tracelens/pgschema.json
+/deploy/secrets/
+/compose.override.yaml

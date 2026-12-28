@@ -211,8 +211,8 @@ class Gateway:
             status = 'pending' if transport == 'preview' or count < policy['rpm'] else 'limited'
             slot = db.execute('INSERT INTO mcp_audit(at,actor,transport,tool,status) VALUES (?,?,?,?,?)',
                               (now, actor, transport, name if name in TOOLS else 'unknown', status)).lastrowid
-            db.execute('DELETE FROM mcp_audit WHERE id<=? AND (at<=? OR status=?)',
-                       (slot-2000, now-60, 'limited'))
+            db.execute('DELETE FROM mcp_audit WHERE id<=(SELECT id FROM mcp_audit ORDER BY id DESC LIMIT 1 OFFSET 2000) AND (at<=? OR status=?)',
+                       (now-60, 'limited'))
         if status == 'limited':
             raise AppError('请求过于频繁。', 429)
         return slot

@@ -91,7 +91,7 @@ class Subscriptions:
         self.lock=threading.Lock()
         self.managed=self.store.managed is not None
         try:
-            roots=json.loads(os.getenv('TRACELENS_TAXII_ROOTS') or '[]')
+            roots=json.loads(self.store.setting('TRACELENS_TAXII_ROOTS','[]'))
             if not isinstance(roots,list):
                 raise ValueError()
             self.roots=sorted(set(root_url(r) for r in roots))

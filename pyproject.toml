@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tracelens-tdp"
-version = "1.1.0"
+version = "1.1.1"
 description = "TraceLens | Multi-agent security investigations and operations"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,4 +17,4 @@ tracelens-tdp = "tracelens.server:main"
 include = ["tracelens*"]
 
 [tool.setuptools.package-data]
-tracelens = ["static/*"]
+tracelens = ["static/*", "pgschema.json"]

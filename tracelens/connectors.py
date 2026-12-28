@@ -45,11 +45,11 @@ class Sources:
         self.managed = storage.managed is not None
         self.cloud_allowed = not self.managed or cloud_allowed
         self.permitted = {CLOUD:self.cloud_allowed,
-                          VT:not self.managed or os.getenv('TEAM_VIRUSTOTAL_ENABLED')=='1',
-                          ABUSE:not self.managed or os.getenv('TEAM_ABUSEIPDB_ENABLED')=='1'}
+                          VT:not self.managed or storage.setting('TEAM_VIRUSTOTAL_ENABLED','0')=='1',
+                          ABUSE:not self.managed or storage.setting('TEAM_ABUSEIPDB_ENABLED','0')=='1'}
         self.feeds = {}
         try:
-            config = json.loads(os.getenv('TRACELENS_FEEDS') or '{}')
+            config = json.loads(storage.setting('TRACELENS_FEEDS','{}'))
             for key,item in config.items():
                 if key not in (*FEEDS,ENTERPRISE):
                     raise ValueError()

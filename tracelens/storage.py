@@ -34,13 +34,19 @@ class Storage:
             db.execute('PRAGMA busy_timeout=10000')
             yield db
 
+    def setting(self, name, default):
+        return os.getenv(name) or default
+
     def overrides(self):
         if self.managed is not None:
             return self.managed
         return {k: os.environ['TRACELENS_' + k.upper()] for k in FIELDS if 'TRACELENS_' + k.upper() in os.environ}
 
+    def read_document(self):
+        return json.loads(self.config_path.read_text()) if self.config_path.exists() else {}
+
     def _read_config(self):
-        data = json.loads(self.config_path.read_text()) if self.config_path.exists() else {}
+        data = self.read_document()
         if self.managed is not None:
             # Never reuse keys after an administrator changes the destination.
             for key, secrets in [('tdp_url', ('tdp_key', 'tdp_secret')), ('ai_url', ('ai_key',))]:
@@ -120,12 +126,15 @@ class Storage:
                 if 'ai_key' in overrides:
                     raise AppError('模型密钥由环境变量管理。')
                 data['ai_key'] = ''
-            temp = self.config_path.with_suffix('.tmp')
-            fd = os.open(str(temp), os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
-            with os.fdopen(fd, 'w') as file:
-                json.dump(data, file, ensure_ascii=False, indent=2)
-            os.replace(temp, self.config_path)
+            self.write_document(data)
             return self.public_config()
+
+    def write_document(self, data):
+        temp = self.config_path.with_suffix('.tmp')
+        fd = os.open(str(temp), os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'w') as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+        os.replace(temp, self.config_path)
 
     def get(self, case_id):
         with self.connect() as db:

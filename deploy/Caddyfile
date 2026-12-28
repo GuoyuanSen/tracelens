@@ -21,7 +21,8 @@ https://{$TEAM_HOST:localhost} {
         }
     }
 
-    handle /mcp {
+    @bearer path /mcp /t/*/mcp
+    handle @bearer {
         reverse_proxy unix//run/tracelens/http.sock {
             header_up -TraceLensUser
             header_up -TraceLensFail

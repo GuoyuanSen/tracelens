@@ -1,0 +1,46 @@
+# Use alongside compose.yaml. Only the initialization job receives the database owner secret.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tracelens
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+    secrets: [pg_owner]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tracelens"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+  initialize:
+    build: .
+    restart: "no"
+    command: ["python", "-m", "tracelens.postgres"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+      TEAM_DB_PASSWORD_FILE: /run/secrets/pg_app
+    secrets: [pg_owner, pg_app]
+  app:
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    environment:
+      TEAM_BACKEND: postgres
+      TEAM_DB_PASSWORD_FILE: /run/secrets/pg_app
+      TEAM_PLATFORM_ADMINS: ${TEAM_PLATFORM_ADMINS:?Configure a dedicated platform administrator}
+      TEAM_TENANTS_FILE: /run/secrets/tenants
+    secrets: [pg_app, tenants]
+volumes:
+  postgres_data:
+secrets:
+  pg_owner:
+    file: ./deploy/secrets/owner
+  pg_app:
+    file: ./deploy/secrets/app
+  tenants:
+    file: ./deploy/secrets/tenants.json

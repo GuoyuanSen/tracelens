@@ -27,7 +27,8 @@ LOGIN_FILES={
 
 
 class Team:
-    def __init__(self, root, origin, tdp_url='', ai_url='', hooks=None, roster=None, allowed_tdps=(), cloud_allowed=False, review_admins=(), auth=None):
+    def __init__(self, root, origin, tdp_url='', ai_url='', hooks=None, roster=None, allowed_tdps=(), cloud_allowed=False, review_admins=(), auth=None, space=None):
+        self.space = space
         self.root = Path(root)
         self.origin = validate_url(origin, origin_only=True)
         self.host = urlsplit(self.origin).netloc
@@ -58,28 +59,33 @@ class Team:
             names = self.roster.read_text(encoding='utf-8').splitlines()
         except OSError:
             return set()
-        return {name for name in names if re.fullmatch('[a-z][a-z0-9_-]{0,31}', name)}
+        active={name for name in names if USER.fullmatch(name)}
+        return active & self.space.members if self.space else active
 
     def workspace(self, account):
         if not isinstance(account,str) or not USER.fullmatch(account) or (self.root/account).is_symlink():
             denied()
         with self.lock:
             if account not in self.apps:
-                app = Application(Storage(self.root / account, managed=self.managed),
+                storage = self.space.storage(account,self.managed) if self.space else Storage(self.root / account, managed=self.managed)
+                app = Application(storage,
                                   hooks=self.hooks.get(account, {}), account=account, origin=self.origin,
                                   allowed_tdps=self.allowed_tdps,cloud_allowed=self.cloud_allowed,team=self)
                 if self.roster:
                     app.watch.allowed = lambda: self.identity.permits(account,'investigate')
                     app.watch.scheduler_allowed = lambda: self.identity.permits(account,'investigate','automate')
                     app.mcp.enterprise = self.identity
+                    if self.space:
+                        app.mcp.origin=self.origin+'/t/'+self.space.slug
                     app.watch.start()
                 self.apps[account] = app
             return self.apps[account]
 
     def restore(self):
+        saved=self.space.workspaces() if self.space else None
         for account in self.accounts():
             directory = self.root / account
-            if not directory.is_symlink() and (directory / 'cases.sqlite3').is_file():
+            if (account in saved if self.space else not directory.is_symlink() and (directory / 'cases.sqlite3').is_file()):
                 try:
                     self.workspace(account)
                 except (OSError, ValueError, RuntimeError, sqlite3.Error):
@@ -258,7 +264,14 @@ if __name__ == '__main__':
     os.umask(0o077)
     port = int(os.environ.get('TEAM_PORT', '8443'))
     base = 'https://' + os.environ.get('TEAM_HOST', 'localhost') + ('' if port == 443 else ':' + str(port))
-    team = Team('/data/accounts', base, os.environ.get('TEAM_TDP_URL', ''), os.environ.get('TEAM_AI_URL', ''),
+    backend=os.getenv('TEAM_BACKEND','sqlite')
+    if backend not in ('sqlite','postgres'):
+        raise ValueError('Unknown TEAM_BACKEND')
+    if backend=='postgres':
+        from .tenants import enterprise as create_team
+    else:
+        create_team=Team
+    team = create_team('/data/accounts', base, tdp_url=os.environ.get('TEAM_TDP_URL', ''), ai_url=os.environ.get('TEAM_AI_URL', ''),
                 auth=options(),review_admins=os.environ.get('TEAM_REVIEW_ADMINS','').split(','),
                 hooks=json.loads(os.environ.get('TEAM_WATCH_HOOKS') or '{}'), roster='/roster/active',
                 allowed_tdps=json.loads(os.environ.get('TEAM_TDP_URLS') or '[]'),

@@ -26,3 +26,35 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           for file in tracelens/static/*.js; do node --input-type=module --check < "$file"; done
+
+  postgres:
+    name: PostgreSQL tenant isolation
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ephemeral-ci-owner
+          POSTGRES_DB: tracelens
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tracelens"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEAM_DB_HOST: 127.0.0.1
+      POSTGRES_PASSWORD: ephemeral-ci-owner
+      TEAM_DB_PASSWORD: ephemeral-ci-web
+      TRACELENS_TEST_POSTGRES: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install database and OIDC drivers
+        run: |
+          python -m pip install --only-binary=:all: "psycopg[binary]==3.3.11" psycopg-pool==3.3.4 "PyJWT[crypto]==2.15.1"
+      - name: Exercise storage, roles, approvals, quotas and migration
+        env:
+          TEAM_DB_PORT: ${{ job.services.db.ports[5432] }}
+        run: python -m unittest discover -s tests -p test_postgres.py -v

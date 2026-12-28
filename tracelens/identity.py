@@ -27,7 +27,7 @@ BUILTINS={
     'standard':('个人工作区',list(CAPS)),
     'operator':('调查与值守',['investigate','automate','export']),
     'read':('只读观察',[])}
-ACCESS={'login':'登录成功','logout':'退出登录','invalid':'身份认证失败','unmapped':'身份未授权',
+ACCESS={'invite':'加入租户','login':'登录成功','logout':'退出登录','invalid':'身份认证失败','unmapped':'身份未授权',
         'revoke':'强制下线','change':'调整权限','block':'停用成员','enable':'恢复成员',
         'forbidden':'拒绝访问','expire':'会话过期','provider':'检查身份源','profile':'维护自定义角色',
         'export':'导出数据','new':'绑定企业身份','issue':'签发 MCP 令牌','grant':'同步用户组','limit':'登录限流'}
@@ -128,7 +128,8 @@ class Identity:
         self.sessions={}
         self.attempts={}
         self.lock=threading.RLock()
-        team.root.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if not getattr(team,'space',None):
+            team.root.mkdir(mode=0o700,parents=True,exist_ok=True)
         self.path=team.root/'.review.sqlite3'
         self.policy=sha(json.dumps([self.mode,self.provider.issuer if self.provider else None,
             self.provider.client if self.provider else None,self.groups,self.bindings,
@@ -151,10 +152,18 @@ class Identity:
                 db.execute('INSERT INTO iam_org VALUES(?)',(self.org_id,))
             for name in self.team.local_accounts():
                 self.ensure(db,name)
-        os.chmod(self.path,0o600)
+        if not self.team.space:
+            os.chmod(self.path,0o600)
 
     @contextmanager
     def connect(self,write=False):
+        if self.team.space:
+            space=self.team.space
+            with space.db.connect(space.slug,named=True) as db:
+                if write:
+                    db.execute('BEGIN IMMEDIATE')
+                yield db
+            return
         with closing(sqlite3.connect(str(self.path),timeout=10)) as db,db:
             db.row_factory=sqlite3.Row
             if write:
@@ -175,7 +184,7 @@ class Identity:
     def event(db,actor,action,target='',detail='',client=''):
         db.execute('INSERT INTO iam_events(at,actor,action,target,detail,client) VALUES(?,?,?,?,?,?)',
                    (int(time.time()),actor,action,target,detail,client))
-        db.execute('DELETE FROM iam_events WHERE id<=(SELECT max(id)-? FROM iam_events)',(LIMIT,))
+        db.execute('DELETE FROM iam_events WHERE id<=(SELECT id FROM iam_events ORDER BY id DESC LIMIT 1 OFFSET ?)',(LIMIT,))
 
     def log(self,*args,**kwargs):
         with self.connect(True) as db:
@@ -194,6 +203,8 @@ class Identity:
         return row['name'] not in self.reserved and row['name'] in local and (self.mode!='oidc' or row['name'] in self.emergency)
 
     def accounts(self):
+        if self.team.space and not self.team.space.active:
+            return set()
         local=self.team.local_accounts()
         now=int(time.time())
         with self.connect() as db:
@@ -276,7 +287,7 @@ class Identity:
         self.event(db,name,'login',detail=method,client=device)
         return cookie(COOKIE,sid,expires-now)
 
-    def local_login(self,name,env):
+    def local_login(self,name,env,until=None):
         if not self.local_allowed(name):
             denied()
         with self.lock,self.connect(True) as db:
@@ -284,7 +295,7 @@ class Identity:
             person=self.member(db,name)
             if not person['enabled'] or person['oidc']:
                 denied()
-            return self.session_in(db,name,'emergency' if self.mode=='oidc' else 'local',env,int(time.time())+self.ttl)
+            return self.session_in(db,name,'emergency' if self.mode=='oidc' else 'local',env,min(until or float('inf'),int(time.time())+self.ttl))
 
     def enterprise_login(self,claims,env):
         principal=sha(json.dumps([self.provider.issuer,claims['sub']],separators=(',',':')))

@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
-    'docs/login-v1.1.png','docs/identity-v1.1.png','docs/identity.md','tracelens/static/identity.js','tracelens/static/identity.css',
+    'docs/tenants.md','docs/tenants-v1.1.1.png','docs/login-v1.1.png','docs/identity-v1.1.png','docs/identity.md','tracelens/static/identity.js','tracelens/static/identity.css',
     'tracelens/workspace.py','tracelens/static/shell.js','tracelens/static/workspace.js',
     'tracelens/static/library.js','tracelens/static/product.css',
     'CHANGELOG.md','docs/README.md','docs/product.md','docs/backup.md','docs/local.md','docs/development.md','scripts/workspace_backup.py',
@@ -44,7 +44,10 @@ COMMON = [
 ]
 EDITIONS = {
     'Local': ['run.py', 'start.command', 'start.bat', '.env.example', 'pyproject.toml'],
-    'Team': ['tracelens/team.py','tracelens/identity.py','tracelens/oidc.py','tracelens/static/login.html','tracelens/static/login.js', 'Dockerfile', '.dockerignore', 'compose.yaml', 'deploy/Caddyfile', 'deploy/gateway.sh',
+    'Team': ['compose.postgres.yaml','deploy/setup-postgres.sh','tracelens/pgschema.json',
+             'tracelens/tenants.py','tracelens/migrate.py','tracelens/postgres.py',
+             'tracelens/static/tenants.html','tracelens/static/tenants.css','tracelens/static/tenants.js',
+             'tracelens/team.py','tracelens/identity.py','tracelens/oidc.py','tracelens/static/login.html','tracelens/static/login.js', 'Dockerfile', '.dockerignore', 'compose.yaml', 'deploy/Caddyfile', 'deploy/gateway.sh',
              'deploy/add-user.sh', 'deploy/team.env.example'],
 }
 
@@ -61,7 +64,7 @@ def package(edition, paths):
             archive.write(source, name + '/' + path)
         if edition == 'Team':
             archive.writestr(name + '/START-HERE.md',
-                             '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。\n')
+                             '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。使用 PostgreSQL 时请先阅读[租户管理和迁移](docs/tenants.md)。\n')
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('Invalid distribution archive')

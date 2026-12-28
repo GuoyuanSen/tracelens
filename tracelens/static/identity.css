@@ -48,3 +48,8 @@
   .iam-hero img,.iam-hero p{display:none}.iam-hero{flex:0;width:min(440px,100%)}
   .iam-login h1{font-size:24px}.iam-login header,.iam-login footer{font-size:12px}.iam-card input{font-size:16px}}
 @media(max-width:530px){.iam-checks{grid-template-columns:1fr}#iam-logout{padding:3px}.tl-right .exit-demo{font-size:11px}}
+#tl-tenant-field{display:grid;gap:6px;font-size:13px;margin-bottom:16px;color:#b1cce0}
+#tl-tenant-field input{background:#0a1623;border:1px solid #31485d;color:#effaff;border-radius:8px;padding:12px;font:inherit}
+#tl-tenant{font:inherit;font-size:13px;max-width:155px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;cursor:pointer;color:var(--text);padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:transparent}
+@media(max-width:1100px){#tl-tenant{max-width:104px}.tl-right:has(#tl-tenant:not([hidden])) #quick-find span,.tl-right:has(#tl-tenant:not([hidden])) #quick-find kbd{display:none}}
+@media(max-width:680px){.tl-right:has(#tl-tenant:not([hidden])) #connection-badge{display:none}#tl-tenant{max-width:87px}}

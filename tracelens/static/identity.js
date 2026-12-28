@@ -26,13 +26,13 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
       `<strong>${esc(m.display||m.name)}</strong><small class="block">${esc(m.display?m.name:m.uid.slice(0,8))}</small>`,esc(m.unit||'未分组'),
       m.oidc?badge(m.automatic?'企业组映射':'企业绑定','blue'):'本地账号',esc(role(data,m)),
       esc(m.admin?'管理员':data.profiles[m.profile]?.label||'无'),!m.enabled?badge('已停用','red'):m.available?badge('已启用','green'):badge('待重新认证','orange'),
-      m.admin?'<small>部署端管理</small>':`<div class="actions">${m.automatic?'':btn('edit','编辑',m.name)}
+      m.admin?(state.tenant?'<small>平台管理</small>':'<small>部署端管理</small>'):`<div class="actions">${m.automatic?'':btn('edit','编辑',m.name)}
         ${m.enabled?btn('disconnect','全部下线',m.name):''}
         ${btn('enable',m.enabled?'停用':'恢复',m.name,m.enabled?'stop small':'small')}</div>`]));
   }
   function people(){
     const units=[...new Set(data.members.map(m=>m.unit).filter(Boolean))];
-    return panel('组织与成员',`<div class="toolbar"><input type="search" placeholder="搜索账号、组或角色" id="iam-filter" aria-label="筛选成员">
+    return panel('组织与成员',`${state.tenant?'<div class="toolbar"><button type="button" class="button primary small" data-action="iam-invite">＋ 添加成员</button><small>新成员默认为只读，可在下方调整职责与权限。</small></div>':''}<div class="toolbar"><input type="search" placeholder="搜索账号、组或角色" id="iam-filter" aria-label="筛选成员">
       <select id="iam-unit" aria-label="按分组筛选"><option value="">全部分组</option>${units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select>
       <small id="iam-count"></small></div><div id="iam-people"></div>
       <div class="op-hint">分组用于任务分派。成员的个人档案仍按账号隔离。企业组映射由部署策略维护，登录时同步。</div>`);
@@ -58,7 +58,7 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
     return panel('身份源配置',`<div class="panel-body">${summary}</div>`,s?btn('check','检查连接','','primary small'):'')+
       (s?panel('用户组映射 · '+esc(s.group_claim),table(['外部组','分组','职责','功能权限'],Object.entries(s.groups).map(([key,r])=>[
           esc(key),esc(r.unit||'未分组'),chips(data.roles,r.roles||[]),esc(data.profiles[r.profile||'operator'].label)]))):'')+
-      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.1.0/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
+      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens-tdp/blob/v1.1.1/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
   }
   function auditRows(){
     const q=$('iam-events-filter').value.toLowerCase().trim();
@@ -89,6 +89,22 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
   async function click(b){
     const key=b.dataset.key,action=b.dataset.action.slice(4);
     if(action==='refresh')return route();
+    if(action==='switch'&&state.tenant){
+      const list=state.tenants.map(x=>`<div class="tl-kv"><span>${esc(x.label)} · ${esc(x.slug)}</span>${x.slug===state.tenant?badge('当前租户','green'):btn('choose',state.loginMethod==='oidc'?'企业登录':'进入',x.slug)}</div>`).join('');
+      return modal('切换租户',`<div class="panel-body"><p>当前租户　${esc(state.org)} · ${esc(state.tenant)}</p>${list}
+        <p class="op-hint">切换后将重新加载工作区。请先保存未提交的内容。</p>
+        <a href="/login" class="button small">使用其他身份登录</a></div>`);
+    }
+    if(action==='choose'&&state.tenant){
+      const next=await api('/api/tenants/switch',{slug:key});
+      if(next.url&&new URL(next.url).protocol==='https:'){location.assign(next.url);return}
+      try{localStorage.setItem('tracelens.tenant.changed',String(Date.now()))}catch{toast('请刷新其他标签页。')}
+      location.replace('/');return;
+    }
+    if(action==='invite'&&state.tenant){
+      return modal('添加租户成员',`<form id="iam-invite" class="pb-form"><label class="field">网关账号<input name="account" required maxlength="32" placeholder="输入已有的登录账号"></label>
+        <small>成员加入 ${esc(state.org)} 后默认只读，个人档案按租户隔离。</small>${formEnd('添加成员')}`);
+    }
     if(action==='logout'){
       if(!confirm('退出本次 TraceLens 登录？身份提供方的会话会保留。'))return;
       await api('/auth/logout',{});signout();return;
@@ -124,7 +140,8 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
   async function submit(form,v){
     const fields=new FormData(form);
     try{
-      if(form.id==='iam-profile')await call('profile',{...editing,label:v.label,caps:fields.getAll('caps')});
+      if(form.id==='iam-invite')await api('/api/tenants/invite',{member:v.account.trim()});
+      else if(form.id==='iam-profile')await call('profile',{...editing,label:v.label,caps:fields.getAll('caps')});
       else await call('member',{...editing,unit:v.unit,roles:fields.getAll('roles'),profile:v.profile});
       closeModal();await route();toast('已更新授权。');
     }catch(e){form.querySelector('.inline-error').textContent=e.message}

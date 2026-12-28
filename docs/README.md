@@ -5,6 +5,7 @@
 | 你要做什么 | 入口与指南 |
 | --- | --- |
 | 安装、连接、管理数据 | [Local 启动与连接](local.md) · [Team 部署](deployment.md) · [备份与回退](backup.md) |
+| 管理多家公司或客户 | [PostgreSQL 部署、租户目录、资源配额、停服迁移](tenants.md) |
 | 统一登录、分组、授权与下线 | [Team 企业身份与安全审计](identity.md) |
 | 分析一条线索 | [工作台与调查档案](product.md) · [离线案例](demo-case.md) · [多 Agent 协同](collaboration.md) |
 | 检查相反证据 | [数据关联](fusion.md) · [情报融合](intelligence.md) · [关系图谱与交换](exchange.md) |

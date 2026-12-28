@@ -1,6 +1,7 @@
 *
 !tracelens/
 !tracelens/*.py
+!tracelens/pgschema.json
 !tracelens/static/
 !tracelens/static/*.js
 !tracelens/static/*.css

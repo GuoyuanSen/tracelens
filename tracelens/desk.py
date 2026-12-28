@@ -73,7 +73,8 @@ class Desk:
               CREATE TABLE IF NOT EXISTS desk.optin(recipient TEXT,scope TEXT,destination TEXT,PRIMARY KEY(recipient,scope));
               CREATE TABLE IF NOT EXISTS human_waits(run TEXT PRIMARY KEY,scope TEXT);
             """)
-        os.chmod(self.path,0o600)
+        if not getattr(team,'space',None):
+            os.chmod(self.path,0o600)
 
     @contextmanager
     def connect(self,write=False):
