@@ -5,6 +5,6 @@ type: application
 version: 2.0.0
 appVersion: "2.0.0"
 kubeVersion: ">=1.29.0-0"
-home: https://github.com/GuoyuanSen/tracelens-tdp
+home: https://github.com/GuoyuanSen/tracelens
 sources:
-  - https://github.com/GuoyuanSen/tracelens-tdp
+  - https://github.com/GuoyuanSen/tracelens

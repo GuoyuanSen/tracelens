@@ -2,118 +2,120 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
-## v1.5.0 · 风险处置与验证（本地开发）
-
-按事件资产分派协作任务，登记回执并用只读证据复查。支持定时观察、人工验证关闭和疑似复发重开。 [使用说明](docs/remedy.md)
-
-## v1.6.0 · 攻击链与资产画像（本地开发）
-
-沿同一资产回溯行为和来源，区分观测事实与时间关联推断，按风险构成、趋势及处置历史核查。 [使用说明](docs/chain.md)
-
-## v1.7.0 · 价值驾驶舱（本地开发）
-
-按时间、优先级和资产核对降噪、响应、验证、复发与缺口，导出仅含汇总的管理报告。 [使用说明](docs/value.md)
-
-## v1.8.0 · 调查助手（本地开发）
-
-从事件发起中文只读提问和上下文追问，核对证据原文。默认使用本地规则，可逐次授权脱敏模型分析。 [使用说明](docs/copilot.md)
-
-## v1.9.0 · 客户运营（本地开发）
-
-按逐户授权汇总个人工作区，区分演练与正式来源。切换后办理任务，按授权导出客户报告。 [使用说明](docs/mssp.md)
-
-## v2.0.0 · 自主安全运营（本地开发）
+## [v2.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0) · 自主安全运营
 
 基于高优先级事件、覆盖缺口和疑似复发申请人工审批，按预算运行只读剧本，支持暂停、失败保护和逐步回放。 [使用说明](docs/autonomy.md)
 
-## [v1.4.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0) · 智能事件中心
+v2.0.0 集成以下五个里程碑。v1.5.0 至 v1.9.0 标签用于查看对应源码。安装包和两份 ZIP 统一在 [v2.0.0 发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0) 下载。
+
+## [v1.9.0](https://github.com/GuoyuanSen/tracelens/tree/v1.9.0) · 客户运营（开发里程碑）
+
+按逐户授权汇总个人工作区，区分演练与正式来源。切换后办理任务，按授权导出客户报告。 [使用说明](docs/mssp.md)
+
+## [v1.8.0](https://github.com/GuoyuanSen/tracelens/tree/v1.8.0) · 调查助手（开发里程碑）
+
+从事件发起中文只读提问和上下文追问，核对证据原文。默认使用本地规则，可逐次授权脱敏模型分析。 [使用说明](docs/copilot.md)
+
+## [v1.7.0](https://github.com/GuoyuanSen/tracelens/tree/v1.7.0) · 价值驾驶舱（开发里程碑）
+
+按时间、优先级和资产核对降噪、响应、验证、复发与缺口，导出仅含汇总的管理报告。 [使用说明](docs/value.md)
+
+## [v1.6.0](https://github.com/GuoyuanSen/tracelens/tree/v1.6.0) · 攻击链与资产画像（开发里程碑）
+
+沿同一资产回溯行为和来源，区分观测事实与时间关联推断，按风险构成、趋势及处置历史核查。 [使用说明](docs/chain.md)
+
+## [v1.5.0](https://github.com/GuoyuanSen/tracelens/tree/v1.5.0) · 风险处置与验证（开发里程碑）
+
+按事件资产分派协作任务，登记回执并用只读证据复查。支持定时观察、人工验证关闭和疑似复发重开。 [使用说明](docs/remedy.md)
+
+## [v1.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.4.0) · 智能事件中心
 
 新增事件队列、只读同步、跨快照去重、短时信号折叠、事件聚合和原始证据追溯。支持人工研判、合并拆分、限时静默、相似案例与操作记录。本地近邻分类器自动生成复核优先级。外部模型按次授权，校验输出的结构与引用。
 
 [使用与升级](docs/incidents.md)。跨平台与成员工作区隔离。使用 PostgreSQL 时先运行新版数据库初始化任务。
 
-## [v1.3.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.3.0) · SaaS 运营中心与租户订阅
+## [v1.3.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.3.0) · SaaS 运营中心与租户订阅
 
 PostgreSQL Team 新增运营概览、套餐版本、租户订阅、按月用量与运营审计。支持试用转正、到期停用、续期和租户管理员自查。套餐可控制成员、存储、并发、月新增档案、剧本和模型额度。真实来源与演练档案分开统计。历史租户保持原有手动配额。未接入支付与结算。
 
 [运营指南](docs/saas.md) · [升级与回退](docs/saas.md#升级与回退)
 
-## [v1.2.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.2.0) · Kubernetes 与运行监控
+## [v1.2.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.2.0) · Kubernetes 与运行监控
 
 Team 新增 Helm Chart，支持 Web 与 Worker 分别部署、探针、排空、滚动更新、可选 HPA 和网络策略。平台管理员可在集群管理中查看调度趋势和指标抓取状态。附带 Prometheus 配置、8 条告警、Grafana 看板和 Compose 监控叠加文件。Local 与原有 Team 启动方式保留。
 
 [镜像准备、部署、升级与监控](docs/kubernetes.md)。首次升级前备份 PostgreSQL，由初始化任务增加临时节点标记。Helm 回滚不撤销业务数据和独立密钥变更。
 
-## [v1.1.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.2) · 应用高可用与集群管理中心
+## [v1.1.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.1.2) · 应用高可用与集群管理中心
 
 Team 新增独立集群部署文件，支持 Web 故障切换、共享会话和跨节点 OIDC 回调。Worker 通过 PostgreSQL 队列领取任务，执行租约与代次校验保护接管后的结果。加入节点排空、并发和优先级管理、外发结果核实与故障记录。Local、SQLite Team 和原有 PostgreSQL 单实例继续可用。
 
 [集群部署、升级与恢复](docs/cluster.md)。本版集群配置仍需外部保障主机、数据库和入口的可用性。
 
-## [v1.1.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.1) · PostgreSQL 与多租户
+## [v1.1.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.1.1) · PostgreSQL 与多租户
 
 Team 新增可选 PostgreSQL 部署、租户管理中心、管理员移交、成员与工作区切换，以及成员、业务存储和并行调查配额。数据库强制执行租户和个人工作区行级策略。停用租户后旧会话和 MCP 授权失效。支持 v1.1.0 SQLite 工作区停服迁移、逐表摘要校验和待审批流程复核。Local 和标准 Team 延续原存储方式。
 
 [部署、迁移与限制](docs/tenants.md) · [备份指南](docs/backup.md)
 
-## [v1.1.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.0) · Team 企业身份与权限管理
+## [v1.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.1.0) · Team 企业身份与权限管理
 
 新增 OIDC 授权码与 PKCE 登录、MFA 声明校验、本地与企业混合登录、组织分组、协作职责与自定义功能权限。支持查看会话、强制下线、停用成员、撤销旧 MCP 授权和集中安全审计。桌面与 Local 继续免登录。
 
 升级时同步替换网关与应用，核对 `TEAM_REVIEW_ADMINS`。默认沿用本地账号。请在首次企业登录前按[身份管理指南](docs/identity.md)完成旧工作区绑定。Team 仍为单组织、单实例。
 
-## [v1.0.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.0.0) · 品牌与工作台重构
+## [v1.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v1.0.0) · 品牌与工作台重构
 
 统一六个业务入口、角色工作队列和四种调查方式。加入全局搜索、深浅主题、个人视图、批量状态调整、快照报告预览、系统检查和离线备份工具。
 
-## [v0.9.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.9.2) · 模板市场与运营分析
+## [v0.9.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.9.2) · 模板市场与运营分析
 
 20 个内置模板、耗时热力图和趋势报表。
 
-## [v0.9.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.9.1) · 人工协作
+## [v0.9.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.9.1) · 人工协作
 
 分派、补证、会签、审批和断点恢复。
 
-## [v0.9.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.9.0) · 可视化调查剧本
+## [v0.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.9.0) · 可视化调查剧本
 
 编排、分支、试跑、版本和触发器。
 
-## [v0.8.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.8.2) · 质量评估
+## [v0.8.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.8.2) · 质量评估
 
 回放、评测案例、模型比较。
 
-## [v0.8.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.8.1) · 角色配置
+## [v0.8.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.8.1) · 角色配置
 
 自定义角色与专用模型。
 
-## [v0.8.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.8.0) · 多 Agent 协同
+## [v0.8.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.8.0) · 多 Agent 协同
 
 调查分工、交叉复核与报告。
 
-## [v0.7.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.7.2) · 关系图谱与交换
+## [v0.7.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.7.2) · 关系图谱与交换
 
 证据路径、STIX 导入导出和 TAXII 订阅。
 
-## [v0.7.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.7.1) · 多源关联
+## [v0.7.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.7.1) · 多源关联
 
 DNS、终端和第三方情报适配。
 
-## [v0.7.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.7.0) · 情报融合
+## [v0.7.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.7.0) · 情报融合
 
 数据源中心、多个 TDP 实例和本地情报。
 
-## [v0.6.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.6.0) · 调查记忆
+## [v0.6.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.6.0) · 调查记忆
 
 历史案例与知识库。
 
-## [v0.5.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.5.0) · MCP Server
+## [v0.5.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.5.0) · MCP Server
 
 本地和私有部署的 MCP 接入。
 
-## [v0.4.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.4.0) · 持续值守
+## [v0.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.4.0) · 持续值守
 
 定时复查、变化对照和通知。
 
-## [v0.3.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v0.3.0) · 自主调查
+## [v0.3.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v0.3.0) · 自主调查
 
 关联追查和 Local、Team 分发。

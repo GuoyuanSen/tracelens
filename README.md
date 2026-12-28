@@ -2,9 +2,9 @@
 
 # TraceLens · 威胁透镜
 
-**从一条告警到一份可复核的调查报告。** TraceLens 面向企业安全团队，帮助分析员把网络、DNS、终端和威胁情报放回同一条时间线，区分已确认的事实、相反证据和仍需补查的线索。可以在个人电脑离线体验，也可以在可信内网私有部署，由团队分派、补证和审批。
+**从告警研判到处置验证。** TraceLens 帮助安全团队把分散的告警整理成事件，沿资产时间线核查证据，按授权运行只读调查剧本，跟踪处置结果与复发。个人可离线演练，团队可在内网私有部署。
 
-[下载 v1.4.0](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0)　·　[智能事件中心](docs/incidents.md)　·　[离线体验](#第一次调查)　·　[运营中心](docs/saas.md)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
+[下载 v2.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0)　·　[自主安全运营](docs/autonomy.md)　·　[智能事件中心](docs/incidents.md)　·　[离线体验](#第一次调查)　·　[运营中心](docs/saas.md)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[Kubernetes 与监控](docs/kubernetes.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
 
 **20 个内置剧本**　/　**35 种工作流节点**　/　**90 个 MCP 工具**　/　**12 个合成评测案例**
 
@@ -12,47 +12,37 @@
 
 ## 下载安装
 
-本分支为 **v2.0.0 本地开发版**。以下公开下载仍指向 v1.4.0。要体验本分支请用独立演练目录运行源码，详见[自主运营指南](docs/autonomy.md)。
+个人使用可直接下载安装包。使用源码或部署内网团队服务，请选择对应的 ZIP。
 
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Windows-x64-v1.4.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-macOS-arm64-v1.4.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
-| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-macOS-x64-v1.4.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
-| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Local-v1.4.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.4.0/TraceLens-Team-v1.4.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Windows-x64-v2.0.0-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-macOS-arm64-v2.0.0.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
+| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-macOS-x64-v2.0.0.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
+| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Local-v2.0.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Team-v2.0.0.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
 
-桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.4.0)
+桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0)
 
-> **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
+> **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。本次仓库从 `tracelens-tdp` 改名为 `tracelens`。原数据目录、桌面应用标识和 MCP 配置保持不变。已有 Git 工作区可运行 `git remote set-url origin https://github.com/GuoyuanSen/tracelens.git`。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
 
-## 本地开发版本
+## v2.0.0 自主安全运营
 
-### [v1.5.0 · 风险处置与验证](docs/remedy.md)
+从 **事件 → 体验合成事件** 开始。进入 **自动化 → 自主安全运营**，选择「未结高优先级事件」和「异常外连调查」，把总调查次数设为 1。核对审批快照，前往协作中心批准，再回到策略页点「立即检查」。在执行记录中回放每个步骤，核对结论引用了哪份证据。
 
-按事件资产分派协作任务，登记回执并用只读证据复查。支持定时观察、人工验证关闭和疑似复发重开。
+策略默认关闭。每次执行均需人工批准，仅分析授权范围内已有的本地证据。内置的五个可选剧本没有网络查询或外部模型预算。策略可以暂停。审批过期、输入变化或执行失败时会停止继续派发。封禁、隔离和修复仍由人执行。[策略与审批指南](docs/autonomy.md)
 
-### [v1.6.0 · 攻击链与资产画像](docs/chain.md)
+| 你需要做什么 | 操作入口 | 结果 |
+| --- | --- | --- |
+| 确认风险是否仍在 | [事件 → 处置验证](docs/remedy.md) | 按资产分派，登记回执，区分持续出现、证据缺口与疑似复发 |
+| 回溯资产行为 | [事件 → 攻击链与资产画像](docs/chain.md) | 按时间查看告警，区分原始证据与关联推断 |
+| 追问研判依据 | [调查 → 调查助手](docs/copilot.md) | 按事件、IP 或域名提问，逐条查看引用，外部模型按次授权 |
+| 汇报运营效果 | [分析 → 价值驾驶舱](docs/value.md) | 核对降噪、响应、复查和复发指标，导出脱敏汇总 |
+| 服务多个客户 | [分析 → 客户运营](docs/mssp.md) | 多租户 Team 按客户授权汇总个人工作区，切换后办理任务 |
 
-沿同一资产回溯行为和来源，区分观测事实与时间关联推断，按风险构成、趋势及处置历史核查。
+**从 v1.4.0 升级**　停服备份后更新程序。SQLite 首次启动自动建表。PostgreSQL 请先执行新版初始化任务，再更新 Web 与 Worker。[部署步骤](docs/deployment.md) · [版本记录](CHANGELOG.md)
 
-### [v1.7.0 · 价值驾驶舱](docs/value.md)
-
-按时间、优先级和资产核对降噪、响应、验证、复发与缺口，导出仅含汇总的管理报告。
-
-### [v1.8.0 · 调查助手](docs/copilot.md)
-
-从事件发起中文只读提问和上下文追问，核对证据原文。默认使用本地规则，可逐次授权脱敏模型分析。
-
-### [v1.9.0 · 客户运营](docs/mssp.md)
-
-按逐户授权汇总个人工作区，区分演练与正式来源。切换后办理任务，按授权导出客户报告。
-
-### [v2.0.0 · 自主安全运营](docs/autonomy.md)
-
-基于高优先级事件、覆盖缺口和疑似复发申请人工审批，按预算运行只读剧本，支持暂停、失败保护和逐步回放。
-
-## v1.4.0 新增智能事件中心
+## 智能事件中心
 
 在顶栏打开 **事件**。队列按复核优先级排序。选择事件即可查看自动初判、支持与反向线索、采集缺口和建议。点击引用编号核对原始告警，也可以回到来源快照继续协同调查。
 
@@ -183,6 +173,6 @@ Local 可由本人完成上述演练。Team 可在 **协作 → 发起协作演�
 
 ## 开发与反馈
 
-[开发与测试](docs/development.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens-tdp/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens-tdp/issues)。请附版本、系统和脱敏复现步骤，不要上传密钥、原始业务日志或工作区备份。
+[开发与测试](docs/development.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens/issues)。请附版本、系统和脱敏复现步骤，不要上传密钥、原始业务日志或工作区备份。
 
 TraceLens 是独立的非官方项目，未获得 ThreatBook 官方背书。ThreatBook 与 TDP 名称用于说明兼容目标。图谱使用本地打包的 [Cytoscape.js](docs/cytoscape-LICENSE.txt)。早期讨论受到 [NAXG/ThreatMCP](https://github.com/NAXG/ThreatMCP) 的启发。
