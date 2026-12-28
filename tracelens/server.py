@@ -18,6 +18,7 @@ from .evaluation import Evaluation
 from .desk import Desk
 from .workflow import Workflows
 from .workspace import Workspace
+from .remedy import Remedy
 from .incidents import Incidents
 from .market import Market
 from .operations import Operations
@@ -41,7 +42,9 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/remedy.js': ('remedy.js','text/javascript; charset=utf-8'),
          '/incidents.js': ('incidents.js','text/javascript; charset=utf-8'),
+         '/security.css': ('security.css','text/css; charset=utf-8'),
          '/incidents.css': ('incidents.css','text/css; charset=utf-8'),
          '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
          '/ui.js': ('ui.js', 'text/javascript; charset=utf-8'),
@@ -117,6 +120,7 @@ class Application:
         self.ops = Operations(self)
         self.workspace = Workspace(self)
         self.incidents = Incidents(self,account)
+        self.remedy = Remedy(self)
 
     def client(self):
         config = self.storage.config()
@@ -247,6 +251,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/remedy/') and path.count('/')==3:
+            return self.remedy.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/incidents/') and path.count('/')==3:
             return self.incidents.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/workspace/'):

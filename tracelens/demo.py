@@ -40,6 +40,9 @@ class DemoClient:
                          'assets': {'name': [names.get(src, '演练外部地址')], 'group_name': '合成演练环境'},
                          'dest_assets': {'name': [names.get(dst, '演练外部地址')], 'group_name': '合成演练环境'}})
         for row in rows:
+            for key,ip in [('assets','src_ip'),('dest_assets','dest_ip')]:
+                if row['net'][ip] in names:
+                    row[key]['asset_id']='synthetic-'+row['net'][ip]
             row['device_id'] = 'synthetic-sensor-01'
             row['node_name'] = '演练节点'
             if row['direction'] == 'lateral':

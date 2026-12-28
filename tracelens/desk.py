@@ -132,7 +132,7 @@ class Desk:
         seq=db.execute('INSERT INTO desk.events(scope,job,doc) VALUES (?,?,?)',
                        (scope_key(scope),entry['job'],json.dumps(entry,ensure_ascii=False))).lastrowid
         for name in set(recipients)-{'',None}:
-            if j and j.get('trial'):
+            if j and (j.get('trial') or j.get('remedy')):
                 db.execute('INSERT INTO desk.inbox(seq,scope,recipient,delivery) VALUES (?,?,?,?)',
                            (seq,scope_key(scope),name,'internal'))
                 continue
@@ -289,6 +289,8 @@ class Desk:
                evidence=evidence,expired=False,returned=False,rework=False,trial=run['dry'],
                basis=[dict(code=f['code'],title=FACTS.get(f['code'],'关联判断'),status=f['status'],support=f['support'][:10],against=f['against'][:10])
                       for f in packet['facts'][:16]],prior=prior[-10:])
+        if run.get('remedy'):
+            j['remedy']=run['remedy']
         if (shared and not self.lead(p,self.actor)) or (backup!=self.actor and not self.lead(p,backup)):
             denied()
         if unit and not self.group(p,unit):
@@ -378,6 +380,8 @@ class Desk:
                 action='move'
             j.update(votes=[],round=j['round']+1,due=now()+60*j['minutes'],reminded=False)
         elif action in ('submit','revise'):
+            if j.get('remedy'):
+                j['performed']=number(b.get('performed'),j['remedy']['first'],now())
             j.update(opinion=note,refs=unique(refs),writer=actor,authors=unique(j['authors']+[actor]))
             if action=='revise':
                 j.update(status='review',rework=False,reminded=False,due=now()+60*j['minutes'],votes=[])

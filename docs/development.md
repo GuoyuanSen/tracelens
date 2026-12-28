@@ -19,6 +19,7 @@ python3 scripts/package.py
 
 ```text
 tracelens/
+  remedy.py       风险处置与验证
   incidents.py       事件索引、人工研判、静默和来源证据验证
   triage.py          本地特征、近邻分类和风险规则
   workspace.py       工作台、个人筛选视图和批量档案状态变更

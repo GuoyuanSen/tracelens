@@ -1,4 +1,5 @@
 {
+  "inc_remedy": {"shared":false,"columns":["scope","id","eid","asset","due","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","due"]],[false,["scope","eid","asset"]]],"required":[],"defaults":{}},
   "events": {"shared":true,"columns":["seq","scope","job","doc"],"types":["INTEGER","TEXT","TEXT","TEXT"],"pk":["seq"],"indexes":[[false,["job","seq"]]],"required":[],"defaults":{}},
   "iam_events": {"shared":true,"columns":["id","at","actor","action","target","detail","client"],"types":["INTEGER","INTEGER","TEXT","TEXT","TEXT","TEXT","TEXT"],"pk":["id"],"indexes":[],"required":[],"defaults":{}},
   "iam_org": {"shared":true,"columns":["id"],"types":["TEXT"],"pk":["id"],"indexes":[],"required":[],"defaults":{}},

@@ -4,6 +4,7 @@
 
 | 你要做什么 | 入口与指南 |
 | --- | --- |
+| 风险处置与验证 | [v1.5.0 使用与验证](remedy.md) |
 | 安装、连接、管理数据 | [Local 启动与连接](local.md) · [Team 部署](deployment.md) · [备份与回退](backup.md) |
 | 运营多租户服务 | [套餐管理、订阅期限、用量、客户跟进与 CSV](saas.md) |
 | 部署到 Kubernetes、接入监控 | [Helm、Prometheus、Grafana、扩缩容与回退](kubernetes.md) |

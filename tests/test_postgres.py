@@ -493,7 +493,11 @@ class PostgresTests(unittest.TestCase):
             targets=['192.0.2.10','192.0.2.20'],time_from=now-86400,time_to=now))
         row=self.call('/api/incidents',east)[1]['items'][0]
         body=dict(scope=scope,id=row['id'])
+        q=self.call('/api/remedy/query',east,dict(scope=scope,eid=row['id']))[1]
+        self.call('/api/remedy/assign',east,dict(scope=scope,eid=row['id'],rev=q['rev'],
+            asset=q['assets'][0]['key'],owner='alice',minutes=60,goal='receipt'))
         for session in (south,bob):
+            self.assertFalse(self.call('/api/remedy/query',session,dict(scope=scope))[1]['items'])
             self.assertFalse(self.call('/api/incidents',session)[1]['items'])
             self.call('/api/incidents/detail',session,body,status=404)
         self.call('/api/incidents/review',bob,dict(body,rev=row['rev'],state='closed',note='deny'),403)

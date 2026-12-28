@@ -129,7 +129,7 @@ function detail(d,j,events){
       <div class="panel-body"><div class="actions">${['take','submit','revise','approve','return','reject','move','replace','cancel'].filter(k=>j.actions.includes(k)&&(d.team||!['move','replace'].includes(k)||j.status==='overdue')).map(k=>
         btn(k,!d.team&&['move','replace'].includes(k)?'重新计时':buttons[k],j.id,['take','submit','revise','approve'].includes(k)?'primary':['reject','cancel'].includes(k)?'stop small':'small')).join('')||'<small>当前无可用操作</small>'}</div>
       <p class="dk-note">${review?'同意仅对本轮意见有效。退回补证将清空当前票数。驳回会终止本次剧本。':'提交核查时请附上可验证的依据及引用，意见将随剧本传给下游复核人。'}</p>
-      ${j.run?`<a href="#playbooks/run/${j.run}">查看剧本执行与报告 ↗</a>`:''}</div></section>
+      ${j.run&&j.remedy?'<a href="#remedy">返回处置验证 ↗</a>':j.run?`<a href="#playbooks/run/${j.run}">查看剧本执行与报告 ↗</a>`:''}</div></section>
     <section class="panel"><div class="panel-header"><h2>办理记录</h2><small>最新在前</small></div>${timeline(d,events)}</section></aside></div>`;
 }
 
@@ -245,7 +245,8 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
      ${action==='move'?choice('member','办理人',Object.fromEntries([...new Set([data.actor,...people(data,'analyst')])].map(k=>[k,k])),j.assignee):''}
      ${action==='replace'?`<div class="actions">${[...new Set([data.actor,...people(data,'reviewer')])].map(k=>checkbox('reviewers',k,k,j.reviewers.includes(k))).join('')}</div>`:''}
      ${needRefs&&j.evidence.length?`<div class="field">引用证据 · 至少选择一条<div class="actions">${j.evidence.map(e=>checkbox('refs',e.ref,e.ref,false)).join('')}</div></div>`:''}
-     <label class="field">${needRefs?'核查意见':'办理理由'}<textarea name="note" maxlength="500" required rows="3" placeholder="请说明依据和仍需核实的内容"></textarea></label>
+     ${needRefs&&j.remedy?'<label class="field">实际完成时间<input type="datetime-local" step="1" name="performed" required></label>':''}
+     <label class="field">${needRefs&&j.remedy?'处置回执':needRefs?'核查意见':'办理理由'}<textarea name="note" maxlength="500" required rows="3" placeholder="请说明依据和仍需核实的内容"></textarea></label>
      <small>意见会留在审批和审计记录里。请勿填写密钥、原始日志或敏感身份信息。</small>${formEnd('确认'+buttons[action])}`);
   }
   async function submit(form,v){
@@ -263,7 +264,7 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
         closeModal();location.hash='playbooks/run/'+result.id;return;
       }
       if(form.id==='dk-member')await send('configure',{...operation,unit:v.unit,roles:values('roles')});
-      else await send('act',{...operation,note:v.note,refs:values('refs'),reviewers:values('reviewers'),member:v.member});
+      else await send('act',{...operation,performed:v.performed?Math.floor(Date.parse(v.performed)/1000):undefined,note:v.note,refs:values('refs'),reviewers:values('reviewers'),member:v.member});
       if(version!==state.routeVersion)return;
       closeModal();
       if(form.id==='dk-act'&&['','#home'].includes(location.hash.split('/')[0])){

@@ -1,0 +1,16 @@
+.sec-stack,.sec-card{display:grid;gap:16px;min-width:0;align-content:start}
+.sec-card{padding:clamp(16px,2vw,28px);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.sec-card :is(h2,h3,p){margin:0}
+.sec-card h2{font-size:19px}
+.sec-card p,.sec-card small{color:var(--muted);display:block}
+.sec-line,.sec-form{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;min-width:0}
+.sec-line+.sec-line{border-top:1px solid var(--edge);padding-top:14px}
+.sec-form{justify-content:flex-start;align-items:end}
+.sec-form :is(input,select){min-width:0;max-width:100%}
+.sec-card summary{cursor:pointer;color:var(--accent)}
+.sec-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.sec-card a:not(.button){color:var(--accent)}
+.sec-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.sec-metrics strong{display:block;font-size:25px;font-variant-numeric:tabular-nums}
+.sec-metrics .sec-card{gap:5px;padding:16px}
+.sec-card .ic-banner{color:var(--warn);margin:6px 0}

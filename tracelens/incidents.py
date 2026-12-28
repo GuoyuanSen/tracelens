@@ -18,7 +18,7 @@ from .triage import CAP, MODEL, WINDOW, assess, fingerprint, groups, project
 
 STATES={'open':'待研判','working':'调查中','confirmed':'已确认','benign':'误报','closed':'已关闭'}
 PENDING=('open','working')
-ACTIONS={'create':'自动聚合','append':'新增来源或证据','merge':'人工合并','split':'人工拆分',
+ACTIONS={'remedy':'处置验证','create':'自动聚合','append':'新增来源或证据','merge':'人工合并','split':'人工拆分',
          'review':'人工研判','mute':'启用静默','restore':'解除静默','model':'模型复核'}
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS inc_events (
@@ -292,6 +292,10 @@ class Incidents:
         note=string(b.get('note'),320)
         with self.transaction(True) as db:
             row=self.fetch(db,scope,key,rev)
+            if action in ('merge','split'):
+                for target in [key]+([checked_key(b.get('other'))] if action=='merge' else []):
+                    if db.execute('SELECT 1 FROM inc_remedy WHERE scope=? AND eid=?',(scope,target)).fetchone():
+                        raise AppError('已关联处置记录，请保留原事件证据分组。',409)
             if action=='review':
                 state=b.get('state')
                 if not isinstance(state,str) or state not in STATES or state==row[2]:

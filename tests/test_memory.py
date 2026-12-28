@@ -24,6 +24,7 @@ REAL = 'https://tdp.example.com'
 def make_event(name, when=NOW-100, identity=None):
     e=DemoClient(NOW).dataset()[2]
     e.update(id=name,time=when)
+    e['assets'].pop('asset_id',None)  # Explicitly exercise missing identity with the new fixture.
     if identity:
         e['assets']['asset_id']=identity
     return e

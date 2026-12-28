@@ -415,6 +415,8 @@ class Watch:
                 self.last_index_error=int(self.clock())
         if source!=DEMO_SOURCE and (self.app.sources.offline() or not self.app.sources.selected()['enabled']):
             return
+        if source and hasattr(self.app,'remedy'):
+            self.app.remedy.tick(source)
         with self.storage.connect() as db:
             rows = db.execute("""SELECT id FROM watch_tasks WHERE state='active' AND source=?
                 AND due<=? AND expires<=? ORDER BY due LIMIT 10""", (source, now, now)).fetchall()
