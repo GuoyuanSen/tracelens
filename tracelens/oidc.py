@@ -64,6 +64,7 @@ class Provider:
         if (not self.client or not self.secret or not self.groups_claim or not isinstance(self.acr,list)
                 or not all(isinstance(item,str) and item.strip() for item in self.acr)):
             raise ValueError('Invalid OIDC client settings')
+        self.shared=None
         self.pending={}
         self.lock=threading.Lock()
 
@@ -105,12 +106,15 @@ class Provider:
     def begin(self):
         meta=self.discovery()
         nonce,state,browser,verifier=[secrets.token_urlsafe(40) for _ in range(4)]
-        with self.lock:
-            now=time.time()
-            self.pending={k:v for k,v in self.pending.items() if v[0]>now}
-            if len(self.pending)>=512:
-                raise AppError('登录请求过多，请稍后重试。',429)
-            self.pending[sha(state)]=(now+300,sha(browser),nonce,verifier,meta)
+        if self.shared is not None:
+            self.shared.begin(sha(state),(time.time()+300,sha(browser),nonce,verifier,meta))
+        else:
+            with self.lock:
+                now=time.time()
+                self.pending={k:v for k,v in self.pending.items() if v[0]>now}
+                if len(self.pending)>=512:
+                    raise AppError('登录请求过多，请稍后重试。',429)
+                self.pending[sha(state)]=(now+300,sha(browser),nonce,verifier,meta)
         args=dict(client_id=self.client,response_type='code',redirect_uri=self.callback,
                   scope='openid profile',nonce=nonce,state=state,code_challenge_method='S256',
                   code_challenge=encoded(hashlib.sha256(verifier.encode()).digest()))
@@ -156,11 +160,14 @@ class Provider:
         if 'error' in args or ('iss' in args and single(args,'iss')!=self.issuer):
             denied()
         k=sha(single(args,'state'))
-        with self.lock:
-            record=self.pending.get(k)
-            if not record or record[0]<=time.time() or not hmac.compare_digest(record[1],sha(browser)):
-                denied()
-            _,_,nonce,verifier,meta=self.pending.pop(k)
+        if self.shared is not None:
+            nonce,verifier,meta=self.shared.consume(k,sha(browser))
+        else:
+            with self.lock:
+                record=self.pending.get(k)
+                if not record or record[0]<=time.time() or not hmac.compare_digest(record[1],sha(browser)):
+                    denied()
+                _,_,nonce,verifier,meta=self.pending.pop(k)
         payload=urlencode(dict(grant_type='authorization_code',code=single(args,'code'),
                   client_id=self.client,client_secret=self.secret,redirect_uri=self.callback,code_verifier=verifier))
         reply=self.fetch(meta['token_endpoint'],payload.encode('ascii'))

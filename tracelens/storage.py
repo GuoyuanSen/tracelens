@@ -173,14 +173,21 @@ class Storage:
                 'snapshots': [{'id': uuid.uuid4().hex, 'created_at': now, 'kind': 'initial', 'analysis': analysis}]}
         return case
 
+    def prior_step(self,key):
+        return None
+
+    def remember_step(self,db,key,case_id):
+        return None
+
     def create(self, ip, source, analysis):
         case = self.new_case(ip, source, analysis)
         with self.connect() as db:
             db.execute('INSERT INTO cases VALUES (?,?,?)',
                        (case['id'], json.dumps(case, ensure_ascii=False), case['updated_at']))
+            self.remember_step(db,'refresh',case['id'])
         return case
 
-    def mutate(self, case_id, change):
+    def mutate(self, case_id, change, after=None):
         with self.lock, self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT document FROM cases WHERE id=?', (case_id,)).fetchone()
@@ -191,6 +198,8 @@ class Storage:
             case['updated_at'] = int(time.time())
             db.execute('UPDATE cases SET document=?, updated_at=? WHERE id=?',
                        (json.dumps(case, ensure_ascii=False), case['updated_at'], case_id))
+            if after:
+                after(db)
             return case
 
     def create_linked(self, parent_id, snapshot_id, target, source, analysis, evidence_refs):
@@ -212,6 +221,7 @@ class Storage:
             parent['links'].append({'case_id': child_id, 'target': target, 'snapshot_id': snapshot_id,
                                     'evidence': evidence_refs, 'direction': 'child'})
             parent['updated_at'] = now
+            self.remember_step(db,'pivot/'+parent_id+'/'+snapshot_id+'/'+target,child_id)
             db.execute('INSERT INTO cases VALUES (?,?,?)', (child_id, json.dumps(child, ensure_ascii=False), now))
             db.execute('UPDATE cases SET document=?,updated_at=? WHERE id=?', (json.dumps(parent, ensure_ascii=False), now, parent_id))
             return child

@@ -135,6 +135,12 @@ class Identity:
             self.provider.client if self.provider else None,self.groups,self.bindings,
             self.provider.groups_claim if self.provider else None,self.provider.mfa if self.provider else None,
             self.provider.acr if self.provider else None]))
+        self.shared=bool(getattr(team.space,'cluster',None))
+        if self.shared:
+            from .cluster_state import Sessions
+            self.sessions=Sessions(team.space,self)
+            if self.provider:
+                self.provider.shared=self.sessions
         with self.connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS members(name TEXT PRIMARY KEY,roles TEXT,unit TEXT,rev INTEGER);
@@ -159,7 +165,8 @@ class Identity:
     def connect(self,write=False):
         if self.team.space:
             space=self.team.space
-            with space.db.connect(space.slug,named=True) as db:
+            from .cluster_state import identity_tx
+            with space.db.connect(space.slug,named=True) as db,identity_tx(db):
                 if write:
                     db.execute('BEGIN IMMEDIATE')
                 yield db
@@ -250,6 +257,8 @@ class Identity:
         return set(caps)<=set(p['caps']) and (generation is None or generation==p['rev'])
 
     def expire(self,db,now):
+        if self.shared:
+            return self.sessions.expire(now)
         for key,s in list(self.sessions.items()):
             if s['end']<=now or s['seen']+self.idle<=now:
                 self.event(db,s['user'],'expire',detail=s['method'])
@@ -262,6 +271,8 @@ class Identity:
         db.execute('UPDATE iam_users SET rev=rev+1 WHERE name=?',(name,))
 
     def rate_limit(self,client):
+        if self.shared:
+            return self.sessions.limit(client)
         with self.lock:
             now=time.monotonic()
             if len(self.attempts)>=2048:
@@ -355,6 +366,8 @@ class Identity:
                 self.log(s['user'],'expire')
                 raise AppError('会话已到期或账号已停用。',401)
             if env.get('HTTP_X_TRACELENS_ACTIVITY')=='1' or env.get('PATH_INFO')=='/api/bootstrap':
+                if self.shared:
+                    self.sessions.touch(key,now)
                 s['seen']=now
             return dict(s),sha('csrf:'+raw)
 

@@ -421,11 +421,16 @@ class Desk:
             seq,destination,doc=data
             db.execute("UPDATE desk.inbox SET delivery='attempted' WHERE seq=? AND recipient=?",(seq,self.actor))
         channel,url,signature=self.channel()
-        ok=(url and signature==destination and self.app.watch.scheduler_allowed() and scope==self.app.intel.scope()
-            and deliver(channel,url,{'desk':True,'event':json.loads(doc)['action']}))
+        permitted=url and signature==destination and self.app.watch.scheduler_allowed() and scope==self.app.intel.scope()
+        if permitted and getattr(self.store,'cluster',None):
+            from .cluster_state import external
+            external()
+        ok=permitted and deliver(channel,url,{'desk':True,'event':json.loads(doc)['action']})
         with self.connect(True) as db:
             db.execute('UPDATE desk.inbox SET delivery=? WHERE seq=? AND recipient=?',
                        ('delivered' if ok else 'failed',seq,self.actor))
+        if ok and getattr(self.store,'cluster',None):
+            external(False)
 
     def housekeeping(self,scope):
         with self.connect(True) as db:

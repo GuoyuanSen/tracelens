@@ -13,6 +13,7 @@ from psycopg import sql
 from psycopg_pool import ConnectionPool
 
 from .storage import Storage
+from . import cluster_state
 from .tdp import AppError
 
 TABLES = json.loads(Path(__file__).with_name('pgschema.json').read_text())
@@ -59,6 +60,7 @@ def install(admin, password):
         if db.execute("SELECT to_regclass('tl.schema_version')").fetchone()[0]:
             if db.execute('SELECT version FROM tl.schema_version').fetchone()!=(VERSION,):
                 raise RuntimeError('Unsupported schema version')
+            cluster_state.install(db)
             return
         if db.execute("SELECT 1 FROM pg_roles WHERE rolname='tl_runtime'").fetchone():
             raise RuntimeError('Use a dedicated PostgreSQL cluster with no pre-existing tl_runtime role')
@@ -165,7 +167,7 @@ def install(admin, password):
           END $$;
           CREATE TRIGGER membership AFTER INSERT OR UPDATE OF enabled ON iam_users FOR EACH ROW EXECUTE FUNCTION seats();
         """)
-
+        cluster_state.install(db)
 
 def bind(db, tenant, account=''):
     # Parameterized transaction-local settings disappear on commit and rollback.
@@ -176,6 +178,7 @@ def bind(db, tenant, account=''):
 
 class Database:
     def __init__(self, params, size=24):
+        self.clustered=False
         self.pool=ConnectionPool(kwargs=dict(params,options='-c search_path=tl,pg_catalog -c lock_timeout=8000'),
                                  min_size=1,max_size=size,timeout=10,open=False)
         self.pool.open(wait=True,timeout=15)
@@ -208,7 +211,9 @@ class Database:
     def connect(self, tenant, account='', named=False):
         with self.raw() as db:
             bind(db,tenant,account)
-            yield Transaction(db,tenant,account,named)
+            tx=Transaction(db,tenant,account,named)
+            tx.clustered=self.clustered
+            yield tx
 
 
 class Record(dict):
@@ -290,10 +295,13 @@ class Transaction:
             return Result()
         if command.startswith('CREATE VIRTUAL TABLE'):
             raise sqlite3.OperationalError('Use portable search')
+        if command.startswith(('INSERT','UPDATE','DELETE')):
+            cluster_state.fence(self.db)
         q,returning=statement(query)
         return Result(self.db.execute(q,args(params)),self.row_factory,returning)
 
     def executemany(self,query,rows):
+        cluster_state.fence(self.db)
         q,_=statement(query)
         with self.db.cursor() as cur:
             cur.executemany(q,(args(row) for row in rows))
@@ -316,6 +324,8 @@ class Transaction:
 class PgStorage(Storage):
     def __init__(self, space, account, managed):
         self.space,self.account,self.managed=space,account,managed
+        self.cluster=space.cluster
+        self.transient=cluster_state.Temporary(self) if self.cluster else None
         self.directory=space.root/account
         self.lock=threading.RLock()
         with self.connect() as db:
@@ -325,6 +335,19 @@ class PgStorage(Storage):
         if not self.space.active:
             raise AppError('当前租户的工作区已关闭。',403)
         return self.space.db.connect(self.space.slug,self.account)
+
+    def prior_step(self,key):
+        job=cluster_state.CURRENT.get()
+        if job:
+            saved=job.checkpoint(key)
+            if saved:
+                return self.get(saved)
+        return None
+
+    def remember_step(self,db,key,case_id):
+        job=cluster_state.CURRENT.get()
+        if job and job.info['kind'] in ('agent','collab','playbook'):
+            job.checkpoint(key,case_id,db)
 
     def setting(self, name, default):
         if name in self.space.settings:

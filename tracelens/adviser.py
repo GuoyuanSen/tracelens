@@ -28,6 +28,7 @@ FORMAT=('仅按 JSON 返回 {"claims":[{"conclusion":"...","status":"supported|u
 class Adviser:
     def __init__(self,app):
         self.app=app
+        self.transient=getattr(app.storage,'transient',None)
         self.tickets={}
         self.lock=threading.Lock()
 
@@ -37,6 +38,10 @@ class Adviser:
 
     def _issue(self,data,secret):
         key=secrets.token_hex(16)
+        if self.transient:
+            self.transient.put('ticket/'+hashlib.sha256(key.encode()).hexdigest(),
+                [data['digest'],hashlib.sha256(secret.encode()).hexdigest()])
+            return dict(data,ticket=key)
         with self.lock:
             now=time.monotonic()
             self.tickets={k:v for k,v in self.tickets.items() if v[1]>now}
@@ -52,6 +57,11 @@ class Adviser:
     def _consume(self,data,approval,secret):
         self._check(data,approval)
         key=approval.get('ticket')
+        if self.transient and isinstance(key,str):
+            item=self.transient.get('ticket/'+hashlib.sha256(key.encode()).hexdigest(),consume=True)
+            if item!=[data['digest'],hashlib.sha256(secret.encode()).hexdigest()]:
+                raise AppError('预览已失效，请重新预览。',409)
+            return
         with self.lock:
             item=self.tickets.pop(key,None) if isinstance(key,str) else None
         if not item or item[1]<=time.monotonic() or item[0]!=data['digest'] or item[2]!=hashlib.sha256(secret.encode()).digest():
@@ -126,6 +136,14 @@ class Adviser:
 
     def _send(self,build,approval):
         p,model,secret=build()
+        job=None
+        if self.transient:
+            from .cluster_state import CURRENT
+            job=CURRENT.get()
+            if job:
+                prior=job.checkpoint('model/'+p['digest'])
+                if prior:
+                    return prior
         self._consume(p,approval,secret)
         body={'model':p['model'],'stream':False,**p['parameters'],
               'messages':[{'role':'system','content':p['instructions']},
@@ -142,6 +160,8 @@ class Adviser:
             reply=None
             started=time.monotonic()
             try:
+                if job:
+                    job.effect(True)
                 reply=request_json(p['endpoint']+'/chat/completions',body,auth,timeout=p['timeout'])
                 choice=reply['choices'][0]
                 text=choice['message']['content']
@@ -159,15 +179,19 @@ class Adviser:
                     result={'claims':claims,'verified':False,'references_valid':True}
                 ok=True
             except AppError as exc:
-                if not getattr(exc,'retryable',False) or attempt==p['retries']:
+                if job or not getattr(exc,'retryable',False) or attempt==p['retries']:
                     raise AppError('模型请求或输出校验失败，本地规则结果保留。',502) from None
                 continue
             except (ValueError,TypeError,KeyError,IndexError,RecursionError,AttributeError):
                 raise AppError('模型输出不完整或引用无效，保留本地规则结果。',502) from None
             finally:
                 usage=self.app.models.finish(seq,ok,int(1000*(time.monotonic()-started)),reply)
-            return dict(result,at=int(time.time()),model=p['model'],model_id=p['model_id'],model_rev=p['model_rev'],
+            answer=dict(result,at=int(time.time()),model=p['model'],model_id=p['model_id'],model_rev=p['model_rev'],
                         role_rev=p['role_rev'],usage=usage,attempts=attempt+1)
+            if job:
+                job.checkpoint('model/'+p['digest'],answer)
+                job.effect(False)
+            return answer
 
     def attach(self,case,snap,role,approval,run):
         result=self.invoke(case,snap,role,approval,run)

@@ -1,0 +1,158 @@
+# Standalone Compose topology. Keep the same project name when upgrading PostgreSQL Team.
+x-settings: &settings
+  TEAM_HOST: ${TEAM_HOST:-localhost}
+  TEAM_PORT: ${TEAM_PORT:-8443}
+  TEAM_TDP_URL: ${TEAM_TDP_URL:-}
+  TEAM_AUTH_MODE: ${TEAM_AUTH_MODE:-local}
+  TEAM_ORGANIZATION: ${TEAM_ORGANIZATION:-安全运营中心}
+  TEAM_IDLE_MINUTES: "${TEAM_IDLE_MINUTES:-30}"
+  TEAM_SESSION_HOURS: "${TEAM_SESSION_HOURS:-8}"
+  TEAM_EMERGENCY_ADMINS: ${TEAM_EMERGENCY_ADMINS:-}
+  TEAM_OIDC_PROVIDER: ${TEAM_OIDC_PROVIDER:-oidc}
+  TEAM_OIDC_ISSUER: ${TEAM_OIDC_ISSUER:-}
+  TEAM_OIDC_CLIENT_ID: ${TEAM_OIDC_CLIENT_ID:-}
+  TEAM_OIDC_SECRET: ${TEAM_OIDC_SECRET:-}
+  TEAM_OIDC_SECRET_FILE: ${TEAM_OIDC_SECRET_FILE:-}
+  TEAM_OIDC_CA_FILE: ${TEAM_OIDC_CA_FILE:-}
+  TEAM_OIDC_GROUP_CLAIM: ${TEAM_OIDC_GROUP_CLAIM:-groups}
+  TEAM_OIDC_REQUIRE_MFA: "${TEAM_OIDC_REQUIRE_MFA:-0}"
+  TEAM_OIDC_ACR: ${TEAM_OIDC_ACR:-[]}
+  TEAM_OIDC_GROUPS: ${TEAM_OIDC_GROUPS:-}
+  TEAM_OIDC_BINDINGS: ${TEAM_OIDC_BINDINGS:-}
+  TEAM_REVIEW_ADMINS: ${TEAM_REVIEW_ADMINS:-}
+  TEAM_WATCH_HOOKS: ${TEAM_WATCH_HOOKS:-}
+  TEAM_TDP_URLS: ${TEAM_TDP_URLS:-}
+  TEAM_VIRUSTOTAL_ENABLED: "${TEAM_VIRUSTOTAL_ENABLED:-0}"
+  TEAM_ABUSEIPDB_ENABLED: "${TEAM_ABUSEIPDB_ENABLED:-0}"
+  TRACELENS_TAXII_ROOTS: ${TRACELENS_TAXII_ROOTS:-}
+  TRACELENS_FEEDS: ${TRACELENS_FEEDS:-}
+  TEAM_THREATBOOK_ENABLED: "${TEAM_THREATBOOK_ENABLED:-0}"
+  TEAM_AI_URLS: ${TEAM_AI_URLS:-}
+  TEAM_AI_INTERNAL_URLS: ${TEAM_AI_INTERNAL_URLS:-}
+  TEAM_AI_URL: ${TEAM_AI_URL:-}
+
+  TEAM_BACKEND: postgres
+  TEAM_DB_PASSWORD_FILE: /run/secrets/pg_app
+  TEAM_PLATFORM_ADMINS: ${TEAM_PLATFORM_ADMINS:?Set TEAM_PLATFORM_ADMINS}
+  TEAM_TENANTS_FILE: /run/secrets/tenants
+x-service: &service
+  build: .
+  restart: unless-stopped
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:mode=1777,size=64m
+  depends_on:
+    initialize:
+      condition: service_completed_successfully
+  secrets: [pg_app, tenants]
+  healthcheck:
+    test: ["CMD", "python", "-m", "tracelens.cluster_health"]
+    interval: 10s
+    timeout: 5s
+    retries: 4
+    start_period: 10s
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tracelens
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+    secrets: [pg_owner]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tracelens"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+  initialize:
+    build: .
+    restart: "no"
+    command: ["python", "-m", "tracelens.postgres"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+      TEAM_DB_PASSWORD_FILE: /run/secrets/pg_app
+    secrets: [pg_owner, pg_app]
+  web-a:
+    <<: *service
+    environment:
+      <<: *settings
+      TEAM_CLUSTER_ROLE: web
+      TEAM_NODE: web-a
+    volumes:
+      - roster:/roster:ro
+      - workspaces:/data:ro
+      - socket_a:/run/tracelens
+  web-b:
+    <<: *service
+    environment:
+      <<: *settings
+      TEAM_CLUSTER_ROLE: web
+      TEAM_NODE: web-b
+    volumes:
+      - roster:/roster:ro
+      - workspaces:/data:ro
+      - socket_b:/run/tracelens
+  worker-a:
+    <<: *service
+    environment:
+      <<: *settings
+      TEAM_CLUSTER_ROLE: worker
+      TEAM_NODE: worker-a
+    volumes:
+      - roster:/roster:ro
+      - workspaces:/data:ro
+  worker-b:
+    <<: *service
+    environment:
+      <<: *settings
+      TEAM_CLUSTER_ROLE: worker
+      TEAM_NODE: worker-b
+    volumes:
+      - roster:/roster:ro
+      - workspaces:/data:ro
+  gateway:
+    image: caddy:2-alpine
+    entrypoint: ["/bin/sh", "/etc/caddy/gateway.sh"]
+    restart: unless-stopped
+    depends_on:
+      web-a:
+        condition: service_started
+      web-b:
+        condition: service_started
+    environment:
+      TEAM_HOST: ${TEAM_HOST:-localhost}
+    ports:
+      - "${TEAM_BIND:-127.0.0.1}:${TEAM_PORT:-8443}:443"
+    volumes:
+      - roster:/roster
+      - ./deploy/gateway.sh:/etc/caddy/gateway.sh:ro
+      - ./deploy/Caddyfile.cluster:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ./deploy/users
+        target: /etc/caddy/users
+        read_only: true
+        bind:
+          create_host_path: false
+      - certificates:/data
+      - socket_a:/run/weba:ro
+      - socket_b:/run/webb:ro
+volumes:
+  roster:
+  workspaces:
+  certificates:
+  socket_a:
+  socket_b:
+  postgres_data:
+secrets:
+  pg_owner:
+    file: ./deploy/secrets/owner
+  pg_app:
+    file: ./deploy/secrets/app
+  tenants:
+    file: ./deploy/secrets/tenants.json

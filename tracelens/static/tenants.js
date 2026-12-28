@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id);
 const labels={create:'新建租户',edit:'编辑配额',suspend:'停用租户',enable:'恢复租户',admin:'移交管理',import:'迁移工作区'};
 const titles=['租户 / 管理员','状态','成员','存储 · MiB','并行调查','操作'];
-let token='',data,action,selection,timer;
+let token='',data,action,selection,timer,lastInput=Date.now();
+for(const event of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(event,()=>{lastInput=Date.now()},{passive:true});
 function node(kind,content='',cls=''){
   const el=document.createElement(kind);
   el.className=cls;el.textContent=content;return el;
@@ -12,7 +13,7 @@ function say(message){
 }
 async function api(path,body){
   const response=await fetch(path,{method:body?'POST':'GET',cache:'no-store',
-    headers:{'X-TraceLens-Token':token,'Content-Type':'application/json','X-TraceLens-Activity':'1'},body:JSON.stringify(body)});
+    headers:{'X-TraceLens-Token':token,'Content-Type':'application/json','X-TraceLens-Activity':Date.now()-lastInput<15000?'1':'0'},body:JSON.stringify(body)});
   if(response.status===401){location.replace('/login?error=session');throw new Error('会话已失效')}
   const result=await response.json();if(!response.ok)throw new Error(result.error||'操作失败');return result;
 }
@@ -114,5 +115,11 @@ $('change').onsubmit=async event=>{
 try{
   const boot=await api('/api/bootstrap');
   if(!boot.platform)location.replace('/');
-  else{token=boot.token;$('account').textContent=boot.account;await refresh()}
+  else{
+    token=boot.token;$('account').textContent=boot.account;
+    if(boot.cluster){
+      const panel=await import('/cluster.js');
+      panel.mount({api,say,refresh,node});
+    }else await refresh();
+  }
 }catch(e){say(e.message)}

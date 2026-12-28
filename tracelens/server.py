@@ -141,6 +141,9 @@ class Application:
         relation = next((item for item in analysis['related_targets'] if item['target'] == target), None)
         if not relation or (refs is not None and (not refs or not set(refs) <= set(relation['evidence']))):
             raise AppError('此目标不是该快照中的关联对象。')
+        prior=self.storage.prior_step('pivot/'+case['id']+'/'+snapshot_id+'/'+target)
+        if prior:
+            return prior
         client = self.case_client(case, analysis)
         start, end = analysis['time_from'], analysis['time_to']
         result = analyze(target, start, end, client.logs(target, start, end))

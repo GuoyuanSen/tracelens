@@ -1,5 +1,6 @@
 """Scoped DAG execution. Durable progress and replay share the investigation transaction."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
 import copy
 import json
 import threading
@@ -206,10 +207,14 @@ class Workflows(Handoffs):
 
     def _launch(self,scope,owner,run,cache,authorize,retry,schedule=None):
         key=run['id']
-        self.app.agent._claim(key)
+        cluster=getattr(self.store,'cluster',None)
+        if not cluster:
+            self.app.agent._claim(key)
         try:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                if cluster:
+                    self.app.agent.claim_in(db,key)
                 if schedule:
                     self._consume_trigger(db,scope,schedule,key)
                 prior=None
@@ -225,12 +230,18 @@ class Workflows(Handoffs):
                     db.execute('INSERT INTO playbook_runs VALUES (?,?,?,?,?,?,?)',
                         (scope,key,run['book_id'],run['book_version'],owner,run['started_at'],replay.pack(cache)))
                 replay.record(db,run,'retry' if retry else 'start',prior)
+                if cluster:
+                    if retry:
+                        db.execute('UPDATE playbook_runs SET cache=? WHERE id=?',(replay.pack(cache),key))
+                    cluster.enqueue(db,'playbook',key,{'scope':scope},authorize)
+                    return copy.deepcopy(run)
             result=copy.deepcopy(run)
             threading.Thread(target=self._worker,args=(scope,run,cache,authorize),daemon=True,
                              name='playbook-'+key[:8]).start()
             return result
         except Exception:
-            self.app.agent._release(key)
+            if not cluster:
+                self.app.agent._release(key)
             raise
 
     def _commit(self,r,cache,phase,final=False):
@@ -336,12 +347,18 @@ class Workflows(Handoffs):
             end=int(time.time())
             start=max(0,end-(r['time_to']-r['time_from']))
         r['used']+=1
+        r['refresh_pending']=True
         self._commit(r,cache,'query')
-        a=analyze(r['target'],start,end,client.logs(r['target'],start,end))
-        a['mode']=client.mode
-        if client.mode=='demo':
-            a['demo_anchor']=client.anchor
-        child=self.store.create(r['target'],scope,a)
+        child=self.store.prior_step('refresh')
+        if child:
+            a=child['snapshots'][0]['analysis']
+        else:
+            a=analyze(r['target'],start,end,client.logs(r['target'],start,end))
+            a['mode']=client.mode
+            if client.mode=='demo':
+                a['demo_anchor']=client.anchor
+            child=self.store.create(r['target'],scope,a)
+        r.pop('refresh_pending',None)
         r['steps'].append(dict(case_id=child['id'],snapshot_id=child['snapshots'][0]['id'],target=r['target'],
                                events=len(a['evidence']),depth=0,why='剧本只读刷新',requested_by=[k]))
         # Keep initial evidence IDs stable. Refreshed records have their own snapshot references.
@@ -386,6 +403,14 @@ class Workflows(Handoffs):
             return self.app.adviser._issue(data,secret)
         if self.get(scope,key).get('awaiting')!=nid:
             raise AppError('当前调查没有等待该节点。',409)
+        if getattr(self.store,'transient',None):
+            choice='skip'
+            if action=='ai-confirm':
+                approval=body.get('approval')
+                self.app.adviser._check(build()[0],approval)
+                choice={k:approval.get(k) for k in ('consent','ticket','digest')}
+            self.store.transient.decide('consent/'+key+'/'+nid,choice)
+            return {'ok':True}
         with self.lock:
             if self.pending.get((key,nid))!='waiting':
                 raise AppError('该请求已处理或超时。',409)
@@ -408,8 +433,14 @@ class Workflows(Handoffs):
         result=None
         if (cache['bindings'][nid].get('available') and r['trigger']=='web' and not r['dry'] and scope!=DEMO_SOURCE and not self.app.sources.offline()
               and cache['context']['policy']!='local' and packet['refs']):
-            with self.lock:
-                self.pending[pair]='waiting'
+            shared=getattr(self.store,'transient',None)
+            name='consent/'+pair[0]+'/'+nid
+            if shared:
+                if not r.get('awaiting'):
+                    shared.put(name,'waiting')
+            else:
+                with self.lock:
+                    self.pending[pair]='waiting'
             try:
                 r.update(awaiting=nid,ai_refs=packet['refs'][:100])
                 r['tasks'][nid]['status']='awaiting'
@@ -417,8 +448,15 @@ class Workflows(Handoffs):
                 deadline=time.monotonic()+300
                 while time.monotonic()<deadline:
                     check()
-                    with self.lock:
-                        result=self.pending[pair]
+                    if shared:
+                        result=shared.get(name)
+                        if isinstance(result,dict):
+                            if not self.store.space.team.identity.permits(self.store.account,'model','automate'):
+                                raise Halt('授权已改变。')
+                            result=self.app.adviser._send(lambda:self._ai_data(scope,pair[0],nid),result)
+                    else:
+                        with self.lock:
+                            result=self.pending[pair]
                     if result not in ('waiting','sent'):
                         break
                     self.wake.wait(.5)
@@ -489,7 +527,7 @@ class Workflows(Handoffs):
                         with opsclock.timed(r,k,model=True):
                             results[k]=self._ai(scope,r,nodes[k],parents,cache,check)
                 with ThreadPoolExecutor(max_workers=min(4,len(active)),thread_name_prefix='playbook') as pool:
-                    work={pool.submit(self._local_step,r,scope,nodes[k],parents,cache):k
+                    work={pool.submit(copy_context().run,self._local_step,r,scope,nodes[k],parents,cache):k
                           for k,parents in active.items() if k not in results}
                     errors=set()
                     for job in as_completed(work):

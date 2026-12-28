@@ -559,7 +559,7 @@ class ToolCall:
             mode=args.get('mode','standard')
             budget=min(self.policy['budget'],MODES[mode][0])
             r=hub.start(case,snap,mode,self.principal['id'],budget,
-                lambda:self.app.mcp.may_continue(self.principal,hours,budget,name),team=args.get('team_id','standard'))
+                self.app.mcp.guard(self.principal,hours,budget,name),team=args.get('team_id','standard'))
             return {'run_id':r['id'],**pick(r,'status','budget','max_depth','max_reviews')}
         key=args['run_id']
         if hub.get(source,key).get('playbook'):
@@ -667,7 +667,7 @@ class ToolCall:
             budget=min(book['budget'],self.policy['budget'])
             r=hub.start(scope,dict(id=key,version=version,**pick(args,'case_id','snapshot_id')),
                         owner=self.principal['id'],trigger='mcp',limit=budget,
-                        authorize=lambda:self.app.mcp.may_continue(self.principal,hours,budget,name))
+                        authorize=self.app.mcp.guard(self.principal,hours,budget,name))
             return {'run_id':r['id'],'status':r['status'],'version':version}
         run=hub.get(scope,args['run_id'])
         if name=='stop_playbook':
@@ -859,7 +859,7 @@ class ToolCall:
             opts = {'snapshot_id': snap['id'], 'budget': args.get('budget', self.policy['budget']),
                     'max_depth': args.get('max_depth', 1)}
             hours = (a['time_to'] - a['time_from']) / 3600
-            run = self.app.agent.start(case, opts, authorize=lambda: self.app.mcp.may_continue(
+            run = self.app.agent.start(case, opts, authorize=self.app.mcp.guard(
                 self.principal, hours, opts['budget']))
         else:
             run = next((r for r in snap.get('agent_runs', []) if r['id'] == args['run_id']), None)

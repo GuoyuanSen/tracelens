@@ -9,7 +9,7 @@ python3 scripts/verify_mcp.py
 python3 scripts/package.py
 ```
 
-多租户测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。
+多租户和集群测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。
 
 从完整源码目录运行打包脚本可在 `dist/` 生成 Local 和 Team 两份 ZIP。脚本使用固定文件清单，排除账号、个人配置和运行数据。
 

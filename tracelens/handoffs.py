@@ -40,6 +40,9 @@ class Handoffs:
             db.execute('INSERT INTO human_waits VALUES(?,?)',(r['id'],scope))
             self._save_gate(db,r,cache,json.loads(doc),'waiting_human')
             db.execute('DELETE FROM investigation_lease WHERE run_id=?',(r['id'],))
+            if getattr(self.store,'cluster',None):
+                from .cluster_state import CURRENT
+                CURRENT.get().complete(db.db,'parked')
         return True
 
     def _save_gate(self,db,r,cache,prior,event):
@@ -145,6 +148,13 @@ class Handoffs:
             else:
                 r.update(status='running',reason='')
             self._save_gate(db,r,cache,json.loads(row[0]),'final' if failure else 'human_result')
+            if failure and getattr(self.store,'cluster',None):
+                db.db.execute("""UPDATE cluster_jobs SET state='cancelled',detail='审批未放行'
+                    WHERE tenant_id=%s AND account_id=%s AND work_key=%s AND state='parked'""",
+                    (db.tenant,db.account,'run/'+key))
+            if not failure and getattr(self.store,'cluster',None):
+                self.store.cluster.enqueue(db,'playbook',key,{'scope':scope},priority=75)
+                return True
         if not failure:
             threading.Thread(target=self._worker,args=(scope,r,cache,None),daemon=True,name='resume-'+key[:8]).start()
         return True

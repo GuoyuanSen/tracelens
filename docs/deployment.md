@@ -2,6 +2,10 @@
 
 适用于可信内网的小团队。每位成员在浏览器通过 HTTPS 登录。管理端固定 TDP 和可选模型服务地址，账号分别保存 API 凭据、演练模式、证据和查询进度。Local 版继续使用原启动脚本，原有本机档案不会自动上传。
 
+## v1.1.2 多节点部署
+
+需要共享会话和任务接管时，同一个 Team ZIP 可通过独立的 [集群部署入口](cluster.md) 启动。默认包含双 Web、双 Worker、一个网关和 PostgreSQL。不要与旧实例同时运行调度器。
+
 ## v1.1.1 选择部署方式
 
 同一个 Team ZIP 支持两种方式。下文默认使用 SQLite，适用于单组织。已有用户沿用原 Compose 文件和数据卷即可。需要服务多个组织时使用[PostgreSQL 企业部署指南](tenants.md)，先创建独立平台管理员和数据库密钥。原有部署切换存储时先[停服迁移](tenants.md#停服迁移)，切勿在同一项目同时启动两种应用。
@@ -95,7 +99,7 @@ TEAM_WATCH_HOOKS='{"alice":{"webhook":"https://receiver.example.com/tracelens"},
 
 网关仅在 `POST /auth/local` 采用 [Caddy Basic Auth](https://caddyserver.com/docs/caddyfile/directives/basic_auth)，认证后用[反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)重写账号头并移除浏览器认证头。应用仅监听挂载在两容器间的 [Waitress Unix 套接字](https://docs.pylonsproject.org/projects/waitress/en/stable/arguments.html#unix-socket)。不要共享套接字卷、额外映射后端端口或直接把本地版暴露到网络。
 
-应用按账号隔离工作区，不同用户之间不共享档案。部署主机管理员能访问所有数据。支持企业登录、组织权限和安全审计。标准模式使用单组织单实例。多租户请启用 PostgreSQL，仍保持单应用实例。请勿直接开放到公网。
+应用按账号隔离工作区，不同用户之间不共享档案。部署主机管理员能访问所有数据。支持企业登录、组织权限和安全审计。标准模式使用单组织单实例。多租户请启用 PostgreSQL，可选单实例或集群模式。请勿直接开放到公网。
 
 ## 升级到 v0.6
 

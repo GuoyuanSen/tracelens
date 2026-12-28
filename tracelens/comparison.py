@@ -127,6 +127,11 @@ class Comparisons:
     def save(self,scope,c):
         with self.store.connect() as db:
             db.execute('INSERT OR REPLACE INTO eval_comparisons VALUES(?,?,?,?)',(scope,c['id'],c['at'],pack(c)))
+            if getattr(self.store,'cluster',None):
+                from .cluster_state import CURRENT
+                job=CURRENT.get()
+                if job and job.info['kind']=='evaluation':
+                    job.checkpoint('result',self.public(c),db)
 
     def recent(self,scope,since=0):
         with self.store.connect() as db:

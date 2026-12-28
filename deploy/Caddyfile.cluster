@@ -1,0 +1,67 @@
+{
+    admin off
+    auto_https disable_redirects
+}
+
+(cluster_balance) {
+    lb_policy round_robin
+    health_uri /ready
+    health_interval 3s
+    health_timeout 2s
+    fail_duration 5s
+    max_fails 1
+    lb_try_duration 2s
+    lb_retry_match {
+        method GET HEAD
+    }
+}
+
+https://{$TEAM_HOST:localhost} {
+    tls internal
+
+    @password {
+        method POST
+        path /auth/local
+    }
+    handle @password {
+        basic_auth {
+            import /etc/caddy/users
+        }
+        reverse_proxy unix//run/weba/http.sock unix//run/webb/http.sock {
+            import cluster_balance
+            header_up -Authorization
+            header_up -TraceLensFail
+            header_up TraceLensUser {http.auth.user.id}
+        }
+    }
+
+    @bearer path /mcp /t/*/mcp
+    handle @bearer {
+        reverse_proxy unix//run/weba/http.sock unix//run/webb/http.sock {
+            import cluster_balance
+            header_up -TraceLensUser
+            header_up -TraceLensFail
+            header_up -Cookie
+        }
+    }
+
+    handle {
+        reverse_proxy unix//run/weba/http.sock unix//run/webb/http.sock {
+            import cluster_balance
+            header_up -TraceLensUser
+            header_up -TraceLensFail
+            header_up -Authorization
+        }
+    }
+
+    handle_errors 401 {
+        header -WWW-Authenticate
+        rewrite * /auth/denied
+        reverse_proxy unix//run/weba/http.sock unix//run/webb/http.sock {
+            import cluster_balance
+            header_up -TraceLensUser
+            header_up -Authorization
+            header_up TraceLensFail 1
+        }
+    }
+}

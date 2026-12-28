@@ -31,6 +31,7 @@ def audit(conn,actor,action,slug,detail=''):
 class Space:
     def __init__(self, fleet, slug, label, members):
         self.db,self.slug,self.active=fleet.db,slug,True
+        self.cluster=fleet.cluster
         # A virtual path only. Enterprise workspaces never write to the old SQLite volume.
         self.root=fleet.root/'.tenants'/slug
         self.members=set(members)
@@ -65,14 +66,15 @@ class Space:
     def close(self):
         self.active=False
         ids=self.team.identity
-        with ids.lock:
-            ids.sessions.clear()
+        if not self.cluster:
+            with ids.lock:
+                ids.sessions.clear()
         self.team.stop()
 
 
 class Enterprise(Team):
     """One immutable Team context per active tenant. No process-global current tenant."""
-    def __init__(self,root,origin,db,roster,operators,auth,settings=None,**defaults):
+    def __init__(self,root,origin,db,roster,operators,auth,settings=None,cluster=None,**defaults):
         self.root=Path(root)
         self.origin=validate_url(origin,origin_only=True)
         self.host=urlsplit(self.origin).netloc
@@ -89,6 +91,10 @@ class Enterprise(Team):
         self.lock=threading.RLock()
         self.stop_event=threading.Event()
         self.spaces={}
+        self.cluster=None
+        if cluster:
+            from .cluster import Controller
+            self.cluster=Controller(self,**cluster)
         self.pending={}
         with db.raw() as conn:
             conn.execute(f"""INSERT INTO tenants(slug,label,member_limit,max_bytes,agents,created)
@@ -131,6 +137,8 @@ class Enterprise(Team):
             return space
 
     def start(self):
+        if self.cluster:
+            return self.cluster.start()
         def restore():
             while not self.stop_event.is_set():
                 for space in tuple(self.spaces.values()):
@@ -145,6 +153,8 @@ class Enterprise(Team):
 
     def stop(self):
         self.stop_event.set()
+        if self.cluster:
+            self.cluster.stop()
         for space in tuple(self.spaces.values()):
             space.close()
         self.db.pool.close()
@@ -211,6 +221,8 @@ class Enterprise(Team):
                     if row[1]:
                         bind(conn,slug)
                         conn.execute('UPDATE iam_users SET rev=rev+1,until_at=0')
+                        if self.cluster:
+                            self.cluster.revoke(conn,slug)
                     conn.execute('UPDATE tenants SET enabled=%s,revision=revision+1 WHERE slug=%s',(b['enabled'],slug))
                     audit(conn,actor,'enable' if b['enabled'] else 'suspend',slug)
                 elif action=='admin':
@@ -229,6 +241,8 @@ class Enterprise(Team):
                     audit(conn,actor,'admin',slug,name)
                 else:
                     raise AppError('无效的租户操作。')
+                if self.cluster and action=='admin':
+                    self.cluster.revoke(conn,slug)
             if action=='enabled' and not b['enabled']:
                 space=self.spaces.pop(slug,None)
                 if space:
@@ -254,11 +268,16 @@ class Enterprise(Team):
             Identity.ensure(Transaction(conn,space.slug,'',True),name)
             conn.execute("UPDATE iam_users SET profile='read' WHERE name=%s",(name,))
             Identity.event(Transaction(conn,space.slug,'',True),actor,'invite',name)
+            if self.cluster:
+                conn.execute('UPDATE tenants SET revision=revision+1 WHERE slug=%s',(space.slug,))
         self.load(space.slug)
         return {'ok':True}
 
     def lookup(self,env):
         sid=sha(cookies(env).get(COOKIE,''))
+        if self.cluster:
+            from .cluster_state import locate
+            return self.spaces.get(locate(self.db,sid))
         for space in tuple(self.spaces.values()):
             if space.active and sid in space.team.identity.sessions:
                 return space
@@ -294,10 +313,14 @@ class Enterprise(Team):
         requested=env.get('HTTP_X_TRACELENS_TENANT','').strip()
         if path=='/auth/callback':
             digest=sha(cookies(env).get(BIND,''))
-            with self.lock:
-                expiry,requested=self.pending.pop(digest,(0,''))
-            if expiry<time.time():
-                requested=''
+            if self.cluster:
+                from .cluster_state import locate
+                requested=locate(self.db,digest,login=True)
+            else:
+                with self.lock:
+                    expiry,requested=self.pending.pop(digest,(0,''))
+                if expiry<time.time():
+                    requested=''
         elif path=='/auth/local':
             name=env.get('HTTP_TRACELENSUSER','')
             if name in self.operators:
@@ -334,7 +357,7 @@ class Enterprise(Team):
             old=self.lookup(env)
             result=selected.team.handle(env,headers)
             for key,value in headers:
-                if key=='Set-Cookie' and value.startswith(BIND+'=') and path=='/auth/start':
+                if not self.cluster and key=='Set-Cookie' and value.startswith(BIND+'=') and path=='/auth/start':
                     binding=value.split(';')[0].split('=',1)[1]
                     with self.lock:
                         self.pending={k:v for k,v in self.pending.items() if v[0]>time.time()}
@@ -363,12 +386,20 @@ class Enterprise(Team):
             if method=='GET' and space.slug==PLATFORM:
                 files={'/':('tenants.html','text/html'),'/tenants.js':('tenants.js','text/javascript'),
                        '/tenants.css':('tenants.css','text/css')}
+                if self.cluster:
+                    files['/cluster.js']=('cluster.js','text/javascript')
                 if path in files:
                     name,mime=files[path]
                     return (STATIC/name).read_bytes(),mime+'; charset=utf-8',200
                 if path=='/api/bootstrap':
-                    return dict(account=actor,token=csrf,platform=True),None,200
+                    return dict(account=actor,token=csrf,platform=True,cluster=bool(self.cluster)),None,200
             if not hmac.compare_digest(env.get('HTTP_X_TRACELENS_TOKEN','').encode(),csrf.encode()):
+                denied()
+            if self.cluster and space.slug==PLATFORM and path.startswith('/api/cluster'):
+                if method=='GET' and path=='/api/cluster':
+                    return self.cluster.dashboard(),None,200
+                if method=='POST':
+                    return self.cluster.manage(actor,path,self.body(env,path)),None,200
                 denied()
             if method=='GET' and path=='/api/tenants' and space.slug==PLATFORM:
                 return self.dashboard(),None,200
@@ -399,6 +430,11 @@ class Enterprise(Team):
         return result,mime,status
 
     def __call__(self,env,start_response):
+        if self.cluster:
+            return self.cluster.request(env,start_response,self.dispatch)
+        return self.dispatch(env,start_response)
+
+    def dispatch(self,env,start_response):
         path=env.get('PATH_INFO','')
         match=re.fullmatch(r'/t/([a-z][a-z0-9-]{1,31})/mcp',path)
         if path=='/mcp' or match:
@@ -413,5 +449,7 @@ class Enterprise(Team):
 def enterprise(root,origin,**defaults):
     config=os.getenv('TEAM_TENANTS_FILE')
     settings=json.loads(Path(config).read_text()) if config else {}
+    role=os.getenv('TEAM_CLUSTER_ROLE')
+    cluster=dict(role=role,name=os.environ['TEAM_NODE']) if role else None
     return Enterprise(root,origin,Database(credentials()),defaults.pop('roster'),
-        os.getenv('TEAM_PLATFORM_ADMINS','').split(','),defaults.pop('auth'),settings,**defaults)
+        os.getenv('TEAM_PLATFORM_ADMINS','').split(','),defaults.pop('auth'),settings,cluster=cluster,**defaults)

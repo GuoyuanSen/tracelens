@@ -15,7 +15,10 @@
     <span class="platform">平台管理</span>
     <span id="account"></span><button id="logout">退出</button>
   </div></header>
-  <main class="wrap">
+  <nav class="wrap platform-pages" id="platform-nav" hidden aria-label="平台管理">
+    <a href="#tenants">租户管理</a><a href="#cluster/overview">集群管理</a>
+  </nav>
+  <main class="wrap" id="tenant-page">
     <section class="heading">
       <div><small>TRACELENS　/　TEAM</small><h1>租户管理中心</h1>
         <p>管理组织接入与资源配额。调查档案和证据仅在所属租户内可见。</p></div>
@@ -29,7 +32,25 @@
     <section class="box log"><div class="tools"><h2>平台操作记录</h2><span>最近 80 条</span></div><div id="events"></div></section>
     <footer>TraceLens　·　企业部署　 /　 PostgreSQL</footer>
   </main>
+  <main class="wrap" id="cluster-page" hidden>
+    <section class="heading">
+      <div><small>TRACELENS　/　OPERATIONS</small><h1>集群管理中心</h1>
+        <p id="cluster-info"></p></div>
+      <button id="cluster-refresh">刷新状态</button>
+    </section>
+    <nav class="cluster-tabs" aria-label="集群功能">
+      <a href="#cluster/overview">集群概览</a><a href="#cluster/nodes">节点管理</a><a href="#cluster/tasks">任务调度</a>
+      <a href="#cluster/recovery">故障与恢复</a><a href="#cluster/resources">资源管理</a>
+    </nav>
+    <div id="cluster-view"></div>
+    <footer>集群视图仅展示运行元数据　 /　 业务内容由租户管理</footer>
+  </main>
   <div role="alert" id="notice" hidden></div>
+  <dialog id="cluster-modal" aria-labelledby="cluster-caption"><form id="cluster-action">
+    <div class="tools"><h2 id="cluster-caption"></h2></div>
+    <div id="cluster-body"><p id="cluster-help"></p><div id="cluster-fields"></div><p id="cluster-error" role="alert"></p></div>
+    <div class="buttons"><button type="button" id="cluster-cancel">取消</button><button class="primary" id="cluster-confirm">确认</button></div>
+  </form></dialog>
   <dialog id="drawer" aria-labelledby="caption"><form id="change">
     <div class="tools"><h2 id="caption"></h2><button type="button" id="close" aria-label="关闭">✕</button></div>
     <div id="fields"></div><p id="failure" role="alert"></p>

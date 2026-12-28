@@ -271,6 +271,11 @@ class Watch:
             if now <= task['cursor'] + 1:
                 raise AppError('还没有新的可查时间段，请稍后再试。', 409)
             token = uuid.uuid4().hex
+            if getattr(self.storage,'cluster',None) and not manual:
+                from .cluster_state import CURRENT
+                job=CURRENT.get()
+                if job:
+                    token=job.info['id'][:16]+token[16:]
             db.execute('UPDATE watch_tasks SET token=?,expires=? WHERE id=?', (token, now + LEASE, task_id))
         return task, token, due, now
 
@@ -384,7 +389,12 @@ class Watch:
                 run['notice'] = 'muted'
             else:
                 try:
+                    if getattr(self.storage,'cluster',None):
+                        from .cluster_state import external
+                        external()
                     run['notice'] = self.channels.send(run)
+                    if getattr(self.storage,'cluster',None) and run['notice']!='failed':
+                        external(False)
                 except Exception:
                     run['notice'] = 'failed'
         with self.storage.connect() as db:

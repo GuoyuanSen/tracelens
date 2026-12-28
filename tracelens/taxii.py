@@ -213,4 +213,7 @@ class Subscriptions:
                     self.sync(scope,row[0],True)
                 except AppError:
                     return  # The transaction recorded the failure. The next scheduled run can retry.
-            threading.Thread(target=run,name='taxii-reader',daemon=True).start()
+            if getattr(self.store,'cluster',None):
+                run()
+            else:
+                threading.Thread(target=run,name='taxii-reader',daemon=True).start()

@@ -169,10 +169,14 @@ class Collaboration:
         key=run['id']
         run['retryable']=owner=='web'
         agent=self.app.agent
-        agent._claim(key)
+        cluster=getattr(self.store,'cluster',None)
+        if not cluster:
+            agent._claim(key)
         try:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                if cluster:
+                    agent.claim_in(db,key)
                 if retry:
                     prev=db.execute('SELECT doc,owner FROM collaborations WHERE id=? AND scope=?',(key,scope)).fetchone()
                     if not prev or prev[1]!='web' or prev[0]!=retry['original']:
@@ -182,12 +186,18 @@ class Collaboration:
                     db.execute('INSERT INTO collaborations VALUES(?,?,?,?,?,?,?)',
                                (key,scope,case['id'],snap['id'],owner,'',json.dumps(run)))
                 replay.record(db,run,'retry' if retry else 'start',json.loads(retry['original']) if retry else None)
+                if cluster:
+                    consent={k:approval.get(k) for k in ('consent','ticket','digest')} if approval else None
+                    cluster.enqueue(db,'collab',key,dict(case=case['id'],snapshot=snap['id'],initial=run,scope=scope,
+                        retry={'role':retry['role']} if retry else None,approval=consent),authorize)
+                    return copy.deepcopy(run)
             initial=copy.deepcopy(run)
             worker=threading.Thread(target=self._work,args=(case,snap,run,authorize,approval,retry),
                                     daemon=True,name='collaboration-'+key[:8])
             worker.start()
         except Exception:
-            agent._release(key)
+            if not cluster:
+                agent._release(key)
             raise
         return initial
 

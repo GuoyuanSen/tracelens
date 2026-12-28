@@ -2,6 +2,12 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v1.1.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.2) · 应用高可用与集群管理中心
+
+Team 新增独立集群部署文件，支持 Web 故障切换、共享会话和跨节点 OIDC 回调。Worker 通过 PostgreSQL 队列领取任务，执行租约与代次校验保护接管后的结果。加入节点排空、并发和优先级管理、外发结果核实与故障记录。Local、SQLite Team 和原有 PostgreSQL 单实例继续可用。
+
+[集群部署、升级与恢复](docs/cluster.md)。本版集群配置仍需外部保障主机、数据库和入口的可用性。
+
 ## [v1.1.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.1) · PostgreSQL 与多租户
 
 Team 新增可选 PostgreSQL 部署、租户管理中心、管理员移交、成员与工作区切换，以及成员、业务存储和并行调查配额。数据库强制执行租户和个人工作区行级策略。停用租户后旧会话和 MCP 授权失效。支持 v1.1.0 SQLite 工作区停服迁移、逐表摘要校验和待审批流程复核。Local 和标准 Team 延续原存储方式。

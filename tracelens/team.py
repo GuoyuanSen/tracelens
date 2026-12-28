@@ -77,7 +77,8 @@ class Team:
                     app.mcp.enterprise = self.identity
                     if self.space:
                         app.mcp.origin=self.origin+'/t/'+self.space.slug
-                    app.watch.start()
+                    if not getattr(self.space,'cluster',None):
+                        app.watch.start()
                 self.apps[account] = app
             return self.apps[account]
 
@@ -226,7 +227,11 @@ class Team:
             denied()
         app=self.workspace(account)
         try:
-            result=app.get(path) if method=='GET' else app.post(path,body)
+            if self.space and self.space.cluster and method=='POST' and path in (
+                    '/api/evaluation/compare','/api/evaluation/execute'):
+                result=self.space.cluster.evaluate(app,path.rsplit('/',1)[1],body)
+            else:
+                result=app.get(path) if method=='GET' else app.post(path,body)
         except AppError as exc:
             if exc.status==403:
                 ids.log(account,'forbidden',detail=path.split('/')[2][:32])
@@ -250,7 +255,12 @@ class Team:
             status,data=exc.status,{'error':str(exc)}
         except (ValueError,UnicodeError):
             status,data=400,{'error':'请求格式不正确。'}
-        except Exception:
+        except Exception as exc:
+            if getattr(self,'cluster',None) or getattr(getattr(self,'space',None),'cluster',None):
+                from psycopg import OperationalError
+                from psycopg_pool import PoolTimeout
+                if isinstance(exc,(OperationalError,PoolTimeout)):
+                    raise
             status,data=500,{'error':'服务异常，请联系管理员确认配置和存储权限。'}
         payload=data if mime else json.dumps(data,ensure_ascii=False).encode()
         headers=RESPONSE_HEADERS+extra+[('Content-Type',mime or 'application/json; charset=utf-8'),
@@ -267,6 +277,8 @@ if __name__ == '__main__':
     backend=os.getenv('TEAM_BACKEND','sqlite')
     if backend not in ('sqlite','postgres'):
         raise ValueError('Unknown TEAM_BACKEND')
+    if os.getenv('TEAM_CLUSTER_ROLE') and backend!='postgres':
+        raise ValueError('Cluster mode requires PostgreSQL')
     if backend=='postgres':
         from .tenants import enterprise as create_team
     else:
@@ -278,7 +290,10 @@ if __name__ == '__main__':
                 cloud_allowed=os.environ.get('TEAM_THREATBOOK_ENABLED') == '1')
     team.start()
     try:
-        serve(team, unix_socket='/run/tracelens/http.sock', unix_socket_perms='600', threads=8,
+        if os.getenv('TEAM_CLUSTER_ROLE')=='worker':
+            team.cluster.run()
+        else:
+            serve(team, unix_socket='/run/tracelens/http.sock', unix_socket_perms='600', threads=8,
               max_request_body_size=1048576, expose_tracebacks=False)
     finally:
         team.stop()

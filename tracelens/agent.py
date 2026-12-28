@@ -198,6 +198,13 @@ class Investigator:
     @staticmethod
     def claim_in(db,run_id):
         now = int(time.time())
+        if getattr(db,'clustered',False):
+            # Pending durable work reserves its workspace even after a long outage.
+            active=db.db.execute("""SELECT 1 FROM cluster_jobs WHERE tenant_id=%s AND account_id=%s
+                AND state IN ('running','queued','retry') AND kind IN ('agent','collab','playbook')
+                AND work_key<>%s LIMIT 1""",(db.tenant,db.account,'run/'+run_id)).fetchone()
+            if active:
+                raise AppError('工作区有待接管的调查任务。',409)
         db.execute('DELETE FROM investigation_lease WHERE expires<=?', (now,))
         if db.execute('SELECT 1 FROM investigation_lease').fetchone():
             raise AppError('当前工作区已有自主调查正在执行。', 409)
@@ -230,6 +237,13 @@ class Investigator:
             def attach(item):
                 origin = snapshot_for(item, snap['id'])
                 origin.setdefault('agent_runs', []).append(run)
+            cluster=getattr(self.storage,'cluster',None)
+            if cluster and run['status']=='running':
+                def enqueue(tx):
+                    self.claim_in(tx,run['id'])
+                    cluster.enqueue(tx,'agent',run['id'],dict(case=case['id'],snapshot=snap['id'],options=body),authorize)
+                self.storage.mutate(case['id'],attach,after=enqueue)
+                return copy.deepcopy(run)
             if run['status'] == 'running':
                 self._claim(run['id'])
             try:

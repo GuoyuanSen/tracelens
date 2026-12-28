@@ -20,6 +20,8 @@ Windows 可使用 `py -3`，在 PowerShell 中使用 `"$HOME\.local\share\tracel
 
 ## Team
 
+集群备份包含共享会话、登录事务、任务队列和待核实记录。恢复时先断开外发渠道、隔离业务访问并阻止 Worker 启动。检查历史授权是否应撤销、租约是否已过期、外发结果是否需要人工核实，避免恢复陈旧授权或重复对外请求。详见[集群升级与回退](cluster.md)。
+
 PostgreSQL 企业部署请按[企业运维说明](tenants.md#运维与安全边界)执行 PostgreSQL 一致性备份，保存角色、授权策略、数据库、密钥、网关、证书和环境配置。恢复后先在隔离网络核对租户授权、任务与令牌。下方 SQLite 文件工具仅适用于标准 Team。
 
 在原 Compose 项目目录停止服务，保留 `workspaces` 和 `certificates` 卷，备份 `.env`、`deploy/users`、网关配置及所需证书。不要执行删除卷的命令。建议由部署管理员对停止写入的卷做完整快照，保留文件权限、账号目录和 `/data/accounts/.review.sqlite3`。若已将整个 accounts 目录安全复制到受控主机，也可以把上述工具的输入目录改为该副本，另行备份卷内其他内容。

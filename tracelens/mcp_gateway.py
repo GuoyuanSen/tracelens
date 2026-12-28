@@ -180,6 +180,13 @@ class Gateway:
         policy['mask'] = policy['mask'] or not row[3]
         return policy, {'id': match[2], 'digest': row[0], 'source': row[1], 'expires': expiry,'epoch':revision,'books':json.loads(rights[2])}
 
+    def guard(self,principal,hours,budget,tool='start_investigation'):
+        info={k:principal[k] for k in ('id','epoch','source') if k in principal}
+        def check():
+            return self.may_continue(principal,hours,budget,tool)
+        check.grant=dict(principal=info,hours=hours,budget=budget,tool=tool)
+        return check
+
     def may_continue(self, principal, hours, budget, tool='start_investigation'):
         if principal['id'] == 'preview':
             return True

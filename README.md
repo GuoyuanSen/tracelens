@@ -4,7 +4,7 @@
 
 **从一条告警到一份可复核的调查报告。** TraceLens 面向企业安全团队，帮助分析员把网络、DNS、终端和威胁情报放回同一条时间线，区分已确认的事实、相反证据和仍需补查的线索。可以在个人电脑离线体验，也可以在可信内网私有部署，由团队分派、补证和审批。
 
-[下载 v1.1.1](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.1)　·　[离线体验](#第一次调查)　·　[Team 部署](docs/deployment.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
+[下载 v1.1.2](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.2)　·　[离线体验](#第一次调查)　·　[Team 部署](docs/deployment.md)　·　[集群部署](docs/cluster.md)　·　[多租户与迁移](docs/tenants.md)　·　[企业登录](docs/identity.md)　·　[使用手册](docs/README.md)　·　[版本记录](CHANGELOG.md)
 
 **20 个内置剧本**　/　**35 种工作流节点**　/　**90 个 MCP 工具**　/　**12 个合成评测案例**
 
@@ -14,17 +14,29 @@
 
 | 选择 | 适合谁 | 安装和启动 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.1/TraceLens-Windows-x64-v1.1.1-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.1/TraceLens-macOS-arm64-v1.1.1.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
-| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.1/TraceLens-macOS-x64-v1.1.1.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
-| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.1/TraceLens-Local-v1.1.1.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.1/TraceLens-Team-v1.1.1.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.2/TraceLens-Windows-x64-v1.1.2-Setup.exe) | Windows 用户 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS Apple 芯片 · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.2/TraceLens-macOS-arm64-v1.1.2.dmg) | M 系列 Mac | 打开镜像，拖入“应用程序” |
+| [macOS Intel · DMG](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.2/TraceLens-macOS-x64-v1.1.2.dmg) | Intel Mac | 打开镜像，拖入“应用程序” |
+| [Local 本地源码版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.2/TraceLens-Local-v1.1.2.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后运行 `start.bat`、`sh start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens-tdp/releases/download/v1.1.2/TraceLens-Team-v1.1.2.zip) | 可信内网团队 | 管理员按[部署指南](docs/deployment.md)配置账号、HTTPS 和 Docker Compose |
 
-桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.1)
+桌面安装包已包含 Python。启动后在浏览器操作，请保留本机服务窗口。Local 源码版默认地址为 [127.0.0.1:8765](http://127.0.0.1:8765)。[本地配置与启动](docs/local.md) · [发布说明及 SHA-256](https://github.com/GuoyuanSen/tracelens-tdp/releases/tag/v1.1.2)
 
 > **签名与升级**　Windows 安装包未使用发行证书签名。macOS 采用临时签名，未经 Apple 公证。请按组织策略选择安装方式。升级前停止旧服务和 MCP 客户端，备份包含隐藏文件的完整工作区。v1.1 沿用旧数据目录、应用标识和 MCP 配置。切换 PostgreSQL 请先阅读[停服迁移说明](docs/tenants.md#停服迁移)。[备份、恢复与回退](docs/backup.md)
 
-## v1.1.1 新增 PostgreSQL 与租户管理中心
+## v1.1.2 新增集群管理与故障接管
+
+Team 现在可运行 **双 Web、双 Worker**。成员在一个节点登录，后续请求可由另一个健康节点处理。执行节点中断时，其他 Worker 可在租约过期后接管未完成的调查。平台管理员可在 **集群管理** 查看节点、任务、故障与资源配额。
+
+![集群管理中心，两个 Web 节点和两个执行节点共享 PostgreSQL，展示运行状态与任务接管](docs/cluster-v1.1.2.png)
+
+- **共享会话**　浏览器登录、OIDC 回调、一次性 AI 预览授权和撤权状态跨节点生效。
+- **分布式调度**　调查、剧本、值守、订阅、通知和模型评测使用 PostgreSQL 队列与执行租约。人工审批等待期间释放执行资源。外部回执不明时由管理员核实。
+- **节点运维**　支持维护排空、Worker 并发调整、任务优先级、异常处置和接管记录。
+
+[全新部署与 v1.1.1 升级](docs/cluster.md) · [节点维护与扩容](docs/cluster.md#节点维护与扩容) · [故障演练](docs/cluster.md#测试环境演练)
+
+## 选择部署方式
 
 集团安全团队可以在一套 Team 服务中管理多个子公司。顶栏显示当前租户，同一成员可以在不同租户承担不同职责。独立的管理中心可创建租户、移交管理员、调整资源配额、停用与恢复访问。
 
@@ -32,13 +44,14 @@
 | --- | --- | --- |
 | Local 安装包或源码版 | SQLite | 个人免登录，支持离线演练 |
 | [标准 Team](docs/deployment.md) | SQLite | 现有单组织部署保持原启动方式 |
-| [企业 Team](docs/tenants.md) | PostgreSQL 17 | 同一个 Team ZIP，增加 Compose 配置文件，支持多租户和配额 |
+| [企业 Team](docs/tenants.md) | PostgreSQL 17 | 单实例，支持多租户和配额 |
+| [集群 Team](docs/cluster.md) | PostgreSQL 17 | 同一个 Team ZIP，使用独立的 `compose.cluster.yaml` 启动多个应用和执行节点 |
 
 ![租户管理中心。平台管理员查看租户状态、成员数、存储和并行调查配额，管理界面不展示业务证据](docs/tenants-v1.1.1.png)
 
 - **业务隔离**　调查、记忆检索、数据源和模型配置按租户及个人工作区隔离。剧本审批、通知和协作按租户和平台分区。MCP 客户端使用各自租户的接入地址与令牌。
 - **升级**　已有 SQLite 部署可保留原方式。切换到 PostgreSQL 前先停服备份，按[迁移步骤](docs/tenants.md#停服迁移)预检、导入默认租户并核对内容摘要。没有双写或在线迁移。
-- **运行范围**　适用于可信内网单应用实例。PostgreSQL 企业部署尚未提供多副本调度和自动故障转移。
+- **运行范围**　集群模板提供应用进程级容错。默认部署仍共用一台主机、一个入口网关和一个数据库实例。生产环境请另行设计冗余入口、跨主机部署和数据库故障切换。
 
 ## 企业登录与权限管理
 

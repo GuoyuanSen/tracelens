@@ -57,4 +57,4 @@ jobs:
       - name: Exercise storage, roles, approvals, quotas and migration
         env:
           TEAM_DB_PORT: ${{ job.services.db.ports[5432] }}
-        run: python -m unittest discover -s tests -p test_postgres.py -v
+        run: python -m unittest discover -s tests -p 'test_postgres*.py' -v
