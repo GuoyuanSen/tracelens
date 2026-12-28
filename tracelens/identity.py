@@ -27,7 +27,7 @@ BUILTINS={
     'standard':('个人工作区',list(CAPS)),
     'operator':('调查与值守',['investigate','automate','export']),
     'read':('只读观察',[])}
-ACCESS={'invite':'加入租户','login':'登录成功','logout':'退出登录','invalid':'身份认证失败','unmapped':'身份未授权',
+ACCESS={'mssp':'客户运营','invite':'加入租户','login':'登录成功','logout':'退出登录','invalid':'身份认证失败','unmapped':'身份未授权',
         'revoke':'强制下线','change':'调整权限','block':'停用成员','enable':'恢复成员',
         'forbidden':'拒绝访问','expire':'会话过期','provider':'检查身份源','profile':'维护自定义角色',
         'export':'导出数据','new':'绑定企业身份','issue':'签发 MCP 令牌','grant':'同步用户组','limit':'登录限流'}
@@ -71,6 +71,8 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/mssp/query':
+        return set()
     if path=='/api/copilot/ask':
         return set()
     if path in ('/api/copilot/preview','/api/copilot/ai'):

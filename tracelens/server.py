@@ -22,6 +22,7 @@ from .remedy import Remedy
 from .chain import Chain
 from .value import Value
 from .copilot import Copilot
+from .mssp import Mssp
 from .incidents import Incidents
 from .market import Market
 from .operations import Operations
@@ -49,6 +50,7 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/chain.js': ('chain.js','text/javascript; charset=utf-8'),
          '/value.js': ('value.js','text/javascript; charset=utf-8'),
          '/copilot.js': ('copilot.js','text/javascript; charset=utf-8'),
+         '/mssp.js': ('mssp.js','text/javascript; charset=utf-8'),
          '/incidents.js': ('incidents.js','text/javascript; charset=utf-8'),
          '/security.css': ('security.css','text/css; charset=utf-8'),
          '/incidents.css': ('incidents.css','text/css; charset=utf-8'),
@@ -126,6 +128,7 @@ class Application:
         self.ops = Operations(self)
         self.workspace = Workspace(self)
         self.incidents = Incidents(self,account)
+        self.mssp = Mssp(self)
         self.copilot = Copilot(self)
         self.value = Value(self)
         self.chain = Chain(self)
@@ -260,6 +263,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/mssp/') and path.count('/')==3:
+            return self.mssp.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/copilot/') and path.count('/')==3:
             return self.copilot.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/value/') and path.count('/')==3:

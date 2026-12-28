@@ -75,6 +75,17 @@ class PostgresTests(unittest.TestCase):
         info=self.call('/api/bootstrap',(cookie,''))[1]
         return cookie,info['token']
 
+    def test_mssp_grants_and_customer_switch(self):
+        east=self.login('alice',self.east)
+        self.assertFalse(self.call('/api/mssp/query',east,{})[1]['items'])
+        self.b.settings['mssp']={'alice':dict(until=int(time.time())+90,rights=['summary','open','report'])}
+        self.call('/api/mssp/report',east,dict(slug=self.east),403)
+        self.call('/api/mssp/query',east,dict(slug=self.south),403)
+        self.assertEqual(self.call('/api/mssp/query',east,{})[1]['items'][0]['slug'],self.south)
+        self.assertIn('markdown',self.call('/api/mssp/report',east,dict(slug=self.south))[1])
+        self.call('/api/mssp/open',east,dict(slug=self.south))
+        self.call('/api/bootstrap',east,status=401)
+
     def test_platform_restricted_to_metadata_and_directory(self):
         ops=self.login('ops','')
         self.assertTrue(self.call('/api/bootstrap',ops)[1]['platform'])

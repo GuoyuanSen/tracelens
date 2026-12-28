@@ -8,7 +8,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from . import saas
+from . import saas, mssp
 from .identity import BIND, COOKIE, USER, Identity, cookies, denied
 from .models import number, string
 from .oidc import sha
@@ -403,7 +403,7 @@ class Enterprise(Team):
         ids=team.identity
         if path=='/auth/logout':
             return team.handle(env,headers)
-        if space.slug==PLATFORM or path.startswith(('/api/tenants','/api/saas')):
+        if space.slug==PLATFORM or path.startswith(('/api/tenants','/api/saas','/api/mssp/')):
             session,csrf=ids.current(env)
             actor=session['user']
             if space.slug==PLATFORM and actor not in self.operators:
@@ -443,6 +443,15 @@ class Enterprise(Team):
             if method!='POST':
                 denied()
             b=self.body(env,path)
+            if path.startswith('/api/mssp/'):
+                if space.slug==PLATFORM or path.count('/')!=3:
+                    denied()
+                action=path.split('/')[-1]
+                result=mssp.service(self,space,session,action,b)
+                if action!='open':
+                    return result,None,200
+                path='/api/tenants/switch'
+                b=result
             if space.slug==PLATFORM and path in ('/api/tenants/create','/api/tenants/edit','/api/tenants/admin','/api/tenants/enabled'):
                 return self.manage(actor,path.rsplit('/',1)[1],b),None,200
             if path=='/api/tenants/invite' and space.slug!=PLATFORM:
