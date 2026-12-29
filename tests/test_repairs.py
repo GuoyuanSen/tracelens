@@ -163,7 +163,10 @@ class Orders(unittest.TestCase):
         current = self.act(again)
         with self.assertRaises(AppError):
             self.act(current, 'verify', evidence=old)
-        checked = self.act(current, 'verify', evidence=evidence(reference='RETEST-02'))
+        with self.assertRaises(AppError) as early:
+            self.act(current, 'verify', evidence=dict(old, reference='RENAMED'))
+        self.assertEqual(early.exception.status, 409)
+        checked = self.act(current, 'verify', evidence=evidence(reference='RETEST-02', observed_at=int(time.time())))
         self.assertEqual((checked['state'], checked['receipt']), ('verified', '第二轮处置'))
 
     def test_reimport_invalidates_proof_but_favorite_does_not(self):

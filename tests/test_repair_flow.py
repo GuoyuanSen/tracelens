@@ -86,7 +86,12 @@ class RepairFlow(unittest.TestCase):
             self.action('close',id=order['id'],rev=received['rev'],note='仅有回执')
         with self.assertRaises(AppError):
             self.action('verify',id=order['id'],rev=order['rev'],evidence={})
-        self.assertEqual(self.app.get('/api/repairs')['stats']['awaiting'],1)
+        board = self.app.get('/api/repairs')
+        self.assertEqual(board['stats']['awaiting'],1)
+        self.assertNotIn('receipt',board['items'][0])
+        self.assertNotIn('history',board['items'][0])
+        self.assertNotIn('evidence',board['items'][0]['baseline'])
+        self.assertEqual(received['receipt'],body['note'])
 
     def test_scheduler_visits_current_scope_only(self):
         with patch.object(self.app.repairs, 'tick') as tick:

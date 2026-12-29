@@ -189,7 +189,7 @@ class Application:
         if path=='/api/repairs':
             scope=self.intel.scope()
             self.vulns.check(scope)
-            result=self.repairs.dashboard()
+            result=self.repairs.dashboard(compact=True)
             self.vulns.check(scope)
             return result
         if path=='/api/vulns':

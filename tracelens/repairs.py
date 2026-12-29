@@ -237,6 +237,11 @@ class Repairs:
         if action == 'verify':
             from .repair_verify import verify
             proof = verify(order['baseline'], order['performed'], body.get('evidence'), now)
+            if order['round'] > 1 and proof['state'] == 'verified':
+                # An old observation cannot certify a new round, even under a new report ID.
+                returned = next(e['at'] for e in reversed(order['history']) if e['action'] == 'return')
+                if proof['evidence']['observed_at'] < returned:
+                    raise AppError('复测早于本轮退回时间，请提供重办后的新报告。', 409)
             if proof['state'] == 'verified' and any(
                     e['action'] == 'verify' and e['round'] != order['round']
                     and e['verification']['evidence'] == proof['evidence'] for e in order['history']):
@@ -306,7 +311,7 @@ class Repairs:
                 self.app.intel.check_scope({'scope': scope})
             return dict(order, sla=describe(order, now))
 
-    def _board(self, scope, write):
+    def _board(self, scope, write, compact):
         from . import repair_sla
         with self.desk.connect(write) as db:
             members = self._access(db, scope)
@@ -338,7 +343,16 @@ class Repairs:
                             if order['state'] == 'cancelled':
                                 _ledger(db, scope, order, doc)
                             changes.append((order, rev))
-                items.append(dict(order, sla=repair_sla.describe(order, now)))
+                if compact:
+                    # The list only needs searchable fields. Evidence and timelines are fetched on demand.
+                    keys = ('id','vid','rev','created','due','minutes','priority','assignee','goal',
+                            'owner','job','round','state','stale','closed')
+                    brief = {k: order[k] for k in keys}
+                    brief['baseline'] = {k: order['baseline'][k] for k in
+                                         ('cve','title','asset_id','asset_name','ip','component','version')}
+                else:
+                    brief = order
+                items.append(dict(brief, sla=repair_sla.describe(order, now)))
             if changes:
                 _save(db, scope, changes)
                 members = self._access(db, scope, True)
@@ -348,10 +362,10 @@ class Repairs:
                         defaults=dict(repair_sla.DEFAULTS), now=now, items=items,
                         stats=repair_sla.summary(items, now))
 
-    def dashboard(self):
+    def dashboard(self, *, compact=False):
         scope = self.app.intel.scope()
         # An unchanged dashboard needs no writer lock or per-order job queries.
-        return self._board(scope, False) or self._board(scope, True)
+        return self._board(scope, False, compact) or self._board(scope, True, compact)
 
     def tick(self, scope):
         from . import repair_desk, repair_sla
