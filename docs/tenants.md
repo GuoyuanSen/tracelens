@@ -36,7 +36,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml cp gateway:/data/caddy/p
 按[证书说明](deployment.md)核对并信任内部 CA。打开 [https://localhost:8443](https://localhost:8443)。后续启动、更新和停服保持相同 Compose 项目名，并始终同时指定两个 Compose 文件。
 
 - **平台管理员 ops** 登录后进入租户管理中心。创建“华东公司”，标识填 `east`，指定 `alice` 为管理员。可再新建 `south` 并将同一账号加入。标识是稳定键，要求 2–32 位小写字母、数字或连字符，以字母开头。`platform` 为系统保留值，`default` 用于旧版迁移及旧 MCP 路由。
-- **租户管理员 alice** 在登录时填写 `east`，进入 **设置 → 企业管理 → 组织与成员**。添加已登记的网关账号 `bob`，默认只读。按需调整功能角色、分组和协作职责。新增网关账号后先重建网关，命令为 `docker compose -f compose.yaml -f compose.postgres.yaml up -d --force-recreate gateway`。
+- **租户管理员 alice** 在登录时填写 `east`，进入 **系统管理 → 企业管理 → 组织与成员**。添加已登记的网关账号 `bob`，默认只读。按需调整功能角色、分组和协作职责。新增网关账号后先重建网关，命令为 `docker compose -f compose.yaml -f compose.postgres.yaml up -d --force-recreate gateway`。
 - **跨租户成员** 点顶栏租户名切换。切换会更换会话与防跨站令牌，重载页面并清空当前页的调查和搜索状态。请先保存未提交内容。其他标签页中的旧请求将被拒绝。支持本地账号的授权租户切换。企业登录显示相同签发方和主体已认证且授权仍有效的租户，切换时重新走目标租户的企业登录。首次进入或授权过期时，在登录页填写目标标识。
 - **平台管理** 可以调整显示名称、配额、停用或恢复租户，将管理员职责移交给已有成员。移交会替换管理员名单并撤销该租户的浏览器会话与旧 MCP 授权。原管理员保留原有个人功能角色及其他协作职责，需要时另行停用。平台管理界面无业务数据读取接口。平台管理员能任命租户管理员，应按高权限角色保护。
 

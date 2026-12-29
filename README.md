@@ -6,7 +6,7 @@
 
 TraceLens 面向安全分析员、值班负责人和多客户运营团队。它将告警归并为事件，把网络、DNS、终端和威胁情报放回同一条时间线。你可以点开原始证据，发起需要审批的只读调查，再用处置后的记录验证结果。
 
-[下载 v2.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.0.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,21 +14,34 @@ TraceLens 面向安全分析员、值班负责人和多客户运营团队。它�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Windows-x64-v2.0.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-macOS-arm64-v2.0.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-macOS-x64-v2.0.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Local-v2.0.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.0/TraceLens-Team-v2.0.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Windows-x64-v2.0.1-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-macOS-arm64-v2.0.1.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-macOS-x64-v2.0.1.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Local-v2.0.1.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Team-v2.0.1.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+
+## 桌面导航
+
+v2.0.1 将常用入口移到左侧。展开分组查找功能，收藏每天使用的页面，或从最近访问返回。需要看宽表和剧本画布时可以收起侧栏。按 **⌘ K / Ctrl K** 搜索页面、档案和任务。
+
+| 你正在做什么 | 下一步 |
+| --- | --- |
+| 在事件队列中核查主机 | 从事件详情打开资产画像，沿时间线查看记录与来源。关闭抽屉回到原事件 |
+| 需要补充调查依据 | 在当前事件打开调查助手，直接提问或查看反证。切换目标时先核对事件与资产 |
+| 想从一个 IP 开始查看关系 | 打开关系图谱，填写调查目标与时间范围 |
+| 刚完成回执或审批 | 从原任务进入协作办理后，返回对应的处置或策略继续核对 |
+
+[桌面工作台使用指南](docs/product.md) · [事件中心](docs/incidents.md) · [查询与证据范围](docs/copilot.md)
 
 ## 第一次调查
 
-使用空白工作区打开 **事件 → 体验合成事件**。系统会保存四份合成档案，演练期间暂停当前工作区真实平台的自动复查。使用 Team 时会计入档案额度。完成后点 **退出演练**。
+在空白工作区的首页点击 **体验 2.0 合成事件**，或从 **事件中心 → 智能事件中心** 进入演练。系统会保存四份合成档案，演练期间暂停当前工作区真实平台的自动复查。使用 Team 时会计入档案额度。完成后点 **退出演练**。
 
 ### 1. 判断哪台主机需要优先核查
 
-在[智能事件中心](docs/incidents.md)选择“主动外连远控类地址”。点证据编号核对原文，再打开 **资产画像**，查看财务终端 `192.0.2.10` 的活动。先检查设备身份、连接结果和时间顺序，再判断这些活动是否有关联。风险分用于排序，时间接近只能提示关联。
+在[智能事件中心](docs/incidents.md)选择“主动外连远控类地址”。点证据编号核对原文，再从事件详情打开 **资产画像**，查看财务终端 `192.0.2.10` 的活动。先检查设备身份、连接结果和时间顺序，再判断这些活动是否有关联。风险分用于排序，时间接近只能提示关联。
 
 ![合成财务终端的资产画像，展示风险分构成、处置历史及可回溯的行为时间线](docs/asset-v2.png)
 
@@ -60,7 +73,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 ### 4. 复盘团队运营效果
 
-在 **分析 → 价值驾驶舱** 按时间、优先级和资产筛选。点指标卡查看贡献明细，回到原事件或处置任务。导出脱敏管理报告前，先核对样本量、观察窗口和[指标定义](docs/value.md)。
+在 **运营分析 → 价值驾驶舱** 按时间、优先级和资产筛选。点指标卡查看贡献明细，回到原事件或处置任务。导出脱敏管理报告前，先核对样本量、观察窗口和[指标定义](docs/value.md)。
 
 <details>
 <summary>查看合成演练中的运营指标和事件明细</summary>
@@ -98,6 +111,8 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
+从 v2.0.0 升级时，现有数据目录和 MCP 配置继续使用。原有页面书签仍可打开。团队升级后若浏览器仍显示旧导航，请刷新页面。
+
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)
 3. 用独立演练工作区检查事件、审批、回放和处置验证，再恢复原有调度。跨客户运营需要逐户配置授权。
@@ -110,7 +125,7 @@ git remote set-url origin https://github.com/GuoyuanSen/tracelens.git
 
 ## 接入环境与数据边界
 
-- **TDP**　通过 **设置 → 连接设置** 配置已授权的 HTTPS 地址和独立请求方凭据。兼容目标为 ThreatBook TDP 3.3.13 的安全态势、告警主机和日志只读接口。单次查询最长 31 天，每个快照最多保留 500 条有效记录。注意查询权限和覆盖提示。[接口范围](docs/local.md#结果覆盖与兼容性)
+- **TDP**　通过 **系统管理 → 连接设置** 配置已授权的 HTTPS 地址和独立请求方凭据。兼容目标为 ThreatBook TDP 3.3.13 的安全态势、告警主机和日志只读接口。单次查询最长 31 天，每个快照最多保留 500 条有效记录。注意查询权限和覆盖提示。[接口范围](docs/local.md#结果覆盖与兼容性)
 - **DNS、终端和情报**　OneDNS、OneSEC 和通用 EDR 支持导出文件或组织自建的授权 HTTPS 网关。外部情报接收方和指标需单独核对。[数据源手册](docs/fusion.md)
 - **模型与 MCP**　模型可选，未配置时仍可按本地规则调查。使用模型前检查接收方和数据预览。MCP 默认关闭，90 个工具中 83 个只读。外部客户端可将结果转交模型，请按最小范围授权。[Agent 与模型](docs/management.md) · [MCP 接入](docs/mcp.md)
 - **私有部署**　Team 按账号与平台隔离档案，协作只共享经授权的任务数据。部署主机管理员可以接触存储文件。密钥和备份未做应用层加密，需限制目录和备份访问。平台管理员使用独立账号，数据库和主机管理员仍属于受信运维人员。

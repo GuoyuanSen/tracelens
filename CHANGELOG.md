@@ -2,6 +2,13 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.0.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1) · 桌面导航与事件调查
+
+- 新增可折叠左侧导航、收藏和最近访问。使用全局搜索或既有页面链接继续工作。
+- 在当前事件查看资产画像、提问和追溯证据，低频变更操作集中到更多菜单。
+- 办理回执和审批后可返回来源任务。直接打开关系图谱时可以先选择调查目标。
+- 沿用 v2.0.0 的存储和审批规则。[工作台指南](docs/product.md) · [下载与升级](README.md#下载安装)
+
 ## [v2.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.0) · 自主安全运营
 
 基于高优先级事件、覆盖缺口和疑似复发申请人工审批，按预算运行只读剧本，支持暂停、失败保护和逐步回放。 [使用说明](docs/autonomy.md)
