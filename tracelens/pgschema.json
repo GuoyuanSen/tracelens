@@ -1,4 +1,7 @@
 {
+  "inc_vulns": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_vuln_assets": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_vuln_history": {"shared":false,"columns":["scope","id","vid","at","actor","action","note"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","vid","at"]]],"required":[],"defaults":{}},
   "inc_policy": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":[],"defaults":{}},
   "inc_remedy": {"shared":false,"columns":["scope","id","eid","asset","due","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","due"]],[false,["scope","eid","asset"]]],"required":[],"defaults":{}},
   "events": {"shared":true,"columns":["seq","scope","job","doc"],"types":["INTEGER","TEXT","TEXT","TEXT"],"pk":["seq"],"indexes":[[false,["job","seq"]]],"required":[],"defaults":{}},
