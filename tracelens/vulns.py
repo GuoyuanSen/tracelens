@@ -217,6 +217,15 @@ class Vulnerabilities:
             item=self.items(scope,[row])[0]
             review=local_review(row,item['risk'],item['intel'],item['links'])
             history=self.store.history(scope,row['id'])
+            if self.store.active_order:
+                with self.app.storage.connect() as db:
+                    item['repair_id']=self.store.active_order(db,scope,row['id'])
+                    if not item['repair_id']:
+                        previous=db.execute('''SELECT id FROM inc_repair_orders
+                            WHERE scope=? AND vid=? AND active IS NULL ORDER BY rowid DESC LIMIT 1''',
+                            (scope,row['id'])).fetchone()
+                        if previous:
+                            item['last_repair_id']=previous[0]
             self.check(scope)
             return dict(item=item,review=review,history=history)
         if action in ('batch','export'):

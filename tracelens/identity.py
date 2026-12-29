@@ -71,6 +71,13 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/repairs' or path.startswith('/api/repairs/'):
+        if (method,path) in (('GET','/api/repairs'),('POST','/api/repairs/detail')):
+            return set()
+        if method=='POST' and path in ('/api/repairs/create','/api/repairs/move','/api/repairs/cancel',
+                                      '/api/repairs/verify','/api/repairs/return','/api/repairs/close'):
+            return {'investigate'}
+        raise AppError('未知整改工单操作。',404)
     if path=='/api/vulns' or path.startswith('/api/vulns/'):
         if (method,path) in (('GET','/api/vulns'),('POST','/api/vulns/detail')):
             return set()

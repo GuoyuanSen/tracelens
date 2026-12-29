@@ -2,6 +2,13 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.1.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.1) · 整改工单与修复验证
+
+- 从已确认的漏洞记录发起整改。支持责任人分派、改派、回执、退回重办与人工复核关闭。
+- 工单中心展示 SLA 剩余时间、临期、逾期和按时关闭率。站内提醒按阶段去重。
+- 修复验证 Agent 只读核对已有复测证据，保留每轮核对结果与依据。复测通过后须经发起人复核。
+- SQLite 自动建表，PostgreSQL 先执行新版初始化。[操作指南](docs/repairs.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · 漏洞治理与 AI 研判
 
 - 新增漏洞中心、AI 研判和修复建议三页。支持报告与台账映射、CycloneDX 中的显式漏洞、去重、批量处理和操作历史。

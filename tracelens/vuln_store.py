@@ -507,6 +507,7 @@ def _load(records, digest):
 class VulnStore:
     def __init__(self, app):
         self.storage = app.storage
+        self.active_order = None
         self.actor = getattr(getattr(app, 'desk', None), 'actor', None) or getattr(self.storage, 'account', 'local')
         with self.storage.connect() as db:
             db.executescript(SCHEMA)
@@ -648,6 +649,9 @@ class VulnStore:
                 doc['manual']['status'] = status
                 doc['needs_review'] = False
             owner = _text(changes.get('owner', row['owner']), LIMITS['owner'], '负责人')
+            if ((status != row['status'] or owner != row['owner']) and self.active_order
+                    and self.active_order(db, scope, key)):
+                raise AppError('这条记录有进行中的整改工单，请在工单中办理或改派。', 409)
             if owner != row['owner']:
                 summary.append(f"负责人 {row['owner'] or '未分配'} → {owner or '未分配'}")
                 doc['manual']['owner'] = owner

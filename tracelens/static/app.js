@@ -1,3 +1,4 @@
+import {createRepairs} from './repairs.js';
 import {createVulns} from './vulns.js';
 import {createRemedy} from './remedy.js';
 import {createChain} from './chain.js';
@@ -39,6 +40,7 @@ const market=createMarket({state,api,modal,closeModal,toast,route});
 const ops=createOperations({state,api,modal,toast,route});
 const desk=createDesk({state,api,modal,closeModal,toast,route});
 const identity=createIdentity({state,api,route,modal,closeModal,toast});
+const repairs=createRepairs({state,api,modal,closeModal,toast,route});
 const vulns=createVulns({state,api,modal,closeModal,toast,route,setConfig});
 const remedy=createRemedy({state,api,modal,closeModal,toast,route});
 const chain=createChain({state,api,modal:toolModal});
@@ -86,7 +88,7 @@ async function api(path, body) {
     if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('服务未返回有效数据，请检查代理或工作台服务。');
     const data=await response.json();
     if(!response.ok){
-      if(response.status===403&&state.account&&/^\/api\/(incidents|copilot|chain|vulns)\b/.test(path))await verifyAccess();
+      if(response.status===403&&state.account&&/^\/api\/(incidents|copilot|chain|vulns|repairs)\b/.test(path))await verifyAccess();
       throw Object.assign(new Error(data.error||'本次操作未完成，请检查连接和权限。'),{status:response.status});
     }
     if(path==='/auth/logout'||path==='/api/tenants/switch'||path==='/api/mssp/open')clearEventData();
@@ -115,7 +117,7 @@ function accessKey(user=state){
     [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
 }
 function clearEventData(){
-  incidents.clear();copilot.clear();chain.destroy();vulns.destroy();
+  incidents.clear();copilot.clear();chain.destroy();vulns.destroy();repairs.destroy();
 }
 async function verifyAccess(){
   if(!state.account)return true;
@@ -155,7 +157,7 @@ function heading(eyebrow,title,subtitle,buttons='') {
 function modal(title,body,footer='') {$('#dialog').classList.remove('evidence-drawer');$ ('#dialog-content').innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="close-button" data-action="close" aria-label="关闭">×</button></div><div class="dialog-body">${body}</div>${footer?`<div class="dialog-footer">${footer}</div>`:''}`;if(!$('#dialog').open)$('#dialog').showModal();const field=$('input:not([type=checkbox])',$('#dialog'));if(field)field.focus();}
 function closeModal() {$('#dialog').close();}
 async function route() {
-  incidents.leave();chain.destroy();copilot.destroy();vulns.destroy();
+  incidents.leave();chain.destroy();copilot.destroy();vulns.destroy();repairs.destroy();
   workspace.destroy();
   market.destroy();
   ops.destroy();
@@ -175,8 +177,9 @@ async function route() {
   shell.sync(page,id);
   $('#main').innerHTML=busy('正在加载…');
   try {
-    if(['incidents','chain','copilot','vulns'].includes(page)&&!await verifyAccess())return;
+    if(['incidents','chain','copilot','vulns','repairs'].includes(page)&&!await verifyAccess())return;
     if(!page||page==='home')return await workspace.show();
+    if(page==='repairs')return await repairs.show(id,tab);
     if(page==='vulns')return await vulns.show(id,tab);
     if(page==='remedy')return await remedy.show(id,tab,snapshotId);
     if(page==='chain')return await chain.show(id,tab,snapshotId);
@@ -423,6 +426,7 @@ document.addEventListener('click',event=>{
   if(button.closest('.tl-extra'))button.closest('.tl-extra').open=false;
   if(button.closest('#ic-tools'))$('.ic-tool-error').textContent='';
   if(name==='ic-tool'||name==='ic-dismiss')return action(null,()=>incidents.click(button));
+  if(name.startsWith('rp-'))return action(button,()=>repairs.click(button));
   if(name.startsWith('vl-'))return action(button,()=>vulns.click(button));
   if(name.startsWith('remedy-'))return action(button,()=>remedy.click(button));
   if(name.startsWith('chain-'))return action(button,()=>chain.click(button));
@@ -522,6 +526,7 @@ document.addEventListener('submit',event=>{
   const values=Object.fromEntries(new FormData(form));
   if(form.closest('#ic-tools'))$('.ic-tool-error').textContent='';
   action(button,async()=>{
+    if(form.id.startsWith('rp-'))return repairs.submit(form,values);
     if(form.id.startsWith('vl-'))return vulns.submit(form,values);
     if(form.id.startsWith('remedy-'))return remedy.submit(form,values);
     if(form.id.startsWith('chain-'))return chain.submit(form,values);
@@ -591,10 +596,10 @@ document.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key==
 window.addEventListener('beforeunload',e=>{if(noteDrafts.size){e.preventDefault();e.returnValue=''}});
 window.addEventListener('pagehide',clearEventData);
 window.addEventListener('focus',()=>{
-  if(state.account&&/^#(incidents|copilot|chain|vulns)\b/.test(location.hash))verifyAccess().catch(e=>toast(e.message,true));
+  if(state.account&&/^#(incidents|copilot|chain|vulns|repairs)\b/.test(location.hash))verifyAccess().catch(e=>toast(e.message,true));
 });
 window.addEventListener('pageshow',e=>{
-  if(e.persisted&&!state.tenant&&/^#(incidents|copilot|chain|vulns)\b/.test(location.hash))location.reload();
+  if(e.persisted&&!state.tenant&&/^#(incidents|copilot|chain|vulns|repairs)\b/.test(location.hash))location.reload();
 });
 try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
   state.session=bootstrap.session;state.org_id=bootstrap.org_id;

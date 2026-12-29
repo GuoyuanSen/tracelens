@@ -6,7 +6,8 @@ const severities={critical:'严重',high:'高危',medium:'中危',low:'低危',u
 const priorities={P1:'P1',P2:'P2',P3:'P3',P4:'P4',pending:'待核实'};
 const levels={high:'高',medium:'中',low:'低',unknown:'未知'};
 const exposures={external:'外网',internal:'内网',unknown:'未知'};
-const historyLabels={import:'导入记录',update:'更新记录',status:'变更状态',owner:'分配责任人',favorite:'收藏变更',batch:'本地批量研判',export:'导出报告',ai:'模型补充',preview_model:'预览模型请求',intel:'导入情报',sync:'同步情报'};
+const historyLabels={repair_create:'发起整改',repair_submit:'提交回执',repair_verify:'复测核对',repair_return:'退回重办',
+  repair_move:'改派工单',repair_cancel:'撤销工单',repair_close:'复核关闭',repair_stale:'依据已更新',repair:'整改工单',import:'导入记录',update:'更新记录',status:'变更状态',owner:'分配责任人',favorite:'收藏变更',batch:'本地批量研判',export:'导出报告',ai:'模型补充',preview_model:'预览模型请求',intel:'导入情报',sync:'同步情报'};
 const roles={analyst:'漏洞分析',risk:'风险评估',remediation:'修复建议',reviewer:'复核'};
 const sources={kev:'CISA KEV',epss:'FIRST EPSS',nvd:'NVD'};
 const titles={home:'漏洞管理中心',triage:'AI 漏洞研判',plans:'修复建议中心'};
@@ -328,9 +329,17 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     Object.assign(filters,values);page=1;selected.clear();render(focus);
   }
 
+  function repairAction(r){
+    if(r.repair_id)return `<a class="button primary small" href="#repairs/detail/${esc(r.repair_id)}">查看整改工单</a>`;
+    if(!edit()||!['open','reviewing'].includes(r.status))
+      return r.last_repair_id?`<a class="button small" href="#repairs/detail/${esc(r.last_repair_id)}">查看上次工单</a>`:'';
+
+    if(!r.confirmed||!r.asset_id||!r.version||!r.component||priority(r)==='pending')return '';
+    return `<a class="button primary small" href="#repairs/new/${esc(r.id)}">发起整改</a>`;
+  }
   function overviewTab(r){
     const i=r.intel||{},risk=r.risk||{};
-    return `${edit()?pane('跟进记录',`<form id="vl-update" autocomplete="off">
+    return `${r.repair_id?pane('工单跟进',`<p>${esc(r.owner||'未分配')} · ${status(r)}</p><small>当前工单管理责任人和治理状态，请在工单中查看回执与验证结果。</small>`):edit()?pane('跟进记录',`<form id="vl-update" autocomplete="off">
       ${field('status','治理状态',choices(statuses,r.status))}
       <label class="field">责任人<input name="owner" value="${esc(r.owner)}" maxlength="120" placeholder="未分配"></label>
       <label class="field">操作说明<input name="note" maxlength="500" placeholder="变更状态时必填"></label>
@@ -387,9 +396,9 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       `<p>${esc(r.mitigation||'来源未提供缓解措施')}</p>${r.advisory?(data.demo?'演练公告 · 虚构示例':ref(r.advisory)):''}`)}
       ${pane('本地建议 · 需人工复核',`<small>以下内容用于制定变更计划，不会执行修复。</small>${warning(detail.review.warnings)}${plan(detail.review)}`)}`;
   }
-  function historyTab(){
-    const names={import:'导入报告',inventory:'更新台账',update:'修改记录',ai:'模型复核',batch:'批量研判',export:'导出报告'};
-    return pane('操作记录',`<div class="vl-related">${[...(detail.history||[])].sort((a,b)=>b.at-a.at).map(h=>
+  function historyTab(r){
+    const last=r.last_repair_id?`<p><a href="#repairs/detail/${esc(r.last_repair_id)}">查看上次整改工单 ↗</a></p>`:'';
+    return pane('操作记录',last+`<div class="vl-related">${[...(detail.history||[])].sort((a,b)=>b.at-a.at).map(h=>
       `<article><small>${esc(stamp(h.at))} · ${esc(h.actor)}</small><strong>${esc(Object.hasOwn(historyLabels,h.action)?historyLabels[h.action]:h.action)}</strong><p>${esc(h.note)}</p></article>`).join('')||'<p>暂无操作记录</p>'}</div>`);
   }
   function drawTab(){
@@ -397,7 +406,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     const content={overview:overviewTab,ai:aiTab,assets:assetTab,events:eventsTab,plan:planTab,history:historyTab};
     drawer.innerHTML=`<div class="vl-drawer-top"><div class="vl-line">
       <div class="actions">${pr(r)}${status(r)}<b>${esc(r.cve||'无编号')}</b></div>
-      <div class="actions">${can('export')?button('export-one',icon('download')+' 导出'):''}
+      <div class="actions">${repairAction(r)}${can('export')?button('export-one',icon('download')+' 导出'):''}
         ${button('close','×','','vl-close','aria-label="关闭漏洞详情"')}</div></div>
       <h2 id="vl-caption" title="${esc(r.title)}">${esc(r.title||r.cve||'漏洞详情')}</h2>
       <small>${esc([assetName(r),r.ip,r.component,r.version].filter(Boolean).join(' · '))}</small></div>

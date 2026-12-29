@@ -20,6 +20,8 @@ node scripts/verify_event_tools.cjs
 node scripts/verify_handoffs.cjs
 node scripts/verify_vulns_ui.cjs
 node scripts/verify_vulns.cjs
+node scripts/verify_repairs_ui.cjs
+node scripts/verify_repair_flow.cjs
 ```
 
 多租户和集群测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。
@@ -32,6 +34,10 @@ node scripts/verify_vulns.cjs
 
 ```text
 tracelens/
+  repairs.py         私有整改工单、流转和时限调度
+  repair_desk.py     站内分派与脱敏回执
+  repair_verify.py   复测证据核对
+  repair_sla.py      时限与按时关闭率
   vulns.py           漏洞治理工作区、情报缓存与授权操作
   vuln_store.py      导入、映射、去重、状态及操作历史
   vuln_risk.py       情报摘录与可解释的本地优先级

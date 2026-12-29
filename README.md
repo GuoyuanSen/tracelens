@@ -2,11 +2,11 @@
 
 # TraceLens · 威胁透镜
 
-**同一个漏洞影响两台服务器，哪一台先处理？**
+**谁负责整改？什么时候到期？修复后有哪些复测依据？**
 
-TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级依据，运维人员可以查看整改、回退和验证建议。保留告警降噪、多 Agent 调查、处置验证和审批回放能力。可本地离线体验，也可在内网私有部署。
+TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级，发起整改工单，跟踪回执和复测结果。支持本地离线演练与内网团队部署，保留告警降噪、多 Agent 调查、处置验证和审批回放。
 
-[下载 v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.1.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.1) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,13 +14,37 @@ TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Windows-x64-v2.1.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-macOS-arm64-v2.1.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-macOS-x64-v2.1.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Local-v2.1.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Team-v2.1.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Windows-x64-v2.1.1-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-macOS-arm64-v2.1.1.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-macOS-x64-v2.1.1.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Local-v2.1.1.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Team-v2.1.1.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.1)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+
+## 整改工单与修复验证
+
+从 **资产与风险 → 漏洞管理中心** 开始。在空白工作区进入合成演练并载入数据，打开财务报表服务上的报表组件记录，点 **发起整改**。从 **整改工单** 可查看本人发起的工单，受派人从 **团队协作 → 我的待办** 办理。
+
+![整改工单中心，查看未结、待验收、临期、超时和按时关闭率](docs/repairs-211.png)
+
+| 阶段 | 操作和判断依据 |
+| --- | --- |
+| 发起与分派 | 核对受影响的资产和组件，选择办理人，填写脱敏目标与时限。改派和重办沿用原截止时间 |
+| 办理回执 | 办理人登记实际完成时间和变更回执。任务提交后仍需复测 |
+| 修复验证 Agent | 在本地比对复测报告中的资产、编号、组件、版本、时间和结论。资料不足时提示补证，复测未通过可退回重办 |
+| 人工复核 | 发起人核对验证结果并填写复核意见。关闭时同步对应的漏洞记录，其他资产上的同编号记录独立跟进 |
+
+**SLA** 按连续自然时间计算，P1 至 P4 的初始时限依次为 1、3、7、30 天，可在建单时调整。临期和逾期分别发站内提醒。按时关闭率以人工复核关闭的工单为分母，撤销不计入。
+
+<details>
+<summary>查看第二轮复测、证据核对和人工复核</summary>
+
+![合成工单中的逐项复测结果、退回重办与两轮处理记录](docs/repair-proof-211.png)
+
+</details>
+
+修复验证只核对提交的证据，不主动扫描设备或执行补丁。报告真伪和实际变更结果仍需人工确认。[演练步骤、证据格式与时限口径](docs/repairs.md)
 
 ## 漏洞管理与修复建议
 
@@ -138,7 +162,7 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
-从 v2.0.1 升级时，继续使用原数据目录和 MCP 配置。v2.1.0 新增漏洞、资产台账、操作历史和情报缓存表。PostgreSQL 部署需先运行新版初始化任务，再更新 Web 和 Worker。
+从 v2.1.0 升级时，原数据目录和 MCP 配置继续使用。SQLite 启动时自动创建整改工单表。PostgreSQL 先运行 v2.1.1 数据库初始化任务，再更新同版 Web 与 Worker。旧记录不会自动生成工单。
 
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)
