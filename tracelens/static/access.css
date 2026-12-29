@@ -1,0 +1,138 @@
+/* Access reviews use the console palette in both the workspace and its dialog. */
+#main:has(#iav-board){padding-top:clamp(14px,2vh,24px)}
+#iav-board,.iav-modal{font-size:13px;line-height:1.6;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#iav-board,.iav-stack,.iav-card,.iav-empty{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:15px;min-width:0}
+#iav-board :is(h1,h2,b),.iav-modal b{color:var(--ink)}
+#iav-board :is(h1,h2){letter-spacing:0}
+#iav-board h1{font-size:clamp(22px,1.7vw,28px)}
+#iav-board :focus-visible,.iav-modal :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.iav-line,.iav-legend,#iav-board .actions,.iav-modal .actions,.iav-caps{display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-width:0}
+.iav-line,.iav-legend{justify-content:space-between}
+.iav-line>*{min-width:0}
+.iav-head p,.iav-pager,.iav-empty p,.iav-legend{color:var(--muted)}
+.iav-head p{margin-top:4px}
+.iav-head .button{min-height:35px;padding-inline:13px}
+.iav-empty{justify-items:center;text-align:center;gap:8px;padding:clamp(38px,8vh,86px) 20px}
+.iav-empty h3{font-size:17px}
+.iav-empty>.icon{color:var(--accent);width:36px;height:36px;margin-bottom:8px}
+.iav-empty p .button{min-height:26px;padding:0 4px}
+.iav-list,.iav-metric{overflow:hidden}
+.iav-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr);gap:12px}
+.iav-metric{position:relative;display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:6px 10px;
+  padding:14px clamp(14px,1.35vw,24px);min-width:0;text-align:left;color:var(--text)}
+.iav-metric>span{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-weight:540;gap:5px}
+.iav-metric strong{white-space:nowrap;color:var(--ink);font-size:clamp(25px,2vw,34px);line-height:1.22}
+.iav-metric .icon{order:1;width:20px;height:20px;color:var(--blue)}
+.iav-metric[data-key=privileged] .icon{color:var(--violet)}
+.iav-metric[data-key=conflicts] :is(.icon,strong),.iav-late{color:var(--critical)}
+.iav-metric[data-key=overdue] :is(.icon,strong){color:var(--warn)}
+.iav-metric[data-key=coverage] .icon,.iav-status[data-state=reviewed],.iav-legend .icon{color:var(--accent)}
+.iav-metric small{justify-self:end;text-align:right}
+.iav-metric progress{position:absolute;left:0;bottom:0;width:100%;height:4px;appearance:none;border:0;overflow:hidden;background:var(--edge);accent-color:var(--accent)}
+.iav-metric progress::-webkit-progress-bar{background:var(--edge)}
+.iav-metric progress::-webkit-progress-value{background:var(--accent)}
+.iav-metric[aria-pressed=true]{background:var(--positive-fill);border-color:var(--teal-edge)}
+.iav-metric[aria-pressed=true] .icon{color:var(--accent)}
+.iav-metric:hover:enabled{border-color:var(--accent)}
+.iav-toolbar{padding:15px 18px}
+.iav-search{position:relative;display:flex;align-items:center;min-width:0}
+.iav-search .icon{position:absolute;left:10px;color:var(--muted);pointer-events:none}
+#iav-filter :is(input,select){width:auto;min-height:34px;padding:6px 10px;font-size:13px}
+#iav-filter input{padding-left:33px;width:clamp(222px,19vw,350px)}
+.iav-list .table-wrap{border-top:1px solid var(--edge);border-radius:0}
+.iav-table{table-layout:fixed;min-width:756px}
+.iav-table :is(th,td){vertical-align:middle;padding:12px 9px}
+.iav-table :is(th,td):first-child{width:19%;padding-left:18px}
+.iav-table .iav-right{width:6.5%;text-align:center;padding-inline:3px}
+.iav-table th:nth-child(6){width:11%}
+.iav-table th:nth-child(7){width:12%}
+.iav-table th:nth-child(8){width:17%}
+.iav-table th:last-child{width:76px}
+.iav-table td:last-child a{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.iav-table td:last-child .icon{width:14px;height:14px}
+.iav-clip{display:block;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.iav-table small{display:block;margin-top:3px}
+.iav-name{font-size:14px;font-weight:600;color:var(--ink)}
+.iav-name:hover{text-decoration:underline;color:var(--accent)}
+.iav-right span{display:inline-grid;place-items:center;width:24px;height:24px;vertical-align:middle;color:var(--muted)}
+.iav-right .iav-granted{color:var(--accent);border-radius:50%;background:var(--positive-fill)}
+.iav-right .icon,.iav-legend .icon{width:15px;height:15px;stroke-width:2.4}
+.iav-status{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--blue)}
+.iav-status:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
+.iav-status[data-state=stale]{color:var(--warn)}
+.iav-pager,.iav-legend{padding:12px 18px;border-top:1px solid var(--edge)}
+.iav-legend{font-size:12px;background:var(--inset);gap:4px 8px}
+.iav-legend .icon{margin-right:3px}
+.iav-columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(335px,1fr);gap:16px}
+.iav-card{padding:18px 20px;gap:13px}
+.iav-card h3,.iav-facts dt{font-size:12px;font-weight:500;color:var(--muted)}
+.iav-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.iav-facts dd{margin:3px 0 0;color:var(--ink)}
+.iav-stack:last-child .iav-facts{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
+.iav-caps{margin-top:6px;gap:6px}
+.iav-caps span{border:1px solid var(--edge);border-radius:6px;padding:3px 8px;background:var(--inset)}
+.iav-card details{border-top:1px solid var(--edge);padding-top:10px;font-size:12px}
+.iav-card summary{color:var(--accent)}
+.iav-card code{display:block;margin-top:6px;font:12px/1.5 var(--mono)}
+.iav-card ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.iav-card li::marker{color:var(--muted)}
+.iav-notice,.iav-advice,.iav-error{padding:10px 13px;border-radius:7px}
+.iav-notice{color:var(--warn);background:var(--warning-fill)}
+.iav-advice{background:var(--inset)}
+.iav-card :is(.iav-notice,.iav-advice) h3{font-size:13px;font-weight:600;color:inherit;margin-bottom:5px}
+.iav-card .iav-advice h3{color:var(--accent)}
+.iav-log{list-style:none;margin:0;padding:0}
+.iav-log li{position:relative;margin-left:5px;padding:0 0 17px 18px}
+.iav-log li:not(:last-child){border-left:1px solid var(--border)}
+.iav-log li:last-child{padding-bottom:0}
+.iav-log li:before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--border);box-shadow:0 0 0 3px var(--panel)}
+.iav-log li:first-child:before{background:var(--accent)}
+.iav-log p{white-space:pre-wrap;margin-top:4px}
+.iav-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.iav-modal textarea{min-height:86px}
+.iav-modal .actions:last-child{justify-content:flex-end}
+.iav-error{background:var(--danger-fill);color:var(--critical)}
+.iav-error:empty{display:none}
+@media(max-width:1280px){
+  .iav-metrics{gap:9px}
+  .iav-metric{padding-inline:12px}
+  .iav-card,.iav-toolbar{padding-inline:14px}
+  .iav-columns{gap:12px;grid-template-columns:minmax(0,1.18fr) minmax(340px,1fr)}
+  .iav-table :is(th,td){padding-inline:7px}
+  .iav-table th:last-child{width:66px}
+  .iav-stack:last-child .iav-facts{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+}
+@media(max-width:1160px){
+  .iav-metric{padding-inline:10px;gap:6px}
+  .iav-metric .icon{width:17px;height:17px}
+  .iav-metric strong{font-size:23px}
+  .iav-table :is(th,td){padding-inline:6px}
+  .iav-table :is(th,td):first-child{width:17%;padding-left:12px}
+  .iav-table th:nth-child(8){width:132px}
+  .iav-table th:last-child{width:60px}
+  #iav-filter{gap:6px}
+  #iav-filter :is(input,select){padding-right:5px}
+  #iav-filter select{padding-left:6px}
+}
+@media(max-height:800px){
+  #iav-board,.iav-stack,.iav-columns,.iav-card{gap:11px}
+  .iav-card,.iav-toolbar{padding-block:12px}
+  .iav-metric{padding-block:10px}
+  .iav-table :is(th,td){padding-block:8px}
+  .iav-pager,.iav-legend{padding-block:9px}
+}
+@media(max-width:820px){
+  .iav-columns{grid-template-columns:minmax(0,1fr)}
+  .iav-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iav-metric:last-child{grid-template-columns:1fr auto auto;grid-column:1/-1;gap:12px}
+  .iav-metric:last-child>span{grid-column:auto}
+  .iav-metric:last-child .icon{display:none}
+}
+@media(max-width:580px){
+  .iav-pair,.iav-facts{grid-template-columns:minmax(0,1fr)}
+  .iav-search,#iav-filter input{width:100%}
+  #iav-filter{width:100%}
+}
+@media(forced-colors:active){
+  .iav-metric[aria-pressed=true]{outline:2px solid Highlight}
+}
