@@ -60,6 +60,7 @@
   "watch_daily": {"shared":false,"columns":["source","day","target","doc"],"types":["TEXT","TEXT","TEXT","TEXT"],"pk":["source","day","target"],"indexes":[],"required":["source","day","target","doc"],"defaults":{}},
   "watch_runs": {"shared":false,"columns":["id","task","source","day","finished","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["id"],"indexes":[[false,["source","day"]],[false,["task","finished"]]],"required":["task","source","day","finished","doc"],"defaults":{}},
   "watch_tasks": {"shared":false,"columns":["id","source","target","state","due","token","expires","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT","INTEGER","TEXT"],"pk":["id"],"indexes":[[true,["source","target"]]],"required":["source","target","state","due","expires","doc"],"defaults":{"expires":"0"}},
+  "inc_vuln_feed": {"shared":false,"columns":["scope","cve","kind","doc"],"types":["TEXT","TEXT","TEXT","TEXT"],"pk":["scope","cve","kind"],"indexes":[],"required":[],"defaults":{}},
   "workspace_log": {"shared":false,"columns":["seq","scope","at","action","amount"],"types":["INTEGER","TEXT","INTEGER","TEXT","INTEGER"],"pk":["seq"],"indexes":[[false,["scope","seq"]]],"required":[],"defaults":{}},
   "workspace_views": {"shared":false,"columns":["scope","name","doc","at"],"types":["TEXT","TEXT","TEXT","INTEGER"],"pk":["scope","name"],"indexes":[],"required":[],"defaults":{}},
   "workspace_config": {"shared":false,"columns":["id","doc"],"types":["INTEGER","TEXT"],"pk":["id"],"indexes":[],"required":["doc"],"defaults":{}},

@@ -1,0 +1,64 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "demo-report-app",
+      "name": "财务演练主机",
+      "version": "1.0",
+      "properties": [
+        {
+          "name": "asset_id",
+          "value": "lab-finance-01"
+        },
+        {
+          "name": "node",
+          "value": "测试节点"
+        },
+        {
+          "name": "ip",
+          "value": "192.0.2.10"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "demo-pdf-lib",
+      "name": "示例文档库",
+      "version": "1.8.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "unrelated-demo-library",
+      "name": "其他示例库",
+      "version": "1.0.0"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2099-0103",
+      "source": {
+        "name": "合成声明"
+      },
+      "ratings": [
+        {
+          "severity": "high",
+          "score": 8.2,
+          "method": "CVSSv31"
+        }
+      ],
+      "affects": [
+        {
+          "ref": "demo-pdf-lib"
+        }
+      ],
+      "analysis": {
+        "state": "in_triage"
+      }
+    }
+  ]
+}

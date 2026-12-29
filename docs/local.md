@@ -15,7 +15,7 @@
 也可以从标签检出这次发布的完整源码。
 
 ```bash
-git clone --branch v2.0.1 --depth 1 https://github.com/GuoyuanSen/tracelens.git
+git clone --branch v2.1.0 --depth 1 https://github.com/GuoyuanSen/tracelens.git
 cd tracelens
 python3 run.py
 ```

@@ -1,0 +1,3 @@
+asset_id,ip,asset_name,node,owner,criticality,exposure
+lab-finance-01,192.0.2.10,财务演练主机,测试节点,演练组甲,high,external
+lab-reports-02,192.0.2.20,报表演练主机,测试节点,演练组乙,medium,internal

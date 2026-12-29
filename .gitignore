@@ -34,6 +34,7 @@ htmlcov/
 /deploy/users
 /deploy/*.crt
 !/tracelens/pgschema.json
+!/docs/vuln-bom.json
 !/deploy/helm/tracelens/files/dashboard.json
 !/deploy/helm/tracelens/values.schema.json
 /deploy/secrets/

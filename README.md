@@ -6,7 +6,7 @@
 
 TraceLens 面向安全分析员、值班负责人和多客户运营团队。它将告警归并为事件，把网络、DNS、终端和威胁情报放回同一条时间线。你可以点开原始证据，发起需要审批的只读调查，再用处置后的记录验证结果。
 
-[下载 v2.0.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,17 +14,17 @@ TraceLens 面向安全分析员、值班负责人和多客户运营团队。它�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Windows-x64-v2.0.1-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-macOS-arm64-v2.0.1.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-macOS-x64-v2.0.1.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Local-v2.0.1.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.0.1/TraceLens-Team-v2.0.1.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Windows-x64-v2.1.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-macOS-arm64-v2.1.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-macOS-x64-v2.1.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Local-v2.1.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Team-v2.1.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
 
 ## 桌面导航
 
-v2.0.1 将常用入口移到左侧。展开分组查找功能，收藏每天使用的页面，或从最近访问返回。需要看宽表和剧本画布时可以收起侧栏。按 **⌘ K / Ctrl K** 搜索页面、档案和任务。
+常用入口位于左侧。展开分组查找功能，收藏每天使用的页面，或从最近访问返回。需要看宽表和剧本画布时可以收起侧栏。按 **⌘ K / Ctrl K** 搜索页面、档案和任务。
 
 | 你正在做什么 | 下一步 |
 | --- | --- |

@@ -19,6 +19,7 @@ from .desk import Desk
 from .workflow import Workflows
 from .workspace import Workspace
 from .remedy import Remedy
+from .vulns import Vulnerabilities
 from .chain import Chain
 from .value import Value
 from .copilot import Copilot
@@ -47,6 +48,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/vulns.js': ('vulns.js','text/javascript; charset=utf-8'),
+         '/vulns.css': ('vulns.css','text/css; charset=utf-8'),
          '/remedy.js': ('remedy.js','text/javascript; charset=utf-8'),
          '/chain.js': ('chain.js','text/javascript; charset=utf-8'),
          '/value.js': ('value.js','text/javascript; charset=utf-8'),
@@ -136,6 +139,7 @@ class Application:
         self.value = Value(self)
         self.chain = Chain(self)
         self.remedy = Remedy(self)
+        self.vulns = Vulnerabilities(self)
 
     def client(self):
         config = self.storage.config()
@@ -177,6 +181,8 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/vulns':
+            return self.vulns.dashboard()
         if path=='/api/incidents':
             return self.incidents.list()
         if path=='/api/workspace':
@@ -266,6 +272,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/vulns/') and path.count('/')==3:
+            return self.vulns.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/autonomy/') and path.count('/')==3:
             return self.autonomy.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/mssp/') and path.count('/')==3:
@@ -549,7 +557,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 raise AppError('请求必须是 JSON。', 415)
             length = int(self.headers.get('Content-Length', '0'))
-            limit=1048576 if urlsplit(self.path).path in ('/api/intel/import','/api/telemetry/import','/api/exchange/import') else 65536
+            limit=1048576 if urlsplit(self.path).path in ('/api/intel/import','/api/telemetry/import','/api/exchange/import',
+                '/api/vulns/preview','/api/vulns/import','/api/vulns/intel') else 65536
             if not 0 < length <= limit:
                 raise AppError('请求大小不合法。', 413)
             self.connection.settimeout(65)

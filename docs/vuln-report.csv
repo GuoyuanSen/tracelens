@@ -1,0 +1,4 @@
+cve,title,asset_id,ip,node,component,version,severity,cvss,confirmed,source,fixed_version,advisory,evidence
+CVE-2099-0101,示例报表组件安全更新,lab-finance-01,192.0.2.10,测试节点,示例报表组件,2.4.1,critical,9.4,true,合成报告,2.4.3,https://vendor.example.org/advisories/demo-101,供应方公告演练；修复版本：2.4.3
+CVE-2099-0101,示例报表组件安全更新,lab-reports-02,192.0.2.20,测试节点,示例报表组件,2.4.1,critical,9.4,true,合成报告,2.4.3,https://vendor.example.org/advisories/demo-101,供应方公告演练；修复版本：2.4.3
+CVE-2099-0102,示例归档库风险待核实,,192.0.2.40,测试节点,示例归档库,,medium,5.5,false,合成报告,,,缺少资产编号和部署版本
