@@ -42,6 +42,10 @@ def denied():
     raise AppError('当前账号无权执行此操作。',403)
 
 
+def standalone(job):
+    return bool(job.get('repair') or job.get('exception') or 'rollout' in job)
+
+
 def stats(tasks):
     def average(items):
         return round(sum(items)/len(items)) if items else None
@@ -109,6 +113,7 @@ class Desk:
                 for name,profile,caps,generation in rows:
                     result[name]['generation']=generation
                     rights=BUILTINS[profile][1] if profile in BUILTINS else json.loads(caps) if caps else []
+                    result[name]['automate']=result[name]['admin'] or 'automate' in rights
                     if not result[name]['admin'] and 'investigate' not in rights:
                         result[name]['readonly']=True
         return result
@@ -154,7 +159,7 @@ class Desk:
         seq=db.execute('INSERT INTO desk.events(scope,job,doc) VALUES (?,?,?)',
                        (scope_key(scope),entry['job'],json.dumps(entry,ensure_ascii=False))).lastrowid
         for name in set(recipients)-{'',None}:
-            if j and (j.get('trial') or j.get('remedy') or j.get('policy') or j.get('repair') or j.get('exception')):
+            if j and (j.get('trial') or j.get('remedy') or j.get('policy') or standalone(j)):
                 db.execute('INSERT INTO desk.inbox(seq,scope,recipient,delivery) VALUES (?,?,?,?)',
                            (seq,scope_key(scope),name,'internal'))
                 continue
@@ -240,7 +245,7 @@ class Desk:
 
     def visible(self,p,j):
         me=self.actor
-        if j.get('exception'):
+        if j.get('exception') or 'rollout' in j:
             return (me==j['owner'] or 'auditor' in p[me]['roles'] or self.lead(p,me) or
                     (me in j['reviewers'] and self.repair_member(p,me,'reviewer')))
         if j.get('repair'):
@@ -252,14 +257,21 @@ class Desk:
                 (me in j['reviewers'] and self.eligible(p,j,me,'reviewer')) or
                 (j['status']=='queued' and me in self.group(p,j['unit'])))
 
+    def approval_open(self,p,j):
+        if 'rollout' in j:
+            from .rollout_approval import valid
+            return j['due']>now() and valid(self,p,j)
+        from .exception_approval import valid
+        return valid(self,p,j)
+
     def allowed(self,p,j):
         me=self.actor
         state=j['status']
         if 'auditor' in p[me]['roles'] or state not in LIVE:
             return []
-        if j.get('exception'):
-            from .exception_approval import valid
-            if state=='review' and me in j['reviewers'] and me not in j['votes'] and valid(self,p,j):
+        if j.get('exception') or 'rollout' in j:
+            if (state=='review' and me in j['reviewers'] and me not in j['votes']
+                    and self.approval_open(p,j)):
                 return ['approve','reject']
             return []
         if j.get('repair'):
@@ -336,6 +348,9 @@ class Desk:
         if run.get('exception'):
             j.update(exception=run['exception'],due=run['exception']['until'],
                      binding=run['binding'],grants=run['grants'])
+        if run.get('rollout'):
+            j.update(rollout=run['rollout'],due=run['rollout']['ends'],
+                     binding=run['binding'],grants=run['grants'])
         if run.get('policy'):
             j['policy']=run['policy']
         if run.get('remedy'):
@@ -357,9 +372,9 @@ class Desk:
         # Repair SLA reminders and reassignment belong to the private order. Late receipts stay open.
         if j.get('repair') or j['status'] not in LIVE or j['status']=='overdue':
             return
-        if j.get('exception'):
-            from .exception_approval import cancel_pending, valid
-            if not valid(self,p,j):
+        if j.get('exception') or 'rollout' in j:
+            from .exception_approval import cancel_pending
+            if not self.approval_open(p,j):
                 cancel_pending(self,db,scope,j)
             return
         invalid=(j['owner'] not in p or (j['shared'] and not self.lead(p,j['owner'])) or
@@ -382,19 +397,25 @@ class Desk:
             raise AppError('请选择任务。')
         row=db.execute('SELECT doc FROM desk.jobs WHERE scope=? AND id=?',(scope_key(scope),task)).fetchone()
         j=json.loads(row[0]) if row else None
-        p=self.directory(db,repairs=j and (j.get('repair') or j.get('exception')))
+        p=self.directory(db,repairs=j and standalone(j))
         if not j or not self.visible(p,j):
             raise AppError('任务不存在。',404)
         if type(b.get('revision')) is not int or j['rev']!=b.get('revision') or j['status'] not in LIVE:
             raise AppError('任务已更新，请刷新后操作。',409)
         if not j.get('repair') and j['status']!='overdue' and j['due']<=now():
+            if 'rollout' in j:
+                raise AppError('本次模拟窗口已结束，请重新申请。',409)
             if j.get('exception'):
                 raise AppError('本次例外审批期限已过，请重新申请。',409)
             raise AppError('任务已过期，请刷新后重新分派。',409)
         action=b.get('action')
         if action not in self.allowed(p,j):
             denied()
-        if j.get('repair') or j.get('exception'):
+        if 'rollout' in j:
+            # Neither the applicant nor a signer may publish free text in a simulation.
+            from .rollout_approval import VOTE_NOTES
+            note=VOTE_NOTES[action]
+        elif j.get('repair') or j.get('exception'):
             from .vuln_store import _text
             label='审批意见' if j.get('exception') else '整改回执'
             note=_text(b.get('note',''),500,label,multiline=True)
@@ -478,7 +499,7 @@ class Desk:
         self.write(db,scope,j)
         self.event(db,scope,j,action,note,unique(refs),self.recipients(p,j))
         return {'status':j['status'],'id':task,'revision':j['rev'],'owner':j['owner'],
-                'standalone':bool(j.get('repair') or j.get('exception')),
+                'standalone':standalone(j),
                 'run_id':j['run'] if j['owner']==actor else None}
 
     def channel(self):
@@ -533,9 +554,9 @@ class Desk:
                 if j['status'] not in LIVE and len(jobs)>=500:
                     break
                 j['actions']=self.allowed(p,j)
-                if j.get('exception'):
-                    j.pop('binding')
-                    j.pop('grants')
+                if j.get('exception') or 'rollout' in j:
+                    j.pop('binding',None)
+                    j.pop('grants',None)
                 if j.get('repair') and j['status']=='working':
                     j['expired']=j['due']<=now()
                 ids.add(j['id'])
