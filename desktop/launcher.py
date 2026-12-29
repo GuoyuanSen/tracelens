@@ -15,6 +15,8 @@ from tracelens import __version__
 from tracelens.server import Application, FILES, Handler, STATIC, ThreadingHTTPServer
 from tracelens.storage import Storage
 
+BRAND = 'TraceLens · 威胁透镜'
+
 
 def check_package(server, url):
     """Exercise the installed application over loopback with an isolated synthetic case."""
@@ -154,7 +156,7 @@ def check_package(server, url):
 
 
 def controller(root, server, url):
-    root.title('TraceLens · 威胁透镜')
+    root.title(BRAND)
     root.resizable(False, False)
     root.configure(bg='#0c1727')
     frame = tk.Frame(root, bg='#0c1727', padx=28, pady=24)
@@ -163,9 +165,11 @@ def controller(root, server, url):
     brand.pack(anchor='w')
     brand.logo = tk.PhotoImage(file=str(STATIC/'mark.png'))
     tk.Label(brand, image=brand.logo, bg='#0c1727').pack(side='left')
-    tk.Label(brand, text='TraceLens  威胁透镜', fg='#eaf3fc', bg='#0c1727',
+    tk.Label(brand, text=BRAND, fg='#eaf3fc', bg='#0c1727',
              font=('TkDefaultFont', 17, 'bold')).pack(side='left', padx=10)
     tk.Label(brand, text='v'+__version__, fg='#54ead4', bg='#0c1727').pack(side='left')
+    tk.Label(frame, text='AI 驱动的企业安全运营与风险治理平台', fg='#abc2d6',
+             bg='#0c1727').pack(anchor='w', pady=(4, 0))
     tk.Label(frame, text='本地工作台正在运行', fg='#eaf3fc', bg='#0c1727').pack(anchor='w', pady=(15, 5))
     address = tk.Entry(frame, justify='center', width=35, readonlybackground='#14263a', fg='#adf6e7',
                        relief='flat', font=('TkFixedFont', 13))
@@ -238,7 +242,7 @@ def main():
     except Exception:
         if testing:
             raise
-        messagebox.showerror('TraceLens', '本地工作台启动失败。请检查用户目录权限和本机回环网络。', parent=root)
+        messagebox.showerror(BRAND, '本地工作台启动失败。请检查用户目录权限和本机回环网络。', parent=root)
         return 1
     finally:
         root.destroy()
