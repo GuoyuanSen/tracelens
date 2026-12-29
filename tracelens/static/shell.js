@@ -14,22 +14,27 @@ function navigation(state){
   const can=k=>!team||state.permissions.includes(k);
   const investigate=can('investigate')&&!audit,automate=investigate&&can('automate');
   const groups=[],features=new Map();
-  function group(key,title,links,shortcuts=[]){
-    const items=[];
-    for(const row of [...links,...shortcuts]){
-      if(!row)continue;
-      const [path,name]=row,feature={path,name,key,title};
-      features.set(path,feature);
-      if(links.includes(row))items.push(feature);
+  function group(key,title,links,shortcuts=[],branches=[]){
+    function entries(rows,branch){
+      return rows.filter(Boolean).map(([path,name])=>{
+        const feature={path,name,key,title,branch};
+        features.set(path,feature);
+        return feature;
+      });
     }
-    if(items.length)groups.push({key,title,items});
+    const direct=entries(links);
+    const nested=branches.map(([id,label,rows])=>({id,label,items:entries(rows,{id,label})})).filter(b=>b.items.length);
+    const items=direct.concat(nested.flatMap(b=>b.items));
+    entries(shortcuts);
+    if(items.length)groups.push({key,title,direct,nested,items});
   }
   group('home','工作台',[['home','工作台']]);
   group('alert','事件中心',[['incidents','智能事件中心'],investigate&&['overview','告警总览'],['remedy','处置验证']]);
   group('cases','调查中心',[['cases','调查档案'],['copilot','调查助手'],investigate&&['agent','自主调查'],investigate&&['collab','协同调查']]);
-  group('monitor','资产与风险',[['chain','资产画像与攻击链'],['correlations','跨平台关联'],['assets','资产治理'],['access','身份风险与权限治理'],['cloud','云与容器治理'],['vulns','漏洞管理中心'],
-    ['vulns/triage','AI 漏洞研判'],['vulns/plans','AI 修复中心'],['rollouts','自动化整改'],['integrations','集成中心'],['changes','变更观察'],['repairs','整改工单'],
-    ['recurrences','复发检测'],['exceptions','风险接受与例外']]);
+  group('monitor','资产与风险',[['chain','资产画像与攻击链'],['correlations','跨平台关联'],['assets','资产治理'],['access','身份风险与权限治理'],['cloud','云与容器治理']],[],[
+    ['risk','漏洞与例外',[['vulns','漏洞管理中心'],['vulns/triage','AI 漏洞研判'],['recurrences','复发检测'],['exceptions','风险接受与例外']]],
+    ['repair','整改与变更',[['vulns/plans','AI 修复中心'],['repairs','整改工单'],['rollouts','自动化整改'],['integrations','集成中心'],['changes','变更观察']]]
+  ]);
   group('intel','威胁情报',[['intel','情报中心'],['fusion','证据关联'],['graph','关系图谱'],automate&&['exchange','情报交换'],['memory','知识库'],['runbooks','运营知识库']],
     [['memory/history','历史案例'],investigate&&['fusion/import','导入日志']]);
   group('playbooks','自动化',[automate&&['playbooks','剧本中心'],['autonomy','自主安全运营'],['orchestration','Agent 编排'],automate&&['market','模板市场'],
@@ -39,7 +44,7 @@ function navigation(state){
     [['desk/mine','我的待办'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
   group('ops','运营分析',[['ops','运营总览'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心']],
     [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
-  group('settings','系统管理',[['system','系统检查'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
+  group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
     can('configure')&&['settings','连接设置'],can('configure')&&['management','Agent 与模型'],can('mcp')&&['mcp','MCP 管理'],['about','关于 TraceLens']],
     [can('configure')&&['management/models','模型管理'],team&&['identity/sessions','登录会话'],admin&&['identity/members','组织与成员'],
       admin&&['identity/roles','角色权限'],admin&&['identity/source','身份源配置'],admin&&state.tenant&&['identity/subscription','套餐与用量'],
@@ -56,7 +61,7 @@ function applyTheme(theme){
 
 function userContext(state){
   const {actor,admin,roles}=state.identity;
-  return JSON.stringify([state.account,state.tenant,state.org??state.organization,actor,admin,roles,state.permissions]);
+  return JSON.stringify([state.account,state.tenant,state.org??state.organization,state.org_id,state.session,actor,admin,roles,state.permissions]);
 }
 
 // Team preferences live only in this tab, partitioned by login and tenant.
@@ -73,7 +78,7 @@ export function createShell({state,api,modal,closeModal,toast}){
   const top=$('primary'),sub=$('secondary'),pin=$('tl-pin'),toggle=$('tl-collapse'),tip=$('tl-nav-tip');
   const desktop=matchMedia('(min-width: 991px)');
   const positions=new Map(),sections=new Set();
-  let cache,activeCase,previous='',context,menu,current,selected,expanded='',compact=false;
+  let cache,activeCase,previous='',context,menu,current,selected,expanded='',branch,compact=false;
   let favorites=[],recent=[],storageKey,loading;
   try{
     applyTheme(localStorage.getItem(themeKey));
@@ -144,7 +149,7 @@ export function createShell({state,api,modal,closeModal,toast}){
     return `<button type="button" data-favorite="${item.path}" aria-pressed="${on}" aria-label="${label}" title="${label}">${icon('star')}</button>`;
   }
   function row(item,shortcut=false){
-    const active=!shortcut&&!compact&&expanded===item.key&&selected===item.path;
+    const active=!shortcut&&!compact&&expanded===item.key&&selected===item.path&&(!item.branch||branch===item.branch.id);
     return `<div class="tl-nav-row"><a href="#${item.path}" ${shortcut?'':`data-nav="${item.path}"`} ${active?'class="active" aria-current="page"':''}>
       ${shortcut?icon(item.key):''}${item.name}</a>${favoriteButton(item)}</div>`;
   }
@@ -160,6 +165,13 @@ export function createShell({state,api,modal,closeModal,toast}){
       ${items.map(path=>row(menu.features.get(path),true)).join('')||`<p>${empty}</p>`}
       ${key==='recent'&&items.length?'<button type="button" id="tl-clear">清空最近访问</button>':''}</div>`;
   }
+  function branchMenu({id,label,items},visible){
+    const open=branch===id,active=current?.branch?.id===id;
+    return `<button type="button" class="tl-branch${active?' is-current':''}" data-branch="${id}"
+      aria-expanded="${open}" aria-controls="tl-branch-${id}" aria-label="${label}" title="${items.map(i=>i.name).join('、')}"
+      ${visible&&active&&!open?'aria-current="location"':''}><span>${label}</span><small>${items.length}</small>${icon('chevron')}</button>
+      <div class="tl-branch-items" id="tl-branch-${id}" ${open?'':'hidden'}>${items.map(item=>row(item)).join('')}</div>`;
+  }
   function sidebar(){
     const label=compact?'展开导航':'收起导航';
     toggle.setAttribute('aria-expanded',String(!compact));
@@ -170,9 +182,10 @@ export function createShell({state,api,modal,closeModal,toast}){
       ${collection('favorites','常用收藏',favorites,'点击功能旁的星标即可收藏')}
       ${collection('recent','最近访问',recent,'暂无访问记录')}
       <div class="tl-separator"></div>`+
-      menu.groups.slice(1).map(({key,title,items})=>{
+      menu.groups.slice(1).map(({key,title,direct,nested})=>{
         const open=!compact&&expanded===key;
-        return groupButton(key,title,open)+`<div class="tl-nav-items" id="tl-group-${key}" ${open?'':'hidden'}>${items.map(item=>row(item)).join('')}</div>`;
+        return groupButton(key,title,open)+`<div class="tl-nav-items" id="tl-group-${key}" ${open?'':'hidden'}>
+          ${direct.map(item=>row(item)).join('')}${nested.map(b=>branchMenu(b,open)).join('')}</div>`;
       }).join('');
   }
   function narrowNav(actions){
@@ -215,9 +228,11 @@ export function createShell({state,api,modal,closeModal,toast}){
     sidebar();
     top.scrollTop=scroll;
     if(focus){
-      const key=focus.dataset.group,link=focus.getAttribute('href');
+      const {group,branch,favorite}=focus.dataset,link=focus.getAttribute('href');
       const container=section?$(section):top;
-      const replacement=key?top.querySelector(`[data-group="${key}"]`):link?container?.querySelector(`a[href="${link}"]`):null;
+      const selector=group?`[data-group="${group}"]`:branch?`[data-branch="${branch}"]`:
+        favorite?`[data-favorite="${favorite}"]`:link?`a[href="${link}"]`:'#tl-clear';
+      const replacement=container?.querySelector(selector);
       replacement?.focus({preventScroll:true});
     }
   }
@@ -243,7 +258,10 @@ export function createShell({state,api,modal,closeModal,toast}){
     current=menu.features.get(path)||menu.features.get(root);
     const group=menu.groups.find(g=>g.key===current?.key);
     selected=group?.items.find(i=>i.path===current.path)?.path||root;
-    if(changed)expanded=root==='home'?'alert':group?.key;
+    if(changed){
+      expanded=root==='home'?'alert':group?.key;
+      branch=current?.branch?.id;
+    }
     document.title=(page==='case'?'调查详情':current?.name||'工作区')+' · TraceLens 威胁透镜';
     const badge=$('connection-badge');
     if(menu.features.has('sources'))badge.href='#sources';
@@ -267,20 +285,24 @@ export function createShell({state,api,modal,closeModal,toast}){
 
   toggle.onclick=()=>{if(menu){setCompact(!compact);paint();revealCurrent()}};
   function showGroup(button,open){
-    const key=button.dataset.group;
+    const {group:key,branch:id}=button.dataset;
     if(compact)setCompact(false);
-    if(key==='favorites'||key==='recent'){
+    if(id)branch=open?id:null;
+    else if(key==='favorites'||key==='recent'){
       if(open)sections.add(key);else sections.delete(key);
-    }else expanded=open?key:'';
+    }else{
+      expanded=open?key:'';
+      branch=open&&current?.key===key?current.branch?.id:null;
+    }
     paint();
-    const heading=top.querySelector(`[data-group="${key}"]`);
+    const heading=top.querySelector(id?`[data-branch="${id}"]`:`[data-group="${key}"]`);
     heading.focus({preventScroll:true});
     if(open)reveal(heading.nextElementSibling);
     reveal(heading);
   }
   top.onclick=e=>{
-    const button=e.target.closest('[data-group]');
-    if(button)showGroup(button,button.ariaExpanded!=='true');
+    const button=e.target.closest('[data-group],[data-branch]');
+    if(button)showGroup(button,button.getAttribute('aria-expanded')!=='true');
     if(e.target.id==='tl-clear'){
       recent=[];save();paint();
       top.querySelector('[data-group="recent"]').focus();
@@ -307,22 +329,26 @@ export function createShell({state,api,modal,closeModal,toast}){
   });
   top.onkeydown=e=>{
     if(!desktop.matches||e.altKey||e.metaKey||e.ctrlKey)return;
-    const button=e.target.closest('[data-group]');
-    const parent=e.target.closest('.tl-nav-items')?.previousElementSibling;
+    const button=e.target.closest('[data-group],[data-branch]');
+    const parent=e.target.closest('.tl-branch-items,.tl-nav-items')?.previousElementSibling;
+    const row=e.target.closest('.tl-nav-row');
     if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
       e.preventDefault();
-      const links=[...top.querySelectorAll('.tl-category,a,#tl-clear')].filter(a=>a.offsetHeight);
-      const i=links.indexOf(e.target.closest('.tl-nav-row')?.querySelector('a')||e.target);
+      const links=[...top.querySelectorAll('.tl-category,.tl-branch,a,#tl-clear')].filter(a=>a.offsetHeight);
+      const i=links.indexOf(row?.querySelector('a')||e.target);
       const index=({Home:0,End:links.length-1,ArrowDown:i+1,ArrowUp:i-1})[e.key];
       const link=links[(index+links.length)%links.length];
       link.focus({preventScroll:true});reveal(link);
     }else if(e.key==='ArrowRight'&&button){
       e.preventDefault();
-      if(button.ariaExpanded!=='true')showGroup(button,true);
+      if(button.getAttribute('aria-expanded')!=='true')showGroup(button,true);
       else button.nextElementSibling.querySelector('a')?.focus();
+    }else if(e.key==='ArrowRight'&&row){
+      e.preventDefault();row.querySelector('[data-favorite]').focus();
     }else if(e.key==='ArrowLeft'||e.key==='Escape'){
-      if(parent){e.preventDefault();parent.focus()}
-      else if(button?.ariaExpanded==='true'){e.preventDefault();showGroup(button,false)}
+      if(row&&e.target.matches('[data-favorite]')){e.preventDefault();row.querySelector('a').focus()}
+      else if(button?.getAttribute('aria-expanded')==='true'){e.preventDefault();showGroup(button,false)}
+      else if(parent){e.preventDefault();parent.focus()}
     }
   };
   const rail=document.querySelector('.tl-rail');
@@ -374,38 +400,84 @@ export function createShell({state,api,modal,closeModal,toast}){
 
   async function search(opener){
     if(!menu||$('dialog').open)return;
-    const serial=state.routeVersion,owner=context;
+    const serial=state.routeVersion,owner=context,hash=location.hash;
     modal('全局搜索',`<div class="tl-search"><input type="search" id="tl-query" role="combobox" aria-controls="tl-results"
-      aria-expanded="true" aria-autocomplete="list" aria-label="搜索功能、对象或任务" placeholder="输入功能、IP、域名或任务编号" autocomplete="off">
-      <div id="tl-results" role="listbox" aria-busy="true" aria-label="搜索结果"></div><small>↑ ↓ 选择　Enter 打开　Esc 关闭</small></div>`);
-    const input=$('tl-query'),results=$('tl-results');
-    $('dialog').addEventListener('close',()=>{
-      if(input.isConnected&&!$('dialog').open){
-        $('dialog-content').replaceChildren();
-        if(opener&&serial===state.routeVersion)opener.focus({preventScroll:true});
-      }
-    },{once:true});
+      aria-expanded="true" aria-autocomplete="list" aria-label="搜索功能、对象或任务" aria-describedby="tl-search-help"
+      placeholder="输入功能、IP、域名或任务编号，可用空格分词" autocomplete="off" maxlength="160">
+      <div class="tl-search-tools"><div role="group" aria-label="搜索范围" id="tl-search-scope">
+        <button type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" data-filter="features" aria-pressed="false">功能</button>
+        <button type="button" data-filter="records" aria-pressed="false">档案与任务</button>
+      </div><small id="tl-search-status" role="status"></small></div>
+      <div id="tl-results" role="listbox" aria-busy="false" aria-label="搜索结果"></div>
+      <small id="tl-search-help">↑ ↓ 选择　Enter 打开　Esc 关闭</small></div>`);
+    const dialog=$('dialog'),input=$('tl-query'),results=$('tl-results'),filters=$('tl-search-scope');
+    const valid=()=>serial===state.routeVersion&&hash===location.hash&&input.isConnected&&dialog.open&&owner===userContext(state);
+    let at=0,filter='all',timer,started=false,loaded=false,incomplete=false;
+    dialog.addEventListener('close',function cleanup(){
+      // A queued close from an earlier dialog can arrive after this search opens.
+      if(dialog.open&&input.isConnected)return;
+      dialog.removeEventListener('close',cleanup);
+      clearTimeout(timer);
+      if(dialog.open)return;
+      if(input.isConnected)$('dialog-content').replaceChildren();
+      if(opener?.isConnected&&serial===state.routeVersion&&document.activeElement===document.body)opener.focus({preventScroll:true});
+    });
+    const normalize=text=>text.normalize('NFKC').toLowerCase();
+    const result=(path,name,type)=>({path,name,type,text:normalize(`#${path} ${name} ${type}`)});
     const paths=[...new Set([...favorites,...recent,...menu.features.keys()])];
-    const items=paths.map(path=>{
+    const features=paths.map(path=>{
       const item=menu.features.get(path);
       const from=favorites.includes(path)?'常用收藏 · ':recent.includes(path)?'最近访问 · ':'';
-      return [path,item.name,from+item.title];
+      const row=result(path,item.name,from+item.title+(item.branch?' / '+item.branch.label:''));
+      row.label=normalize(item.name).replace(/\s+/g,'');
+      return row;
     });
-    let at=0;
+    const records=[];
     function choose(index){
       const rows=results.querySelectorAll('a');
       if(!rows.length){input.removeAttribute('aria-activedescendant');return}
+      const old=results.querySelector('.chosen');
+      if(old){old.classList.remove('chosen');old.setAttribute('aria-selected','false')}
       at=(index+rows.length)%rows.length;
-      rows.forEach((row,i)=>{row.classList.toggle('chosen',i===at);row.setAttribute('aria-selected',String(i===at))});
+      rows[at].classList.add('chosen');rows[at].setAttribute('aria-selected','true');
       input.setAttribute('aria-activedescendant',rows[at].id);
       rows[at].scrollIntoView({block:'nearest'});
     }
     function paintResults(){
-      const word=input.value.trim().toLowerCase();
-      const list=items.filter(row=>row.join(' ').toLowerCase().includes(word)).slice(0,word?50:paths.length);
-      results.innerHTML=list.map(([url,title,type],i)=>`<a href="#${esc(url)}" role="option" id="tl-option-${i}" tabindex="-1"><span>${esc(title)}</span><small>${esc(type)}</small></a>`).join('')||'<p class="op-hint">未找到匹配的功能、档案或任务</p>';
+      clearTimeout(timer);
+      const word=normalize(input.value.trim()),terms=word.split(/\s+/);
+      const includeRecords=filter==='records'||(filter==='all'&&!!word);
+      const busy=includeRecords&&!loaded;
+      // Opening the feature list or navigating immediately needn't read the full library and desk.
+      if(busy&&!started)timer=setTimeout(loadRecords,180);
+      const matches=row=>terms.every(term=>row.text.includes(term)||row.label?.includes(term));
+      const list=filter==='records'?[]:features.filter(matches);
+      // Prefer a feature's own name to a match in its parent category.
+      if(word){
+        const rank=row=>row.label===word||row.path===word?0:terms.every(t=>row.label.includes(t))?1:2;
+        list.sort((a,b)=>rank(a)-rank(b));
+      }
+      const limit=Math.max(50,list.length);
+      let more=false;
+      if(includeRecords)for(const record of records){
+        if(!matches(record))continue;
+        if(list.length>=limit){more=true;break}
+        list.push(record);
+      }
+      results.setAttribute('aria-busy',String(busy));
+      $('tl-search-status').textContent=busy?'正在查找档案与任务…':includeRecords&&incomplete?'部分记录不可用':
+        more?'仅显示前 '+limit+' 项，请补充关键词':list.length+' 项';
+      results.innerHTML=list.map(({path,name,type},i)=>`<a href="#${esc(path)}" role="option" id="tl-option-${i}" tabindex="-1" aria-selected="false"><span>${esc(name)}</span><small>${esc(type)}</small></a>`).join('')||
+        (busy?'':'<p class="op-hint">当前范围内未找到匹配项</p>');
       choose(at);
     }
+    filters.onclick=e=>{
+      if(!e.target.dataset.filter)return;
+      filter=e.target.dataset.filter;
+      for(const b of filters.children)b.setAttribute('aria-pressed',String(b===e.target));
+      at=0;input.focus();paintResults();
+    };
     input.oninput=()=>{at=0;paintResults()};
     input.onkeydown=e=>{
       if(e.isComposing)return;
@@ -414,20 +486,33 @@ export function createShell({state,api,modal,closeModal,toast}){
       if(e.key==='Enter')results.querySelector('.chosen')?.click();
       if(e.key==='ArrowUp'||e.key==='ArrowDown')choose(at+(e.key==='ArrowDown'?1:-1));
     };
-    results.onclick=e=>{if(e.target.closest('a'))closeModal()};
+    results.onclick=e=>{
+      if(!e.target.closest('a'))return;
+      if(!valid())e.preventDefault();
+      closeModal();
+    };
     paintResults();
-    const [archive,work]=await Promise.allSettled([api('/api/workspace/library'),api('/api/desk')]);
-    if(serial!==state.routeVersion||!input.isConnected||!$('dialog').open||owner!==userContext(state))return;
-    results.setAttribute('aria-busy','false');
-    const scopeMatches=s=>state.config.mode==='demo'?s.startsWith('demo:'):s===((state.config.tdp_url||'').replace(/\/$/,'')||'local://offline');
-    const deskMatches=work.status==='fulfilled'&&work.value.actor===state.identity.actor&&scopeMatches(work.value.scope);
-    if(archive.status==='fulfilled'&&scopeMatches(archive.value.scope)&&(!state.account||deskMatches)){
-      for(const c of archive.value.cases)items.push(['case/'+c.id+'/overview/'+c.snapshot,c.title,'调查档案 · '+c.ip]);
+    async function loadRecords(){
+      if(!valid())return;
+      started=true;
+      const [archive,work]=await Promise.allSettled([api('/api/workspace/library'),api('/api/desk')]);
+      if(!valid())return;
+      const scopeMatches=s=>typeof s==='string'&&(state.config.mode==='demo'?
+        s.startsWith('demo:')&&(!state.identity.scope?.startsWith('demo:')||state.identity.scope===s):
+        s===((state.config.tdp_url||'').replace(/\/+$/,'')||'local://offline'));
+      const desk=work.value,library=archive.value;
+      const deskMatches=Array.isArray(desk?.jobs)&&desk.actor===state.identity.actor&&scopeMatches(desk.scope);
+      const libraryMatches=Array.isArray(library?.cases)&&scopeMatches(library.scope)&&(!state.account||(deskMatches&&desk.scope===library.scope));
+      const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+      if(libraryMatches)for(const c of library.cases){
+        if(validId(c?.id)&&validId(c.snapshot))records.push(result('case/'+c.id+'/overview/'+c.snapshot,c.title,'调查档案 · '+c.ip));
+      }
+      if(deskMatches)for(const j of desk.jobs){
+        if(validId(j?.id))records.push(result('desk/task/'+j.id,j.label,'协作任务 · TL-'+j.id.slice(0,7)));
+      }
+      loaded=true;incomplete=!deskMatches||!libraryMatches;
+      paintResults();
     }
-    if(deskMatches){
-      for(const j of work.value.jobs)items.push(['desk/task/'+j.id,j.label,'协作 · TL-'+j.id.slice(0,7)]);
-    }
-    paintResults();
   }
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape')tip.hidden=true;
@@ -449,7 +534,8 @@ export function createShell({state,api,modal,closeModal,toast}){
       ['management','默认模型',info.model?'已配置':'未配置','模型为可选能力，可以使用本地规则调查','management/models'],
       ['mcp','MCP 服务',info.mcp?'已启用':'已关闭','90 个工具 · 83 个只读，实际能力以令牌授权为准','mcp']];
     $('main').innerHTML=`<div class="page-heading"><div><h1>系统检查</h1><p class="subtitle">本地状态 · ${stamp(info.at)} · 不向数据源或模型发出请求</p></div>
-      <button class="button" data-action="refresh">${icon('refresh')} 重新检查</button></div>
+      <div class="actions"><a class="button primary" href="#readiness">${icon('activity')} 运行诊断</a>
+      <button class="button" data-action="refresh">${icon('refresh')} 重新检查</button></div></div>
       <div class="tl-services">${rows.filter(row=>menu.features.has(row[4])).map(([i,title,status,desc,url])=>`<a class="panel" href="#${url}"><div class="op-row">
       <h2>${icon(i)} ${title}</h2>${badge(status,/可读取|已配置|空闲|运行中|已启用/.test(status)?'green':'outline')}</div><p>${esc(desc)}</p></a>`).join('')}</div>
       <div class="op-split"><section class="panel panel-body"><h2>运行记录</h2><p class="subtitle">按功能查看最近请求、失败和授权情况。</p>
