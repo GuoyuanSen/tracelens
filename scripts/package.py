@@ -6,6 +6,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'tracelens/assets.py','tracelens/asset_inventory.py','tracelens/asset_rating.py',
+    'tracelens/static/assets.js','tracelens/static/assets.css','docs/assets.md',
+    'docs/asset-rating.md','docs/asset-inputs.md',
     'docs/changes.png','docs/change-detail.png',
     'tracelens/changes.py','tracelens/change_gate.py','tracelens/change_tracking.py',
     'tracelens/change_metrics.py','tracelens/static/changes.js','tracelens/static/changes.css',

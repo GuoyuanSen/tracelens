@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.3.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.3.0) · AI 资产安全治理
+
+- 按稳定资产标识汇总报告、关联事件、超期整改与复发记录，单独列出身份冲突。
+- 从优先级追溯判断依据和材料缺口，登记业务责任人和复核期限。
+- 证据变化时提示重新复核，保留历史，可导出脱敏报告。
+
+[使用指南](docs/assets.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.2.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.2) · 灰度变更、回退记录与效果评估
 
 - 基于已有工单与关联的外部记录生成分批观察计划，从一项试点开始，逐批核对真实回执。
