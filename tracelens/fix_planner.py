@@ -10,7 +10,7 @@ from .vuln_links import canonical_asset_id
 from .vuln_store import _text
 
 
-def _template(template):
+def validate_template(template):
     # Keep free text separate from the generated instructions and decision rules.
     size = template.get('batch_size') if isinstance(template, dict) else None
     if type(size) is not int or not 1 <= size <= 10:
@@ -119,7 +119,7 @@ def _advise(row, item, size):
 
 def build_plan(rows, blocked, template):
     """Return a deterministic preview bound to the supplied report revisions and template."""
-    template = _template(template)
+    template = validate_template(template)
     records = {}
     by_asset = defaultdict(list)
     items = []

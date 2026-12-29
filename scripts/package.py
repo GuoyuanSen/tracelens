@@ -14,6 +14,8 @@ COMMON = [
     'tracelens/static/governance.js','tracelens/static/governance.css','docs/governance.md',
     'tracelens/repairs.py','tracelens/repair_desk.py','tracelens/repair_verify.py','tracelens/repair_sla.py',
     'tracelens/static/repairs.js','tracelens/static/repairs.css','docs/repairs.md',
+    'docs/fix-center-220.png','docs/fix-plan-220.png','docs/fix-approval-220.png',
+    'docs/fix-reconcile-220.png','docs/rollouts-220.png',
     'docs/recurrences-212.png','docs/recurrence-detail-212.png','docs/exceptions-212.png','docs/exception-review-212.png',
     'docs/repairs-211.png','docs/repair-proof-211.png','docs/repair-evidence-211.png',
     'tracelens/vulns.py','tracelens/vuln_store.py','tracelens/vuln_risk.py','tracelens/vuln_advisor.py',

@@ -2,6 +2,13 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.2.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0) · AI 漏洞修复与自动化整改
+
+- AI 修复中心从已有报告生成结构化修复方案。预检目标、版本依据、重复资产、未结工单和例外。支持复用核对模板及可选的单次模型复核。
+- 新增离线模拟审批，绑定计划摘要、窗口与审批人。Team 独立审批，P1 至少两人会签。
+- 单项试点后按批模拟，支持暂停、恢复、撤销、失败停批与超时补证。回放各批结果并导出脱敏 Markdown。
+- 模拟不会修改目标设备或真实工单。旧数据和 MCP 配置沿用。[使用指南](docs/rollouts.md) · [升级说明](docs/deployment.md)
+
 ## [v2.1.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.2) · 复发检测、风险接受与例外审批
 
 - 验证关闭后，用后续报告的实际观测时间比对复发。可确认、排除、回看历史证据，确认后另行发起整改。

@@ -107,18 +107,7 @@ function api(name,b){
   return r;
 }
 
-// In the isolated UI worktree only, supply the missing shell bindings in memory.
-// When integrated, exercise the actual HTML, router and event dispatch unchanged.
-let app=read('app.js'),html=read('index.html');
-if(!app.includes('createRollouts')){
-  html=html.replace('</head>','<link rel="stylesheet" href="/rollouts.css"></head>');
-  app="import {createRollouts} from './rollouts.js';\n"+app
-    .replace('const repairs=',"const rollouts=createRollouts({state,api,modal,closeModal,toast,route});\nconst repairs=")
-    .replaceAll('repairs.destroy();','repairs.destroy();rollouts.destroy();')
-    .replace("if(page==='repairs')","if(page==='rollouts')return await rollouts.show(page,id,tab);\n    if(page==='repairs')")
-    .replace("if(name.startsWith('rp-'))","if(name.startsWith('ro-'))return action(button,()=>rollouts.click(button));\n  if(name.startsWith('rp-'))")
-    .replace("if(form.id.startsWith('rp-'))","if(form.id.startsWith('ro-'))return rollouts.submit(form,values);\n    if(form.id.startsWith('rp-'))");
-}
+const app=read('app.js'),html=read('index.html');
 async function fixture(route){
   try{
     const req=route.request(),url=new URL(req.url()),p=url.pathname;

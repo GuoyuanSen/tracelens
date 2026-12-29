@@ -257,7 +257,7 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
     const waves=groupPreview(plan),count=eligible.length;
     const content=`<div class="ro-line"><b>${count} 项可模拟 · ${waves.length} 批</b>
       <small>计划摘要 <code title="${plan.digest}">${plan.digest.slice(0,12)}</code></small></div>
-      <p>${count?'首批仅模拟 1 项，试点通过后逐批手动推进。展开记录可查看建议与依据。':'没有通过预检的记录。请核对以下原因，再调整选择。'}</p>
+      <p>${count?'首批仅模拟 1 项，试点通过后可逐批或连续模拟。展开记录可查看建议与依据。':'没有通过预检的记录。请核对以下原因，再调整选择。'}</p>
       ${waves.map((items,i)=>`<div class="ro-group"><h3>${waveTitle(i+1)} <small>· ${items.length} 项</small></h3>
         ${items.map(itemLine).join('')}</div>`).join('')}${blocked(plan)}`;
     $('ro-result').innerHTML=`<div class="${count?'ro-columns':'ro-stack'}">${card('3　预检与批次预览',content,
@@ -293,7 +293,7 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
     const prompts={
       pending:board.team?'等待指定审批人全员通过。审批后请刷新计划。':'请打开审批任务，由本人复核本次模拟，再刷新计划。',
       ready:'先模拟 1 项，核对试点结果后再手动推进。',
-      running:'上一批模拟已通过，每次只推进下一批。',
+      running:'上一批已通过。每批开始前都会重新核对审批和变更依据。',
       paused:waiting?'请在原批次模拟补证。保留此前记录，不重复派发或跳过本批。':'已手动暂停。恢复后仍需手动推进。',
       completed:'本次模拟已完成。真实结果仍需依据独立复测报告核实。',
       failed:'本次模拟已停批。请查看失败项目，复核回退条件与验收要求。',
@@ -305,9 +305,11 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
     else if(active(run)&&run.state!=='pending'&&time<run.starts)hint=`模拟窗口尚未开始，${stamp(run.starts)} 后可推进。`;
     const scenario=allowed('reconcile')?'reconcile':allowed('step')?'step':'';
     const options=Object.entries(scenarios).filter(([k])=>scenario==='step'||!['timeout','missing'].includes(k));
+    const sequential=scenario==='step'&&run.state==='running'&&wave.number<run.waves.length;
     const form=scenario?`<form id="ro-${scenario}" class="ro-stack" autocomplete="off">
       <label class="field">${scenario==='step'?'预设模拟场景':'补证模拟场景'}<select name="scenario" required>
         ${options.map(([k,v])=>option(k,v)).join('')}</select></label>
+      ${sequential?`<label class="check"><input type="checkbox" name="sequence">按所选场景连续模拟剩余 ${run.waves.length-wave.number+1} 批，遇异常或缺证停止</label>`:''}
       ${scenario==='reconcile'?noteField():''}${errorSlot}
       ${submitButton(scenario==='step'?`模拟${waveTitle(wave.number)} · ${wave.vids.length} 项`:'在原批次模拟补证')}</form>`:'';
     const tools=['pause','resume','cancel'].filter(allowed).map(key=>button(key,actions[key],key==='cancel'?'ghost':'')).join('');
@@ -325,6 +327,7 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
   }
   function waveBlock(w,items,latest,next){
     const content=w.vids.map(id=>`<div class="ro-target">${itemLine(items.get(id))}
+      ${manage()&&run.state==='completed'?link('repairs/new',id,'另行发起整改工单 ↗'):''}
       ${w.checks.filter(c=>c.vid===id).map((check,i)=>result(check,i>0)).join('')}</div>`).join('');
     return `<details class="ro-wave" ${w===latest?'id="ro-latest"':''} ${w===latest||w===next?'open':''}><summary>
       <b>${waveTitle(w.number)}</b> · ${w.vids.length} 项 ${mark(waveStates,w.state)}
@@ -446,7 +449,11 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
     saving=true;
     try{
       checkWorkspace(state,board.scope,board.actor);
-      const body=payload(action,form,v),result=await post(action,body);
+      const body=payload(action,form,v);
+      // The pilot always ends at a manual checkpoint. Only a new, explicit choice
+      // can continue the remaining waves, each with its own authorization check.
+      const sequence=action==='step'&&run.state==='running'&&!!form.elements.sequence?.checked;
+      const result=await post(action,body);
       if(!current(n))return;
       checkWorkspace(state,board.scope,board.actor);
       if(dialog&&visible())closeModal();
@@ -474,6 +481,21 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
       }
       if(result.rev<=body.rev||result.plan.digest!==run.plan.digest)throw Error('模拟计划已变化，请刷新后核对。');
       run=result;detail();
+      if(sequence){
+        let remaining=run.waves.filter(w=>w.state==='waiting').length;
+        while(remaining-- > 0&&current(n)&&run.state==='running'&&allowed('step')){
+          const wave=nextWave(),version=run.rev;
+          checkWorkspace(state,board.scope,board.actor);
+          $('ro-controls').innerHTML=card('连续模拟',`<p>核对第 ${wave.number} 批，离开本页将停止后续批次。</p>`);
+          const item=await post('step',{id:run.id,rev:version,scenario:body.scenario});
+          if(!current(n))return;
+          checkWorkspace(state,board.scope,board.actor);
+          validateRun(item,run.id);
+          if(item.rev!==version+1||item.plan.digest!==run.plan.digest||
+              item.waves[wave.number-1]?.state==='waiting')throw Error('批次状态已变化，请刷新后核实。');
+          run=item;detail();
+        }
+      }
       $('ro-controls').scrollIntoView({block:'nearest'});
       toast(`${actions[action]}已记录 · ${label(states,run.state)}`);
     }catch(error){
@@ -483,6 +505,10 @@ export function createRollouts({state,api,modal,closeModal,toast,route}){
         $('ro-result').textContent='';
         const alert=$('ro-preview').querySelector('.ro-error');
         alert.textContent=error.message+' 请重新预检。';alert.scrollIntoView({block:'nearest'});return;
+      }
+      if(action==='step'&&!visible()&&run){
+        detail();
+        return toast('连续模拟已停止，请刷新核对原批次。'+error.message,true);
       }
       if(!slot||!visible())return toast(error.message,true);
       slot.textContent=error.message;slot.scrollIntoView({block:'nearest'});

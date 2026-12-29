@@ -24,6 +24,8 @@ node scripts/verify_repairs_ui.cjs
 node scripts/verify_repair_flow.cjs
 node scripts/verify_governance_ui.cjs
 node scripts/verify_governance.cjs
+node scripts/verify_rollouts_ui.cjs
+node scripts/verify_rollouts.cjs
 ```
 
 多租户和集群测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。

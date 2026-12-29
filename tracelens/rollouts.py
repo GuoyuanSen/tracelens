@@ -20,23 +20,13 @@ CREATE INDEX IF NOT EXISTS rollout_live ON inc_rollout_runs(scope,live);
 CREATE TABLE IF NOT EXISTS inc_rollout_templates (
     scope TEXT, id TEXT, doc TEXT NOT NULL, PRIMARY KEY(scope,id));
 """
-LIVE = {'pending', 'ready', 'running', 'paused'}
+LIVE = rollout.LIVE
 CONTROL = ('investigate', 'automate')
 ACTIONS = ('step', 'pause', 'resume', 'reconcile', 'cancel')
 MAX_SELECTION = 50
 MAX_TEMPLATES = 50
 MAX_RUNS = 500
 WINDOW = 30 * 86400
-
-
-def template(value):
-    if not isinstance(value, dict):
-        raise AppError('请填写变更核对模板。')
-    return dict(name=_required(value.get('name'), 80, '模板名称'),
-                batch_size=number(value.get('batch_size'), 1, 10),
-                precheck=_required(value.get('precheck'), 500, '变更预检查', True),
-                rollback=_required(value.get('rollback'), 500, '回退条件', True),
-                acceptance=_required(value.get('acceptance'), 500, '验收要求', True))
 
 
 def selection(body):
@@ -119,7 +109,7 @@ class Rollouts:
         for vid, item in items.items():
             if canonical_asset_id(item['asset_id']) in occupied:
                 blocked[vid] = '同一资产已有未结束的模拟计划。'
-        return fix_planner.build_plan([items[v] for v in vids], blocked, template(body.get('template')))
+        return fix_planner.build_plan([items[v] for v in vids], blocked, body.get('template'))
 
     def _sync(self, db, scope, runs, now):
         # Re-check only approved candidates. A blocked row can never be promoted
@@ -171,7 +161,7 @@ class Rollouts:
                 raise AppError('模板已删除或不存在。', 404)
             db.execute('DELETE FROM inc_rollout_templates WHERE scope=? AND id=?', (scope, key))
             return dict(ok=True)
-        spec = template(body.get('template'))
+        spec = fix_planner.validate_template(body.get('template'))
         if len(saved) >= MAX_TEMPLATES:
             raise AppError('模板数量达到上限，请先移除不需要的模板。', 409)
         if any(t['name'].casefold() == spec['name'].casefold() for t in saved):
