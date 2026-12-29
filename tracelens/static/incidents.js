@@ -111,6 +111,7 @@ export function createIncidents({state,api,modal,toolModal,closeModal,toast,rout
       <button type="button" class="button small" data-action="ic-tool" data-key="chain" aria-haspopup="dialog">${icon('monitor')}资产画像</button>
       <details class="tl-extra ic-more"><summary class="button ghost small">更多 ▾</summary><div class="panel">
         ${anchor(first,'来源档案')}
+        <a class="ic-link" href="#vulns/event/${esc(t.id)}">关联漏洞 ↗</a>
         ${write?`<a class="ic-link" href="#collab/new/${esc(first.case)}/${esc(first.snapshot)}">协同调查 ↗</a>
           ${can('model')&&state.config.ai_ready&&!state.config.offline&&state.config.mode!=='demo'?btn('preview','模型复核','','ghost small'):''}
           ${open?btn('merge','合并','','ghost small')+(t.count>1?btn('split','拆分','','ghost small'):''):''}

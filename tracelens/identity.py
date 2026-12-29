@@ -71,6 +71,19 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/vulns' or path.startswith('/api/vulns/'):
+        if (method,path) in (('GET','/api/vulns'),('POST','/api/vulns/detail')):
+            return set()
+        if method=='POST':
+            if path in ('/api/vulns/preview','/api/vulns/import','/api/vulns/demo','/api/vulns/update','/api/vulns/batch'):
+                return {'investigate'}
+            if path in ('/api/vulns/intel','/api/vulns/sync'):
+                return {'configure','investigate'}
+            if path in ('/api/vulns/preview_model','/api/vulns/ai'):
+                return {'model','investigate'}
+            if path=='/api/vulns/export':
+                return {'export'}
+        raise AppError('未知漏洞管理操作。',404)
     if path.startswith('/api/autonomy/'):
         return set() if path=='/api/autonomy/query' else {'automate','investigate'}
     if path=='/api/mssp/query':
