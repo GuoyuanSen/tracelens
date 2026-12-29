@@ -177,7 +177,7 @@ export function mount({api,node,say,refresh}){
       const row=node('div','','monitor-detail');row.append(node('span',key),node('b',value));source.append(row);
     }
     const guide=node('a','查看监控部署指南 ↗','jump');
-    guide.href='https://github.com/GuoyuanSen/tracelens/blob/v2.6.0/docs/kubernetes.md';
+    guide.href='https://github.com/GuoyuanSen/tracelens/blob/v2.7.0/docs/kubernetes.md';
     guide.target='_blank';guide.rel='noreferrer';source.append(guide);
     panel.append(box('近一小时调度趋势',figure),box('Prometheus 采集',source));
     const checks=[

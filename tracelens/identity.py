@@ -117,6 +117,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/runbooks/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/correlations' or path.startswith('/api/correlations/'):
+        if (method,path)==('GET','/api/correlations'):
+            return set()
+        if method=='POST' and path in ('/api/correlations/confirm', '/api/correlations/dismiss', '/api/correlations/reopen'):
+            return {'investigate'}
+        if method=='POST' and path in ('/api/correlations/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

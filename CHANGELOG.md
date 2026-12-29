@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.7.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.7.0) · 跨平台事件关联
+
+- 按资产身份、已有指标和时间顺序归并多平台证据，展示匹配与冲突原因。
+- 对候选关联进行人工确认、排除或重开，证据变化后重新核对。
+- 保留原始事件标识的授权内回链和去敏汇总，明确区分线索与人工结论。
+
+[使用指南](docs/correlations.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.6.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.6.0) · 安全运营知识库
 
 - 将已授权的经验整理为有来源、适用条件与复核期限的知识条目。
