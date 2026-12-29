@@ -16,7 +16,8 @@ export function createChain({state,api,modal}){
     return `<section class="sec-stack"><div class="panel sec-card"><h2 tabindex="-1">${esc(x.ip)}　风险关注分 ${x.score} / 100</h2>
       ${current?`<small>${esc(x.stable||'身份待核')} · ${esc(x.node)} · 关联 ${x.events} 起事件</small>`:''}
       <div class="sec-metrics">${Object.entries(x.parts).map(([k,n])=>`<div><small>${esc(k)}</small><strong>+${n}</strong></div>`).join('')}</div>
-      <p>关注分基于资产的全部历史告警，用于排序，不代表失陷概率。${x.partial?'部分来源覆盖不全。':''}${x.isolated?'身份不足，单条展示。':''}</p></div>
+      <p>关注分基于资产的全部历史告警，用于排序，不代表失陷概率。${x.partial?'部分来源覆盖不全。':''}${x.isolated?'身份不足，单条展示。':''}</p>
+      ${x.stable&&!x.isolated?`<a class="ic-link" href="#vulns/asset/${esc(x.key)}">查看关联漏洞 ↗</a>`:''}</div>
       <div class="panel sec-card"><h2>处置历史</h2>${d.tasks.map(t=>`<div class="sec-line"><div>${esc(t.goal)} · ${esc(t.owner)}
       <small>${stamp(t.created)} · 共 ${t.cycles} 轮 · ${esc(t.review||t.receipt||'等待办理')}</small></div><a href="#remedy/${t.eid}">查看回执与验证 ↗</a></div>`).join('')||'<p>暂无关联处置</p>'}</div>
       <div class="panel sec-card"><h2 class="ic-facts" tabindex="-1">行为时间线 · ${x.count} 条</h2>
