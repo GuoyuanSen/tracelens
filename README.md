@@ -1,4 +1,4 @@
-![TraceLens 威胁透镜 2.1 · AI 安全调查与运营平台](docs/brand/banner-v2.svg)
+![TraceLens 威胁透镜 2.2 · AI 安全调查与运营平台](docs/brand/banner-v2.svg)
 
 # TraceLens · 威胁透镜
 
@@ -6,7 +6,7 @@
 
 TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级，发起整改工单，跟踪回执和复测结果。关闭后出现新的受影响报告时，团队可以对照历史证据核实复发。暂时无法整改的风险可指定责任人和期限，提交例外审批。支持本地离线演练与内网团队部署，保留告警降噪、多 Agent 调查、处置验证和审批回放。
 
-[下载 v2.1.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.2) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.2.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,13 +14,13 @@ TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Windows-x64-v2.1.2-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-macOS-arm64-v2.1.2.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-macOS-x64-v2.1.2.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Local-v2.1.2.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Team-v2.1.2.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Windows-x64-v2.2.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-macOS-arm64-v2.2.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-macOS-x64-v2.2.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Local-v2.2.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Team-v2.2.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.2)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
 
 ## 复发检测与例外审批
 
@@ -176,7 +176,7 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
-升级到 v2.1.2 前请先停写并备份。保留原数据目录和 MCP 配置。SQLite 启动时自动创建复发与例外表。PostgreSQL 请先执行 v2.1.2 初始化任务，再更新所有同版 Web 和 Worker。旧的接受风险和误报记录保留原状，不会补造审批。复发检测从新版确认导入的报告开始。
+升级到 v2.2.0 前请先停写并备份。保留原数据目录和 MCP 配置。SQLite 启动时自动创建复发与例外表。PostgreSQL 请先执行 v2.2.0 初始化任务，再更新所有同版 Web 和 Worker。旧的接受风险和误报记录保留原状，不会补造审批。复发检测从新版确认导入的报告开始。
 
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)

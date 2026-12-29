@@ -135,7 +135,7 @@ async function verify(page){
   const navigate=async hash=>{
     await page.evaluate(h=>{location.hash=h},hash);
     await page.waitForFunction(h=>document.querySelector('.vl-board h1')?.textContent===h,
-      hash==='vulns/triage'?'AI 漏洞研判':hash==='vulns/plans'?'修复建议中心':'漏洞管理中心');
+      hash==='vulns/triage'?'AI 漏洞研判':hash==='vulns/plans'?'AI 修复中心':'漏洞管理中心');
   };
   const count=action=>calls.filter(c=>c.action===action).length;
   const esc=()=>page.keyboard.press('Escape');
@@ -200,6 +200,8 @@ async function verify(page){
   await tab('assets');await see('#vl-panel a[href="#chain//key-0/1"]');
   await tab('events');await see('#vl-panel a[href="#incidents/event-0"]');
   await tab('plan');await assertText('#vl-panel','核对回退方案');
+  assert.equal(await el('#vl-model [name=role]').inputValue(),'remediation');
+  await assertText('#vl-panel','不能改写目标版本');
   await tab('overview');
   await el('#vl-update [name=status]').selectOption('resolved');await submit('update');
   await assertText('.vl-error','请填写操作说明');

@@ -10,7 +10,7 @@ const historyLabels={repair_create:'发起整改',repair_submit:'提交回执',r
   repair_move:'改派工单',repair_cancel:'撤销工单',repair_close:'复核关闭',repair_stale:'依据已更新',repair:'整改工单',import:'导入记录',update:'更新记录',status:'变更状态',owner:'分配责任人',favorite:'收藏变更',batch:'本地批量研判',export:'导出报告',ai:'模型补充',preview_model:'预览模型请求',intel:'导入情报',sync:'同步情报'};
 const roles={analyst:'漏洞分析',risk:'风险评估',remediation:'修复建议',reviewer:'复核'};
 const sources={kev:'CISA KEV',epss:'FIRST EPSS',nvd:'NVD'};
-const titles={home:'漏洞管理中心',triage:'AI 漏洞研判',plans:'修复建议中心'};
+const titles={home:'漏洞管理中心',triage:'AI 漏洞研判',plans:'AI 修复中心'};
 const tabs={overview:'概况',ai:'AI 研判',assets:'影响资产',events:'关联事件',plan:'修复建议',history:'操作记录'};
 const label=(dict,key)=>Object.hasOwn(dict,key)?dict[key]:'未知';
 const priority=r=>r.risk?.priority||'pending';
@@ -151,6 +151,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   const submitting=new WeakSet();
   const can=cap=>!state.account||(!state.identity?.roles?.includes('auditor')&&state.permissions?.includes(cap));
   const edit=()=>can('investigate');
+  const managePlans=()=>edit()&&can('automate')&&(!state.account||state.identity?.admin||state.identity?.roles?.includes('lead'));
   const intel=()=>edit()&&can('configure')&&!data.demo;
   const online=()=>!data.demo&&!state.config.offline;
   const hasModel=()=>state.config.ai_ready!==false||data.profiles?.length>0;
@@ -215,7 +216,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     const n=selected.size;
     return `<small aria-live="polite">${n?'已选 '+n+' / 50':''}</small>${n?button('deselect','取消选择','','vl-text'):''}
       ${edit()?button('batch',icon('agent')+' 批量研判','',`button small ${section==='triage'?'primary':''}`,n?'':'disabled title="请先选择记录，最多 50 条"'):''}
-      ${can('export')?button('export',icon('download')+' 导出','',`button small ${section==='plans'?'primary':''}`,n?'':'disabled title="请先选择记录，最多 50 条"'):''}`;
+      ${managePlans()&&(n||section==='plans')?`<a class="button small primary" href="#rollouts/new${n?'/'+esc([...selected].join(',')):''}">生成修复方案</a>`:''}
+      ${can('export')?button('export',icon('download')+' 导出','','button small',n?'':'disabled title="请先选择记录，最多 50 条"'):''}`;
   }
   function toolbar(rows,count){
     const owners=distinct(rows.map(r=>r.owner)).sort((a,b)=>a.localeCompare(b,'zh-CN'));
@@ -286,6 +288,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     page=Math.max(1,Math.min(pages,page));
     visible=items.slice((page-1)*size,page*size);
     const content=`${link?`<div class="vl-line vl-context">${link.type==='asset'?'关联资产':'关联事件'} · ${esc(link.id)} · ${rows.length} 条记录<a href="#vulns">查看全部</a></div>`:''}
+      ${section==='plans'?`<div class="vl-line vl-context"><span>选择同一维护窗口的记录，核对目标版本、回退条件和试点批次。仅模拟，不会修改设备。</span>
+        <a href="#rollouts">查看自动化整改 ↗</a></div>`:''}
       ${overview(rows)}<section class="panel vl-results" id="vl-results" tabindex="-1">
       ${toolbar(rows,filtered.length)}
       ${visible.length?`<div class="table-wrap">${view==='assets'?grouped():list()}</div>
@@ -369,14 +373,18 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     if(!edit()||!can('model'))return '当前账号没有模型补充权限。';
     return '当前没有可用的模型配置。'+(can('configure')?'<a href="#management/models">管理模型 ↗</a>':'请联系管理员配置模型。');
   }
+  function modelForm(fix){
+    const message=fix?'模型只选择需要优先核对的修复事项，不能改写目标版本、审批或模拟结果。':'可按角色选择模型。';
+    const role=fix?'<input type="hidden" name="role" value="remediation">':field('role','研判角色',choices(roles,section==='plans'?'remediation':'analyst'));
+    return pane(fix?'修复方案复核 · 可选模型':'单次模型补充',model()?`<small>${message}先在本地预览脱敏内容，确认后仅调用一次。结果只在当前详情中展示。</small>
+      <form id="vl-model" autocomplete="off">${role}
+        ${field('profile','模型配置（可选）',(state.config.ai_ready===false?'':option('','默认配置',''))+(data.profiles||[]).filter(p=>p.id!=='default'||!state.config.ai_ready).map(p=>option(p.id,p.name)).join(''))}
+        ${submitButton('预览外发内容')}</form>`:`<p>${modelUnavailable()}</p>`);
+  }
   function aiTab(){
     return `${pane('本地研判',evaluation(detail.review))}
       ${supplement?pane('模型补充 · 仅供复核',evaluation(supplement)+`<details><summary>补充建议</summary>${plan(supplement)}</details>`):''}
-      ${pane('单次模型补充',model()?`<small>可按角色选择模型。先在本地预览脱敏内容，确认后仅调用一次。结果只在当前详情中展示。</small>
-        <form id="vl-model" autocomplete="off">${field('role','研判角色',choices(roles,'analyst'))}
-          ${field('profile','模型配置（可选）',(state.config.ai_ready===false?'':option('','默认配置',''))+(data.profiles||[]).filter(p=>p.id!=='default'||!state.config.ai_ready).map(p=>option(p.id,p.name)).join(''))}
-          ${submitButton('预览外发内容')}</form>`:
-        `<p>${modelUnavailable()}</p>`)}
+      ${modelForm(false)}
       ${basisNote()}`;
   }
   function basisNote(){
@@ -401,9 +409,12 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       <a href="#incidents/${esc(encodeURIComponent(e.id))}">查看事件 ↗</a></div>`).join('')||'<p>没有可核对的本地事件。缺少关联不代表没有风险。</p>'}</div>`);
   }
   function planTab(r){
+    const focus=supplement?.agents?.find(a=>a.role==='remediation');
     return `${pane('修复依据',facts([['当前版本',r.version],['来源修复版本',r.fixed_version]])+
       `<p>${esc(r.mitigation||'来源未提供缓解措施')}</p>${r.advisory?(data.demo?'演练公告 · 虚构示例':ref(r.advisory)):''}`)}
-      ${pane('本地建议 · 需人工复核',`<small>以下内容用于制定变更计划，不会执行修复。</small>${warning(detail.review.warnings)}${plan(detail.review)}`)}`;
+      ${pane('本地建议 · 需人工复核',`<small>以下内容用于制定变更计划，不会执行修复。</small>${warning(detail.review.warnings)}${plan(detail.review)}`)}
+      ${focus&&supplement.focusRole==='remediation'?pane('模型复核重点',`<p id="vl-focus">${esc(focus.conclusion)}</p>${bullets(focus.refs)}`):''}
+      ${modelForm(true)}`;
   }
   function historyTab(r){
     const last=r.last_repair_id?`<p><a href="#repairs/detail/${esc(r.last_repair_id)}">查看上次整改工单 ↗</a></p>`:'';
@@ -415,7 +426,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     const content={overview:overviewTab,ai:aiTab,assets:assetTab,events:eventsTab,plan:planTab,history:historyTab};
     drawer.innerHTML=`<div class="vl-drawer-top"><div class="vl-line">
       <div class="actions">${pr(r)}${status(r)}<b>${esc(r.cve||'无编号')}</b></div>
-      <div class="actions">${repairAction(r)}${governanceActions(r)}${can('export')?button('export-one',icon('download')+' 导出'):''}
+      <div class="actions">${repairAction(r)}${governanceActions(r)}
+        ${managePlans()&&!r.exception_id&&!r.repair_id&&['open','reviewing'].includes(r.status)?`<a class="button small" href="#rollouts/new/${esc(r.id)}">生成修复方案</a>`:''}${can('export')?button('export-one',icon('download')+' 导出'):''}
         ${button('close','×','','vl-close','aria-label="关闭漏洞详情"')}</div></div>
       <h2 id="vl-caption" title="${esc(r.title)}">${esc(r.title||r.cve||'漏洞详情')}</h2>
       <small>${esc([assetName(r),r.ip,r.component,r.version].filter(Boolean).join(' · '))}</small></div>
@@ -686,7 +698,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       try{
         const result=await post('ai',body);
         if(!valid())return;
-        closePopup();supplement=result;detail.refreshHistory=true;drawTab();
+        closePopup();supplement={...result,focusRole:body.role};detail.refreshHistory=true;drawTab();
+        if(tab==='plan')return $('vl-focus')?.scrollIntoView({block:'nearest'});
         drawer.querySelector('.vl-agents')?.parentElement.nextElementSibling?.scrollIntoView({block:'nearest'});
       }catch(error){
         if(valid())closePopup();

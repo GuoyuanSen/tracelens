@@ -22,6 +22,7 @@ from .remedy import Remedy
 from .vulns import Vulnerabilities
 from .repairs import Repairs, active_order
 from .governance import Governance
+from .rollouts import Rollouts
 from .chain import Chain
 from .value import Value
 from .copilot import Copilot
@@ -50,6 +51,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
+         '/rollouts.css': ('rollouts.css','text/css; charset=utf-8'),
          '/governance.js': ('governance.js','text/javascript; charset=utf-8'),
          '/governance.css': ('governance.css','text/css; charset=utf-8'),
          '/repairs.js': ('repairs.js','text/javascript; charset=utf-8'),
@@ -149,6 +152,7 @@ class Application:
         self.repairs = Repairs(self)
         self.vulns.store.active_order = active_order
         self.governance = Governance(self)
+        self.rollouts = Rollouts(self)
 
     def client(self):
         config = self.storage.config()
@@ -190,6 +194,8 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/rollouts':
+            return self.rollouts.dashboard()
         if path=='/api/governance':
             return self.governance.dashboard()
         if path in ('/api/vulns','/api/repairs'):
@@ -291,6 +297,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/rollouts/') and path.count('/')==3:
+            return self.rollouts.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/governance/') and path.count('/')==3:
             return self.governance.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith(('/api/vulns/','/api/repairs/')):
