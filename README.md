@@ -6,7 +6,7 @@
 
 TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。团队可以核对证据、生成修复方案，在变更前演练试点和分批整改，再通过工单跟踪实际回执、独立复测和复发情况。支持本地离线使用和团队私有部署。
 
-[下载 v2.2.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0) · [AI 修复与模拟](#ai-修复与自动化整改) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.2.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.1) · [集成中心](#集成中心) · [AI 修复与模拟](#ai-修复与自动化整改) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,17 +14,23 @@ TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Windows-x64-v2.2.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-macOS-arm64-v2.2.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-macOS-x64-v2.2.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Local-v2.2.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.0/TraceLens-Team-v2.2.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.1/TraceLens-Windows-x64-v2.2.1-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.1/TraceLens-macOS-arm64-v2.2.1.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.1/TraceLens-macOS-x64-v2.2.1.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.1/TraceLens-Local-v2.2.1.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.2.1/TraceLens-Team-v2.2.1.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.1)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+
+## 集成中心
+
+打开 **资产与风险 → 集成中心**，选择已有整改工单，绑定 Jira、ServiceNow、GitLab CI、Jenkins 的指定记录，或导入通用 Webhook、补丁管理回执。核对同步状态与时间，回到原工单办理复测。所有连接默认由部署方配置，定时读取需单独开启。
+
+[接入指南与演练](docs/integrations.md) · [私有配置](docs/integration-config.md)
 
 ## AI 修复与自动化整改
 
-v2.2.0 新增 **分批整改模拟**。它用已有报告生成修复计划，帮助团队在实际变更前检查范围、审批和异常处理。**全程不连接目标设备，不下发补丁，也不会将模拟结果写为已修复。**
+**分批整改模拟**。它用已有报告生成修复计划，帮助团队在实际变更前检查范围、审批和异常处理。**全程不连接目标设备，不下发补丁，也不会将模拟结果写为已修复。**
 
 1. 从 **资产与风险 → AI 修复中心** 载入合成演练数据，选择记录，点 **生成修复方案**。
 2. 核对目标版本、依赖和回退条件，将试点后每批项数改为 1，点 **预检并预览批次**。材料不全或重复安排的记录会列出原因。
@@ -202,7 +208,7 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
-升级到 v2.2.0 前请停写并备份，保留原数据目录和 MCP 配置。SQLite 首次启动自动建立模拟计划表和模板表。PostgreSQL 请先运行 v2.2.0 初始化任务，再更新全部同版 Web 和 Worker。历史漏洞、工单和例外继续使用，旧审批不能授权新的模拟。详见[升级步骤](docs/deployment.md)。
+升级到 v2.2.1 前请停写并备份。保留原数据目录和 MCP 配置。请按[升级步骤](docs/deployment.md)完成存储初始化并部署同版 Web 与 Worker。
 
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)

@@ -1,0 +1,40 @@
+name: Verify release assets
+run-name: Prepare ${{ inputs.tag }} from ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on main
+        type: string
+        required: true
+      commit:
+        description: Full tested commit SHA
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: prepare-release-assets
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main' && github.sha == inputs.commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify offline editions
+        run: python scripts/package.py
+      - name: Verify matching builds and prepare a draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: python scripts/release_draft.py

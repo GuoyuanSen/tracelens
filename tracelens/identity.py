@@ -71,6 +71,12 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/integrations' or path.startswith('/api/integrations/'):
+        if (method,path)==('GET','/api/integrations'):
+            return set()
+        if method=='POST' and path in ('/api/integrations/bind', '/api/integrations/sync', '/api/integrations/pause', '/api/integrations/resume'):
+            return {'investigate','automate'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

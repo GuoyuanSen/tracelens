@@ -302,7 +302,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   }
   function detail(focus){
     mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`)+summary()+
-      `<div class="rp-columns"><div class="rp-stack">${receipt()}
+      `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>`:''}${receipt()}
         ${order.verification?proof(order.verification,order.stale):''}${review()}</div>
         <div class="rp-stack">${report(order.baseline,order.vid)}${timeline(order.history)}</div></div>`);
     const time=$('rp-verify')?.elements.observed_at;

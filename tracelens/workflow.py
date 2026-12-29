@@ -672,6 +672,8 @@ class Workflows(Handoffs):
                 self.app.exceptions.tick(current)
             if hasattr(self.app,'repairs'):
                 self.app.repairs.tick(current)
+            if hasattr(self.app,'integrations'):
+                self.app.integrations.tick(current)
             self.pump(current)
         scope=self.app.watch.source()
         now=int(time.time())

@@ -6,6 +6,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/release-notes.md','tracelens/integrations.py','tracelens/integration_registry.py',
+    'tracelens/integration_tickets.py','tracelens/integration_builds.py','tracelens/static/integrations.js',
+    'tracelens/static/integrations.css','docs/integrations.md','docs/integration-config.md',
+    'docs/integration-tickets.md','docs/integration-builds.md','docs/integration-sync.md',
     'tracelens/rollouts.py','tracelens/fix_planner.py','tracelens/rollout.py',
     'tracelens/rollout_approval.py','tracelens/fix_outcomes.py',
     'tracelens/static/rollouts.js','tracelens/static/rollouts.css','docs/rollouts.md',

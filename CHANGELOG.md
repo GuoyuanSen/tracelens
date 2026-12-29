@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.2.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.1) · 企业平台接入与整改结果同步
+
+- 集成中心支持关联 Jira、ServiceNow、GitLab CI 与 Jenkins 的已有记录，导入通用 Webhook 和补丁回执。
+- 按授权手动或定时读取任务结果，保留同步时间、状态和历史，可暂停和恢复。
+- 外部成功只作为核对依据，工单关闭仍需要独立复测与人工验收。
+
+[使用指南](docs/integrations.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.2.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.0) · AI 漏洞修复与自动化整改
 
 - AI 修复中心从已有报告生成结构化修复方案。预检目标、版本依据、重复资产、未结工单和例外。支持复用核对模板及可选的单次模型复核。
