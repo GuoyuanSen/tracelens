@@ -1,0 +1,125 @@
+/* Integration evidence, scoped to the board and its confirmation dialog. */
+#main:has(#ix-board){padding-top:clamp(14px,2vh,24px)}
+#ix-board,.ix-modal{font-size:13px;color:var(--text);line-height:1.65;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#ix-board,.ix-stack,.ix-card,.ix-empty,.ix-catalog{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:14px}
+#ix-board :is(h1,h2,h3,b),.ix-modal b{color:var(--ink)}
+#ix-board h1{font-size:clamp(22px,1.7vw,28px);letter-spacing:0}
+#ix-board :focus-visible,.ix-modal :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#ix-board .actions,.ix-line,.ix-info{display:flex;align-items:center;gap:9px;min-width:0}
+.ix-line{justify-content:space-between;flex-wrap:wrap}
+.ix-head p,.ix-pager,.ix-empty p{color:var(--muted)}
+.ix-head p{margin-top:4px}
+.ix-head .button{min-height:35px;padding-inline:13px}
+.ix-head .button:has(.icon:only-child){padding-inline:9px}
+.ix-columns{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);align-items:start;gap:16px}
+.ix-card,.ix-catalog{padding:18px 20px}
+.ix-clip{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-empty{justify-items:center;text-align:center;gap:8px;padding:clamp(38px,8vh,86px) 20px}
+.ix-empty h3{font-size:17px}
+.ix-empty>.icon{width:36px;height:36px;margin-bottom:8px;color:var(--accent)}
+.ix-info,.ix-notice,.ix-error{padding:10px 13px;border-radius:7px}
+.ix-info{background:var(--inset)}
+.ix-info .icon{color:var(--accent)}
+.ix-notice{color:var(--warn);background:var(--warning-fill)}
+.ix-error{color:var(--critical);background:var(--danger-fill)}
+.ix-error:empty{display:none}
+.ix-metrics,.ix-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ix-metric,.ix-adapter{display:grid;align-items:center;text-align:left;color:var(--text);min-width:0}
+.ix-metric{grid-template-columns:auto 1fr auto;gap:10px;padding:14px clamp(12px,1.35vw,24px)}
+.ix-metric strong{font-size:clamp(24px,1.9vw,32px);color:var(--ink);line-height:1.25}
+.ix-metric .icon{width:20px;height:20px;color:var(--blue)}
+.ix-metric[data-key=review] :is(.icon,strong){color:var(--warn)}
+.ix-metric[data-key=automatic] .icon{color:var(--accent)}
+.ix-metric[data-key=paused] .icon{color:var(--violet)}
+.ix-catalog{gap:10px;padding-block:14px 17px}
+#ix-guide{display:block}
+.ix-catalog .button.small{min-height:24px;padding-block:0}
+.ix-catalog .button .icon{width:15px;height:15px}
+.ix-tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.ix-adapter{grid-template-columns:auto minmax(0,1fr);padding:10px 12px;column-gap:10px;border:1px solid var(--edge);border-radius:8px;background:var(--inset)}
+.ix-adapter .icon{grid-row:1/3;width:21px;height:21px;color:var(--blue)}
+.ix-adapter:is([data-key=gitlab],[data-key=jenkins]) .icon{color:var(--violet)}
+.ix-adapter:is([data-key=webhook],[data-key=patch]) .icon,.ix-on{color:var(--accent)}
+.ix-adapter b,.ix-adapter small{white-space:nowrap}
+.ix-adapter[aria-pressed=true],.ix-metric[aria-pressed=true]{border-color:var(--teal-edge);background:var(--positive-fill)}
+.ix-adapter:hover,.ix-metric:hover{border-color:var(--accent)}
+.ix-toolbar{padding:14px 18px}
+#ix-board :is(input:not([type=checkbox],[type=radio]),select),.ix-modal input[type=file]{min-height:35px;padding:6px 10px;font-size:13px}
+#ix-filter input{width:clamp(205px,19vw,360px)}
+#ix-filter select{width:auto}
+#ix-filter .button.primary{min-height:35px;padding-block:5px}
+.ix-list .table-wrap{border-top:1px solid var(--edge);border-radius:0}
+.ix-table{table-layout:fixed;min-width:735px}
+.ix-table :is(th,td){padding:10px;vertical-align:middle}
+.ix-table :is(th,td):first-child{padding-left:18px;width:23%}
+.ix-table th:nth-child(2){width:85px}
+.ix-table th:nth-child(4){width:104px}
+.ix-table th:nth-child(5){width:188px}
+.ix-table th:last-child{width:62px}
+.ix-table small{display:block;margin-top:2px}
+.ix-table td:nth-child(5) .badge.red{margin-left:6px}
+.ix-title{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+.ix-title:hover{color:var(--accent);text-decoration:underline}
+.ix-pager,.ix-tools{padding:12px 18px;border-top:1px solid var(--edge)}
+.ix-order{display:grid;align-items:center;grid-template-columns:18px minmax(0,1fr) auto;gap:9px;border-top:1px solid var(--edge);padding:10px 8px;cursor:pointer}
+.ix-order input{width:16px;min-height:0;height:16px;margin:0;padding:0}
+.ix-order small{display:block;margin-top:3px}
+.ix-order>span:last-child{text-align:right}
+.ix-order:hover{background:var(--above)}
+.ix-order:has(:checked){background:var(--positive-fill)}
+#ix-selection{padding:11px 13px;border-radius:7px;background:var(--inset);margin-top:12px}
+#ix-selection p{margin-top:4px;white-space:pre-wrap}
+#ix-orders .ix-pager,.ix-tools{padding:12px 0 0}
+.ix-stack .field{gap:5px}
+.ix-stack textarea{min-height:88px;padding:8px 10px;resize:vertical;font:13px/1.5 var(--mono)}
+.ix-stack .check{align-items:flex-start;gap:7px}
+.ix-stack .check input{margin:3px 0 0}
+.ix-receipt{gap:7px}
+.ix-receipt pre{margin-block:6px;padding:8px;background:var(--inset);white-space:pre-wrap;border-radius:6px}
+.ix-receipt summary{color:var(--accent)}
+.ix-modal .actions:last-child{justify-content:flex-end}
+.ix-ref{font-size:18px}
+.ix-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:14px}
+.ix-facts dt{font-size:12px;color:var(--muted)}
+.ix-facts dd{margin:2px 0 0;color:var(--ink)}
+.ix-log{list-style:none;margin:0;padding:0}
+.ix-log li{position:relative;margin-left:5px;padding:0 0 17px 18px}
+.ix-log li:not(:last-child){border-left:1px solid var(--border)}
+.ix-log li:last-child{padding-bottom:0}
+.ix-log li:before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--border);box-shadow:0 0 0 3px var(--panel)}
+.ix-log li:first-child:before{background:var(--accent)}
+.ix-log p{margin-top:4px;white-space:pre-wrap}
+@media(max-height:800px){
+  #ix-board,.ix-columns,.ix-card,.ix-stack{gap:10px}
+  .ix-card,.ix-catalog,.ix-toolbar{padding:11px 16px}
+  .ix-metric{padding-block:10px}
+  .ix-table :is(th,td),.ix-order,.ix-adapter{padding-block:7px}
+}
+@media(max-width:1340px){
+  .ix-adapter{padding-inline:8px;column-gap:7px}
+  .ix-tiles,.ix-metrics{gap:8px}
+  .ix-catalog,.ix-card{padding-inline:14px}
+}
+@media(max-width:1180px){
+  .ix-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ix-adapter{grid-template-columns:auto auto 1fr;padding-inline:12px}
+  .ix-adapter small{justify-self:end}
+  .ix-adapter .icon{grid-row:auto;width:17px;height:17px}
+  .ix-metric{padding-inline:11px;gap:7px}
+  .ix-columns{grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr);gap:12px}
+}
+@media(max-width:820px){
+  .ix-columns{grid-template-columns:minmax(0,1fr)}
+  .ix-adapter{grid-template-columns:auto 1fr}
+  .ix-adapter .icon{grid-row:1/3}
+  .ix-adapter small{justify-self:start}
+}
+@media(max-width:660px){
+  .ix-tiles,.ix-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ix-adapter{padding-inline:7px}
+  .ix-metric .icon{display:none}
+  .ix-metric{grid-template-columns:1fr auto}
+}
+@media(forced-colors:active){
+  .ix-order:has(:checked),.ix-adapter[aria-pressed=true],.ix-metric[aria-pressed=true]{outline:1px solid Highlight}
+}
