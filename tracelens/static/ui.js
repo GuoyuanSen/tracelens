@@ -5,6 +5,10 @@ export function badge(text,tone='') {return `<span class="badge ${tone}">${esc(t
 export function inputField(label,name,value='',type='text',hint='',extra='') {return `<div class="field"><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra}>${hint?`<small>${hint}</small>`:''}</div>`;}
 
 const shapes = {
+  star:'M12 2 15 8.5 22 9.5 17 14.5 18.2 21.5 12 18 5.8 21.5 7 14.5 2 9.5 9 8.5Z',
+  chevron:'m9 6 6 6-6 6',
+  sidebar:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M9 3v18m7-12-3 3 3 3',
+  users:'M9 4a4 4 0 1 1-.01 0M2 20v-1a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5',
   home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
   sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   moon:'M21 14a9 9 0 0 1-11-11A9.4 9.4 0 1 0 21 14Z',

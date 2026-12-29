@@ -16,24 +16,31 @@ const eventTitle=e=>e.type==='dns'?e.blocked===true?'DNS 查询被拦截':e.bloc
 const code=j=>'TL-'+j.id.slice(0,7).toUpperCase();
 const empty=title=>`<div class="tl-empty">${icon('archive')}<h3>${title}</h3></div>`;
 
-export function welcome(){
+function demos(automate,hero=false){
+  return `<div class="actions tl-demos">
+    <button type="button" class="button ${hero?'primary':'small'}" data-action="ic-demo">${icon('alert')} 体验 2.0 合成事件</button>
+    ${automate?btn('demo',icon('desk')+' 体验离线调查','',hero?'':'small'):''}</div>`;
+}
+export function welcome(can){
+  // The unconfigured overview and agent routes also call welcome(), without a workspace.
+  if(!can)return `<div class="page-heading"><h1>${location.hash==='#agent'?'自主调查':'告警总览'}</h1></div>
+    <section class="empty panel"><h2>尚未连接数据源</h2><p>在工作台查看可用的演练和连接选项。</p>${link('home','返回工作台','primary')}</section>`;
   return `<div class="tl-startpage"><section class="tl-welcome">
     <div class="tl-pitch"><div class="tl-kicker">${icon('shield')} TRACELENS　/　威胁透镜</div>
       <h1>威胁调查工作台</h1>
-      <p>从一个 IP、域名或已有告警开始。关联网络、DNS 与终端证据，核实每个判断，和团队一起复盘。</p>
-      <div class="actions">${btn('demo','体验离线调查 '+icon('arrow'),'','primary')}
-        <a class="button" href="#settings">${icon('settings')} 连接数据源</a>
-        <a class="button" href="#fusion/import">导入证据</a></div>
-      <div class="tl-note">${icon('check')} 内置合成案例，无需 TDP 或模型密钥</div>
+      <p>用 2.0 合成事件查看告警归并、资产画像与攻击链。<br>也可以从离线调查开始，核对证据并完成人工复核。</p>
+      ${demos(true,true)}
+      <div class="tl-note">${icon('check')} 两种演练均使用合成数据，无需连接 TDP 或配置模型</div>
     </div><img class="tl-scene" src="/scene.svg" alt="DNS 解析、进程外连和拦截三条证据汇合到同一份调查"></section>
-    <section><div class="op-row tl-section"><h2>从场景开始</h2><a href="#market">浏览 20 个模板 →</a></div>
+    <section><div class="op-row tl-section"><h2>专项演练</h2><a href="#market">浏览模板市场 →</a></div>
     <div class="tl-scenarios">${[
       ['co-demo','agent','协同调查','多角色复核','核对解析、外连和拦截时间，查看支持与反对证据。'],
       ['tl-trial','playbooks','剧本编排','流程回放','跟随分支核查异常外连，定位调查过程中的证据缺口。'],
       ['tl-demo','desk','人工复核','审批演练','提交核查意见，尝试退回补证，完成后导出调查报告。']
     ].map(([act,i,title,label,desc])=>`<button class="panel tl-scene-card" data-action="${act}"><span class="op-row"><span class="tl-tile">${icon(i)}</span>${icon('arrow')}</span>
        <strong>${title}</strong><span>${desc}</span><small>${label}　↗</small></button>`).join('')}</div></section>
-    <div class="tl-guides"><a href="#incidents">${icon('alert')} 智能事件中心</a><a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
+    <div class="tl-guides">${can('configure')?`<a href="#settings">${icon('sources')} 连接数据源</a>`:''}
+    <a href="#fusion/import">${icon('archive')} 导入证据</a><a href="#incidents">${icon('alert')} 智能事件中心</a><a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
     <a href="#cases">${icon('archive')} 历史档案</a></div></div>`;
 }
 function headline(j){
@@ -108,9 +115,10 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     const data=await api('/api/workspace');
     if((state.config.mode==='demo')!==data.scope.startsWith('demo:'))throw new Error('平台已切换，请刷新浏览器获取当前工作区。');
     if(version!==state.routeVersion)return;
-    w=data;const d=w.desk;desk.attach(d);
-    const context=d.actor+'|'+w.scope;
-    if(d.actor!==state.identity.actor)throw new Error('账号已切换，请刷新后重新进入。');
+    const d=data.desk;
+    if(d.actor!==state.identity.actor||data.scope!==d.scope)throw new Error('账号或数据源已切换，请刷新后重新进入。');
+    w=data;desk.attach(d);
+    const context=JSON.stringify([state.tenant,state.account,d.actor,w.scope]);
     if(scope!==context){filter='all';term='';selected='';scope=context}
     const audit=d.roles.includes('auditor');
     const can=permission=>!state.account||state.permissions.includes(permission);
@@ -119,13 +127,13 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
       if(entry){selected=entry.id;pinned=''}
       else if(w.runs.some(r=>r.id===pinned&&['stopped','failed','finished','interrupted'].includes(r.status)))pinned='';
     }
-    if(!state.config.ready&&!state.config.offline&&!d.jobs.length&&!w.cases.length&&!w.runs.length&&!audit&&can('automate')&&!d.admin&&!d.lead&&!d.roles.length){
-      $('main').innerHTML=welcome();return;
+    if(!state.config.ready&&!state.config.offline&&!d.jobs.length&&!w.cases.length&&!w.runs.length&&!audit&&can('investigate')&&can('automate')&&!d.admin&&!d.lead&&!d.roles.length){
+      $('main').innerHTML=welcome(can);return;
     }
     state.identity={actor:d.actor,admin:d.admin,lead:d.lead,team:d.team,roles:d.roles,scope:w.scope};
     const unread=d.notices.filter(n=>!n.seen).length;
     const actions=audit?[['identity/audit','安全审计'],['desk/audit','操作审计'],['ops/team','协作统计']]:d.admin?[['identity/members','企业管理'],['system','系统检查'],['identity/audit','安全审计'],['ops','运营分析']]:
-      d.lead?[['desk/board','团队看板'],['ops/team','团队效率']]:[['overview','告警总览'],['market','模板市场']];
+      d.lead?[['desk/board','团队看板'],['ops/team','团队效率']]:[...(can('investigate')?[['overview','告警总览']]:[]),...(can('automate')?[['market','模板市场']]:[])];
     const subtitle=audit?'核对授权范围内的办理意见和事件记录':d.lead?'跟进团队积压、临期任务和协作进度':'核查证据、办理任务，继续最近的调查';
     const queue=`<div class="tl-grid"><section class="panel tl-queue">
         <div class="op-row"><h2>工作队列</h2><small>${w.active} 项未完成</small></div>
@@ -138,9 +146,10 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
       <p class="subtitle">${state.org?esc(state.org)+'　/　':''}${esc(role(d))}　/　${subtitle}</p></div><div class="actions">
       ${btn('reload',icon('refresh')+' 刷新')}${link('desk/notices','通知'+(unread?' · '+unread:''))}
       ${audit?link('desk/audit','审计记录','primary'):can('investigate')?btn('launch',icon('plus')+' 发起调查','','primary'):link('identity','账号与安全')}</div></div>
-      ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${can('configure')?link('settings','配置连接'):''} ${can('investigate')?link('fusion/import','导入证据'):''}</div>`:''}
-      <div class="tl-strip"><div class="actions">${link('incidents','智能事件中心','small ghost')}${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}</div>
-        <div class="actions">${!audit?(can('automate')?btn('demo','新建演练'):'')+link('desk',d.lead?'团队分派 ↗':'协作中心 ↗','small ghost'):''}</div></div>
+      ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${can('configure')?link('settings','配置连接'):''} ${!audit&&can('investigate')?link('fusion/import','导入证据'):''}</div>`:''}
+      <div class="tl-strip"><div class="actions">${link('incidents','智能事件中心','small ghost')}${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}
+          ${!audit?link('desk',d.lead?'团队分派 ↗':'协作中心 ↗','small ghost'):''}</div>
+        ${!audit&&can('investigate')?demos(can('automate')):''}</div>
       ${d.jobs.length?queue:inbox}${recent()}`;
     if(d.jobs.length){
       renderQueue();
