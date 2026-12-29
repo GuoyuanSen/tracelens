@@ -109,3 +109,15 @@ tracelens/
 ```
 
 详细设计见 [架构与边界](architecture.md)。
+
+## 企业治理与桌面验收
+
+在本地设置好上面的 Playwright 环境后，可按模块运行 `node scripts/verify_asset_flow.cjs` 等端到端流程。以下命令依次运行现有桌面回归，遇到错误后停止。脚本仅使用合成数据或临时工作区，部分流程会在回环地址启动短时服务。
+
+```bash
+for script in scripts/verify_*.cjs; do
+  node "$script" || exit 1
+done
+```
+
+运行前按需设置 `TL_SHOTS` 指向临时截图目录。请在隔离的 PostgreSQL 实例上验证跨租户用例，避免复用已部署的数据目录。参见[桌面验收](desktop-acceptance.md)、[查询规模测试](governance-scale.md)及[值守隔离](watch-resilience.md)。

@@ -64,19 +64,8 @@ function respond(name,b){
   r.rev++;r.history.push({at:now,action:name,actor:boot.identity.actor,note:b.note});return r;
 }
 
-// Before the shared router lands, install the same hooks in the in-memory fixture only.
 let app=read('app.js'),html=read('index.html'),shell=read('shell.js');
-if(!app.includes('createAssets')){
-  app="import {createAssets} from './assets.js';\n"+app
-    .replace('const rollouts=',"const assets=createAssets({state,api,modal,closeModal,toast,route});\nconst rollouts=")
-    .replaceAll('rollouts.destroy();','rollouts.destroy();assets.destroy();')
-    .replace("'repairs','rollouts','changes'","'repairs','rollouts','assets','changes'")
-    .replace("if(page==='rollouts')","if(page==='assets')return await assets.show(page,id,tab);\n    if(page==='rollouts')")
-    .replace("if(name.startsWith('ro-'))","if(name.startsWith('agv-'))return action(button,()=>assets.click(button));\n  if(name.startsWith('ro-'))")
-    .replace("if(form.id.startsWith('ro-'))","if(form.id.startsWith('agv-'))return assets.submit(form,values);\n    if(form.id.startsWith('ro-'))");
-  html=html.replace('</head>','<link rel="stylesheet" href="/assets.css"></head>');
-  shell=shell.replace("['vulns','漏洞管理中心']","['assets','资产治理'],['vulns','漏洞管理中心']");
-}
+
 function hold(name){
   const h={name};
   h.arrived=new Promise((resolve,reject)=>{

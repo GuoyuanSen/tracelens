@@ -53,17 +53,7 @@ function respond(name,b){
 
 // Exercise the shared shell even when the router is being developed in another worktree.
 let app=read('app.js'),html=read('index.html'),shell=read('shell.js');
-if(!app.includes('createCorrelations')){
-  app="import {createCorrelations} from './correlations.js';\n"+app
-    .replace('const integrations=',"const correlations=createCorrelations({state,api,modal,closeModal,toast,route});\nconst integrations=")
-    .replaceAll('integrations.destroy();','integrations.destroy();correlations.destroy();')
-    .replace("'changes','integrations'","'changes','correlations','integrations'")
-    .replace("if(page==='integrations')","if(page==='correlations')return await correlations.show(page,id,tab);\n    if(page==='integrations')")
-    .replace("if(name.startsWith('ix-'))","if(name.startsWith('crv-'))return action(button,()=>correlations.click(button));\n  if(name.startsWith('ix-'))")
-    .replace("if(form.id.startsWith('ix-'))","if(form.id.startsWith('crv-'))return correlations.submit(form,values);\n    if(form.id.startsWith('ix-'))");
-  html=html.replace('</head>','<link rel="stylesheet" href="/correlations.css"></head>');
-  shell=shell.replace("['integrations','集成中心']","['correlations','跨平台关联'],['integrations','集成中心']");
-}
+
 // Change one dimension mid-request without a normal router teardown.
 app+='\nwindow.switchFixture=patch=>Object.assign(state,patch);\n';
 function hold(name){

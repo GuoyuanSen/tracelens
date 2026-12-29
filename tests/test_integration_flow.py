@@ -1,6 +1,7 @@
 """Exercise all six adapters through the application with only synthetic data."""
 import json
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -21,6 +22,11 @@ def binding(order, kind):
 
 class IntegrationFlow(unittest.TestCase):
     def test_receipts_are_not_closure_evidence(self):
+        # The response includes live SLA counters. Compare both complete snapshots
+        # at the same instant even when a slow CI runner crosses a second boundary.
+        clock = patch('time.time', return_value=int(time.time()))
+        clock.start()
+        self.addCleanup(clock.stop)
         with tempfile.TemporaryDirectory() as root, patch('tracelens.integration_registry.get_json',
                                                            side_effect=AssertionError('unexpected network')) as net:
             app = setup_app(Application(Storage(root)))

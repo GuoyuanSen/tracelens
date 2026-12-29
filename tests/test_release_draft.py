@@ -105,7 +105,8 @@ class DraftTests(unittest.TestCase):
                      patch.object(module,'revision'), patch.object(module,'checks',return_value={'Desktop installers':42}), \
                      patch.object(module,'installer',return_value=b'installer'), patch.object(module.time,'sleep'), \
                      patch.object(module.subprocess,'check_output',side_effect=command):
-                    module.prepare()
+                    with patch('builtins.print'):
+                        module.prepare()
             finally:
                 os.chdir(old)
         self.assertTrue(release['draft'])

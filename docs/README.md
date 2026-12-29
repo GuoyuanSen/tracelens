@@ -4,6 +4,7 @@
 
 | 你要做什么 | 入口与指南 |
 | --- | --- |
+| 运行诊断、性能与桌面体验 | [操作指南](readiness.md) |
 | 安全运营 Agent 编排与管理 | [操作指南](orchestration.md) |
 | 跨平台事件关联 | [操作指南](correlations.md) |
 | 安全运营知识库 | [操作指南](runbooks.md) |

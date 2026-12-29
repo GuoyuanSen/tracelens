@@ -133,6 +133,12 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/orchestration/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/readiness' or path.startswith('/api/readiness/'):
+        if (method,path)==('GET','/api/readiness'):
+            return set()
+        if method=='POST' and path in ('/api/readiness/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

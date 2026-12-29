@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.9.0) · 运行诊断、性能与桌面体验
+
+- 增加只读运行诊断，区分已核实状态、需要处理和信息不足，支持脱敏导出。
+- 优化治理台账查询和定时任务的故障隔离，保留账号、租户和来源边界。
+- 整理桌面导航与入口，在不同宽度和双主题下验证工作区。
+
+[使用指南](docs/readiness.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.8.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.8.0) · 安全运营 Agent 编排与管理
 
 - 选择工作区已有的调查快照和分析角色，复用模板或调整执行次序。
