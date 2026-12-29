@@ -1,0 +1,149 @@
+/* Keep the orchestration workspace and its dialogs within the console palette. */
+#main:has(#orc-board){padding-top:clamp(14px,2vh,24px)}
+#orc-board,.orc-modal{font-size:13px;line-height:1.65;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#orc-board,.orc-modal,.orc-summary,.orc-result,.orc-history,.orc-empty{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:15px;min-width:0}
+#orc-board :is(h1,h2,h3,b,strong),.orc-modal b{color:var(--ink)}
+#orc-board h1{font-size:clamp(22px,1.7vw,28px);letter-spacing:0}
+#orc-board :focus-visible,.orc-modal :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.orc-line,#orc-board .actions,.orc-modal .actions,.orc-progress,.orc-refs{display:flex;min-width:0;align-items:center;gap:9px;flex-wrap:wrap}
+.orc-line{justify-content:space-between}
+.orc-head p,.orc-pager,.orc-empty p{color:var(--muted)}
+.orc-head p{margin-top:4px}
+.orc-head .button{min-height:35px;padding-inline:13px}
+.orc-head .button:has(.icon:only-child){padding-inline:9px}
+.orc-notice,.orc-error,.orc-description,#orc-source{border-radius:7px;padding:10px 13px}
+.orc-notice{color:var(--warn);background:var(--warning-fill)}
+.orc-error{color:var(--critical);background:var(--danger-fill)}
+.orc-error:empty{display:none}
+.orc-empty{text-align:center;justify-items:center;gap:8px;padding:clamp(32px,7vh,80px) 14px}
+.orc-empty h3{font-size:16px}
+.orc-empty>.icon{width:34px;height:34px;margin-bottom:6px;color:var(--accent)}
+.orc-metrics,.orc-presets,.orc-fields,.orc-choices,.orc-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.orc-metrics{padding:6px;gap:6px}
+.orc-metrics button,.orc-preset,.orc-steps button{min-width:0;display:grid;align-items:center;text-align:left;color:var(--text);border:1px solid transparent;background:none;border-radius:8px}
+.orc-metrics button{grid-template-columns:auto 1fr auto;gap:10px;padding:10px clamp(10px,1.3vw,24px)}
+.orc-metrics strong{font-size:clamp(24px,1.8vw,32px);line-height:1.25}
+.orc-metrics .icon{width:19px;height:19px;color:var(--blue)}
+.orc-metrics [data-key=paused] .icon{color:var(--violet)}
+.orc-metrics [data-key=completed] .icon{color:var(--accent)}
+#orc-board [data-key=with_gaps] :is(.icon,strong){color:var(--warn)}
+.orc-presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+.orc-preset{grid-template-columns:auto 1fr auto auto;gap:4px 10px;background:var(--panel);border-color:var(--edge);border-radius:var(--corner);padding:15px 18px}
+.orc-preset b{font-size:15px}
+.orc-preset>.icon:first-child{grid-row:1/3;width:38px;height:38px;padding:9px;color:var(--accent);background:var(--positive-fill);border-radius:10px}
+.orc-preset:nth-child(2)>.icon:first-child{color:var(--blue);background:var(--blue-fill)}
+.orc-preset:nth-child(3)>.icon:first-child{color:var(--violet);background:var(--above)}
+.orc-preset span{grid-column:2/4;font-size:12px}
+.orc-preset>.icon:last-child{grid-area:1/4/3/5;color:var(--muted)}
+.orc-metrics [aria-pressed=true],.orc-steps [aria-pressed=true],.orc-modal .button[aria-pressed=true]{color:var(--accent);background:var(--positive-fill);border-color:var(--teal-edge)}
+.orc-preset:hover,.orc-steps button:hover,.orc-metrics button:hover{border-color:var(--accent)}
+.orc-toolbar{padding:14px 18px}
+#orc-board :is(input,select),.orc-fields :is(input,select){min-height:35px;padding:6px 10px;font-size:13px}
+#orc-filter input{width:clamp(200px,19vw,325px)}
+#orc-filter select{width:auto}
+.orc-list .table-wrap{border-top:1px solid var(--edge);border-radius:0}
+.orc-table{table-layout:fixed;min-width:710px}
+.orc-table :is(td,th){vertical-align:middle;padding:10px}
+.orc-table :is(th,td):first-child{padding-left:18px}
+.orc-table th:nth-child(2){width:108px}
+.orc-table th:nth-child(3){width:27%}
+.orc-table th:nth-child(4){width:80px}
+.orc-table th:nth-child(5){width:162px}
+.orc-table th:last-child{width:60px}
+.orc-table small{display:block;margin-top:3px}
+.orc-progress{flex-wrap:nowrap;font-size:12px;color:var(--ink);white-space:nowrap}
+.orc-progress progress{position:static;display:block;height:6px;min-width:0;width:65%;max-width:180px}
+.orc-clip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orc-name{display:block;font-weight:600;font-size:14px;color:var(--ink)}
+.orc-name:hover{color:var(--accent);text-decoration:underline}
+.orc-pager{padding:12px 18px;border-top:1px solid var(--edge)}
+#dialog:has(#orc-create){width:min(760px,95vw);max-height:94dvh}
+.orc-modal{gap:13px}
+.orc-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.orc-fields .field{gap:5px}
+#orc-source,.orc-description{background:var(--inset)}
+#orc-source .icon,.orc-summary p>.icon,.orc-result .orc-line .icon{color:var(--accent)}
+.orc-choices{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.orc-choices .check{border:1px solid var(--border);border-radius:7px;padding:7px;justify-content:center}
+.orc-choices .check:has(:checked){background:var(--blue-fill);color:var(--blue);border-color:var(--blue-edge)}
+.orc-modal .check input{margin:0 3px 0 0}
+.orc-modal textarea{min-height:72px;padding:8px 10px}
+#orc-order,.orc-steps ol,.orc-history ol,.orc-findings{list-style:none;padding:0;margin:0}
+#orc-order{margin-top:6px}
+#orc-order li{display:grid;grid-template-columns:auto minmax(104px,.24fr) 1fr 72px;align-items:center;gap:10px;border-top:1px solid var(--edge);padding:6px 0}
+.orc-number{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--above);color:var(--text);font:600 13px var(--mono)}
+#orc-order li:last-child .orc-number,.orc-done .orc-number{background:var(--positive-fill);color:var(--accent)}
+#orc-order .actions{justify-content:end;gap:4px}
+#orc-order .button{min-height:29px;padding:4px 6px}
+#orc-order .button:not(:disabled):hover{border-color:var(--teal-edge)}
+#orc-order .button:disabled{color:var(--muted);opacity:.4}
+[data-action=orc-up] .icon{transform:rotate(-90deg)}
+[data-action=orc-down] .icon{transform:rotate(90deg)}
+.orc-submit{border-top:1px solid var(--edge);padding-top:13px;justify-content:flex-end}
+.orc-summary,.orc-steps,.orc-result,.orc-history{padding:18px 20px}
+.orc-summary{gap:9px}
+.orc-summary h2{font-size:18px}
+.orc-summary p>small{margin-left:10px}
+.orc-summary .orc-controls{border-top:1px solid var(--edge);padding-top:12px;min-height:46px}
+.orc-controls [data-action=orc-cancel]{color:var(--critical)}
+.orc-columns{grid-template-columns:clamp(235px,21vw,325px) minmax(0,1fr);align-items:start}
+.orc-steps ol{margin-top:12px}
+.orc-steps li{position:relative}
+.orc-steps li+li{margin-top:6px}
+.orc-steps li+li:before{content:"";position:absolute;left:24px;bottom:calc(50% + 16px);height:calc(100% - 26px);border-left:1px solid var(--border);pointer-events:none}
+.orc-steps button{grid-template-columns:auto 1fr auto;width:100%;gap:12px;padding:10px 11px}
+.orc-steps small{display:block;margin-top:2px}
+.orc-next .orc-number{background:var(--blue-fill);color:var(--blue)}
+.orc-next small{color:var(--blue)}
+.orc-result .orc-empty{padding:25px}
+.orc-description{border-left:3px solid var(--teal-edge);white-space:pre-wrap}
+.orc-findings li{display:grid;align-items:start;grid-template-columns:auto 1fr;gap:12px;padding-block:12px}
+.orc-findings li+li{border-top:1px solid var(--edge)}
+.orc-findings li:last-child{padding-bottom:0}
+.orc-refs{gap:5px;margin-top:6px}
+.orc-refs code{padding:1px 6px;border-radius:4px;background:var(--above);font:12px/1.6 var(--mono)}
+.orc-result .orc-notice ul{padding-left:20px;margin:4px 0}
+.orc-history ol{max-height:340px;overflow:auto;scrollbar-width:thin}
+.orc-history li{display:grid;align-items:baseline;grid-template-columns:148px 106px minmax(95px,.35fr) 1fr;gap:12px;border-top:1px solid var(--edge);padding:9px 0}
+.orc-history li span:last-child{white-space:pre-wrap}
+.orc-history .button{padding:0;min-height:0;margin-right:10px;white-space:normal;text-align:left}
+@media(max-height:800px){
+  #orc-board,.orc-columns,.orc-modal,.orc-result,.orc-history{gap:10px}
+  .orc-preset,.orc-toolbar,.orc-summary,.orc-steps,.orc-result,.orc-history{padding:11px 16px}
+  .orc-metrics button,.orc-table :is(th,td),.orc-steps button{padding-block:7px}
+  #dialog:has(#orc-create) :is(.dialog-header,.dialog-body){padding-block:12px}
+  #orc-order li{padding-block:4px}
+  .orc-submit{padding-top:10px}
+}
+@media(max-width:1340px){
+  .orc-preset{grid-template-columns:auto 1fr auto;padding:10px 13px;gap:6px 9px}
+  .orc-preset>.icon:first-child{grid-row:1;width:28px;height:28px;padding:5px;border-radius:7px}
+  .orc-preset>.icon:last-child{display:none}
+  .orc-preset span{grid-column:1/-1}
+  .orc-presets{gap:9px}
+}
+@media(max-width:1180px){
+  .orc-metrics button{gap:6px;padding-inline:7px}
+  .orc-metrics .icon{width:16px}
+  .orc-metrics{gap:3px}
+  .orc-table th:nth-child(3){width:23%}
+  .orc-table th:nth-child(5){width:112px}
+  .orc-table td:nth-child(5){line-height:1.5}
+}
+@media(max-width:820px){
+  .orc-columns{grid-template-columns:minmax(0,1fr)}
+  .orc-metrics button{grid-template-columns:1fr auto}
+  .orc-metrics .icon{display:none}
+  .orc-history li{grid-template-columns:1.4fr 1fr 1fr}
+  .orc-history li span:last-child{grid-column:1/-1}
+}
+@media(max-width:660px){
+  .orc-metrics,.orc-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orc-presets,.orc-fields{grid-template-columns:minmax(0,1fr)}
+  #orc-order li{grid-template-columns:auto 1fr 72px}
+  #orc-order small{grid-row:2;grid-column:2/-1}
+  .orc-head .actions{flex-wrap:wrap}
+}
+@media(forced-colors:active){
+  #orc-board [aria-pressed=true],.orc-modal [aria-pressed=true]{outline:1px solid Highlight}
+}
