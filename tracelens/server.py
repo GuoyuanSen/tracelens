@@ -21,6 +21,7 @@ from .workspace import Workspace
 from .remedy import Remedy
 from .vulns import Vulnerabilities
 from .repairs import Repairs, active_order
+from .governance import Governance
 from .chain import Chain
 from .value import Value
 from .copilot import Copilot
@@ -49,6 +50,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/governance.js': ('governance.js','text/javascript; charset=utf-8'),
+         '/governance.css': ('governance.css','text/css; charset=utf-8'),
          '/repairs.js': ('repairs.js','text/javascript; charset=utf-8'),
          '/repairs.css': ('repairs.css','text/css; charset=utf-8'),
          '/vulns.js': ('vulns.js','text/javascript; charset=utf-8'),
@@ -145,6 +148,7 @@ class Application:
         self.vulns = Vulnerabilities(self)
         self.repairs = Repairs(self)
         self.vulns.store.active_order = active_order
+        self.governance = Governance(self)
 
     def client(self):
         config = self.storage.config()
@@ -186,6 +190,10 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/governance':
+            return self.governance.dashboard()
+        if path in ('/api/vulns','/api/repairs'):
+            self.governance.refresh(self.intel.scope())
         if path=='/api/repairs':
             scope=self.intel.scope()
             self.vulns.check(scope)
@@ -283,6 +291,10 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/governance/') and path.count('/')==3:
+            return self.governance.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith(('/api/vulns/','/api/repairs/')):
+            self.governance.refresh(self.intel.check_scope(body))
         if path.startswith('/api/repairs/') and path.count('/')==3:
             action=path.rsplit('/',1)[1]
             scope=self.intel.check_scope(body)

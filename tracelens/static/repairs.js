@@ -274,7 +274,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const mine=o.state==='assigned'&&o.assignee===board.actor&&!o.stale&&editable();
     const body=o.performed?`<small>实际处置时间　${esc(stamp(o.performed))}</small><p class="rp-note">${esc(o.receipt)}</p>`:
       `<p>${o.state==='cancelled'||o.stale?'本轮未提交回执。':mine?'请在协作中心记录实际处置时间和办理意见，提交后再提供复测报告。':'等待办理人提交处置时间与办理意见。'}</p>`;
-    const link=validId(o.job)&&(!o.stale||o.performed)?`<a class="rp-receipt button small ${mine?'primary':''}" href="#desk/task/${esc(o.job)}">
+    const link=!o.synthetic_history&&validId(o.job)&&(!o.stale||o.performed)?`<a class="rp-receipt button small ${mine?'primary':''}" href="#desk/task/${esc(o.job)}">
       ${mine?'办理回执':'查看协作任务'} ${icon('arrow')}</a>`:'';
     const back=allowed('return')&&!allowed('close')?button('return','退回重办'):'';
     const revoked=editable()&&!ended(o)&&!o.stale&&!board.members.includes(o.assignee);

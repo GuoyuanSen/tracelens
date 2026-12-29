@@ -329,8 +329,17 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     Object.assign(filters,values);page=1;selected.clear();render(focus);
   }
 
+  function governanceActions(r){
+    const actions=[];
+    if(r.recurrence_id)actions.push(`<a href="#recurrences/detail/${esc(r.recurrence_id)}">复发记录 ↗</a>`);
+    if(r.exception_id)actions.push(`<a href="#exceptions/detail/${esc(r.exception_id)}">查看例外 ↗</a>`);
+    else if(edit()&&['open','reviewing','pending'].includes(r.status))
+      actions.push(`<a class="button small" href="#exceptions/new/${esc(r.id)}">${r.repair_id?'申请延期':'申请例外'}</a>`);
+    return actions.join('');
+  }
   function repairAction(r){
     if(r.repair_id)return `<a class="button primary small" href="#repairs/detail/${esc(r.repair_id)}">查看整改工单</a>`;
+    if(r.exception_id)return '';
     if(!edit()||!['open','reviewing'].includes(r.status))
       return r.last_repair_id?`<a class="button small" href="#repairs/detail/${esc(r.last_repair_id)}">查看上次工单</a>`:'';
 
@@ -339,8 +348,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   }
   function overviewTab(r){
     const i=r.intel||{},risk=r.risk||{};
-    return `${r.repair_id?pane('工单跟进',`<p>${esc(r.owner||'未分配')} · ${status(r)}</p><small>当前工单管理责任人和治理状态，请在工单中查看回执与验证结果。</small>`):edit()?pane('跟进记录',`<form id="vl-update" autocomplete="off">
-      ${field('status','治理状态',choices(statuses,r.status))}
+    return `${r.exception_id?pane('风险例外',`<p>${status(r)} · <a href="#exceptions/detail/${esc(r.exception_id)}">核对审批与有效期 ↗</a></p>`):r.repair_id?pane('工单跟进',`<p>${esc(r.owner||'未分配')} · ${status(r)}</p><small>当前工单管理责任人和治理状态，请在工单中查看回执与验证结果。</small>`):edit()?pane('跟进记录',`<form id="vl-update" autocomplete="off">
+      ${field('status','治理状态',choices(Object.fromEntries(Object.entries(statuses).filter(([k])=>k===r.status||!['accepted','false_positive'].includes(k))),r.status))}
       <label class="field">责任人<input name="owner" value="${esc(r.owner)}" maxlength="120" placeholder="未分配"></label>
       <label class="field">操作说明<input name="note" maxlength="500" placeholder="变更状态时必填"></label>
       ${submitButton('保存')}</form>`):''}
@@ -406,7 +415,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     const content={overview:overviewTab,ai:aiTab,assets:assetTab,events:eventsTab,plan:planTab,history:historyTab};
     drawer.innerHTML=`<div class="vl-drawer-top"><div class="vl-line">
       <div class="actions">${pr(r)}${status(r)}<b>${esc(r.cve||'无编号')}</b></div>
-      <div class="actions">${repairAction(r)}${can('export')?button('export-one',icon('download')+' 导出'):''}
+      <div class="actions">${repairAction(r)}${governanceActions(r)}${can('export')?button('export-one',icon('download')+' 导出'):''}
         ${button('close','×','','vl-close','aria-label="关闭漏洞详情"')}</div></div>
       <h2 id="vl-caption" title="${esc(r.title)}">${esc(r.title||r.cve||'漏洞详情')}</h2>
       <small>${esc([assetName(r),r.ip,r.component,r.version].filter(Boolean).join(' · '))}</small></div>

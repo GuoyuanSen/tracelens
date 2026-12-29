@@ -1,5 +1,6 @@
 """Workspace-private ledger of reported findings. No discovery, network or version inference."""
 from collections import Counter
+from contextlib import nullcontext
 import csv
 from hashlib import sha256
 from io import StringIO
@@ -420,6 +421,12 @@ def _batch(scope, rows, inventory, existing):
             seen = [r['first_seen'] or r['last_seen'] for r in group]
             item['first_seen'] = min(filter(None, seen), default=0)
         doc = dict(existing.get(key, {'manual': {}}))
+        # Older reports still reach the observation log. Replaying one must not
+        # displace a newer explicit observation or invalidate a pending review.
+        previous_stamp = doc.get('input', {}).get('last_seen') or 0
+        if not inventory and 0 < item['last_seen'] < previous_stamp <= int(time.time()):
+            pending[key] = doc
+            continue
         if any(len({r[field] for r in group if r[field]}) > 1 for field in ('ip', 'node')):
             doc['conflict'] = True
         if 'input' in doc and _contradicts(doc['input'], item):
@@ -508,6 +515,8 @@ class VulnStore:
     def __init__(self, app):
         self.storage = app.storage
         self.active_order = None
+        self.active_exception = None
+        self.observe = None
         self.actor = getattr(getattr(app, 'desk', None), 'actor', None) or getattr(self.storage, 'account', 'local')
         with self.storage.connect() as db:
             db.executescript(SCHEMA)
@@ -546,7 +555,7 @@ class VulnStore:
             raise AppError('请先预览并确认导入。')
         return self._import(scope, b, True)
 
-    def _import(self, scope, b, write):
+    def _import(self, scope, b, write, *, transaction=None):
         preview = dict(items=[], total=0, errors=[], digest='', columns=[], mapping={}, created=0, updated=0)
         try:
             rows = _parse(b, preview)
@@ -562,8 +571,9 @@ class VulnStore:
         kind = b['kind']
         checksum = sha256(b['content'].encode()).hexdigest()
         digest = sha256(pack([scope, kind, b.get('source', ''), checksum, preview['mapping']]).encode())
-        with self.storage.connect() as db:
-            db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+        with (self.storage.connect() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None:
+                db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
             assets = _load(db.execute('SELECT id,doc FROM inc_vuln_assets WHERE scope=? ORDER BY id', (scope,)), digest)
             findings = _load(db.execute('SELECT id,doc FROM inc_vulns WHERE scope=? ORDER BY id', (scope,)), digest)
             if write and b.get('digest') != digest.hexdigest():
@@ -603,6 +613,8 @@ class VulnStore:
                                [(scope, k, pack(doc)) for k, doc in changes.items()])
             if audits:
                 db.executemany('INSERT INTO inc_vuln_history VALUES(?,?,?,?,?,?,?)', audits)
+            if self.observe and kind != 'inventory':
+                self.observe(db, scope, kind, rows, findings, changes, self.actor)
             updated = preview['updated']
             return dict(created=new, updated=updated, unchanged=len(rows) - new - updated)
 
@@ -652,6 +664,11 @@ class VulnStore:
             if ((status != row['status'] or owner != row['owner']) and self.active_order
                     and self.active_order(db, scope, key)):
                 raise AppError('这条记录有进行中的整改工单，请在工单中办理或改派。', 409)
+            if self.active_exception and (status != row['status'] or owner != row['owner']):
+                if status != row['status'] and status in ('accepted','false_positive'):
+                    raise AppError('请提交风险例外申请，审批生效后再更新治理状态。', 409)
+                if self.active_exception(db, scope, key):
+                    raise AppError('已有待审批或生效中的例外，请先在例外台账处理。', 409)
             if owner != row['owner']:
                 summary.append(f"负责人 {row['owner'] or '未分配'} → {owner or '未分配'}")
                 doc['manual']['owner'] = owner

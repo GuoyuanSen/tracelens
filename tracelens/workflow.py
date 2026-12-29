@@ -668,6 +668,8 @@ class Workflows(Handoffs):
         if self.app.watch.scheduler_allowed():
             current=self.app.intel.scope()
             self.app.desk.housekeeping(current)
+            if hasattr(self.app,'exceptions'):
+                self.app.exceptions.tick(current)
             if hasattr(self.app,'repairs'):
                 self.app.repairs.tick(current)
             self.pump(current)

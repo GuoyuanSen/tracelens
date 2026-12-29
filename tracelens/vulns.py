@@ -220,6 +220,14 @@ class Vulnerabilities:
             if self.store.active_order:
                 with self.app.storage.connect() as db:
                     item['repair_id']=self.store.active_order(db,scope,row['id'])
+                    if self.store.active_exception:
+                        ex=self.store.active_exception(db,scope,row['id'])
+                        item['exception_id']=ex['id'] if ex else None
+                        item['exception_kind']=ex['kind'] if ex else None
+                        recent=db.execute('''SELECT id FROM inc_recurrences
+                            WHERE scope=? AND vid=? ORDER BY stamp DESC,rowid DESC LIMIT 1''',
+                            (scope,row['id'])).fetchone()
+                        item['recurrence_id']=recent[0] if recent else None
                     if not item['repair_id']:
                         previous=db.execute('''SELECT id FROM inc_repair_orders
                             WHERE scope=? AND vid=? AND active IS NULL ORDER BY rowid DESC LIMIT 1''',

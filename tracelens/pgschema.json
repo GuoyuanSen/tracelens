@@ -1,4 +1,6 @@
 {
+  "inc_recurrences": {"shared":false,"columns":["scope","id","vid","order_id","stamp","doc"],"types":["TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","vid"]],[true,["scope","order_id","stamp"]]],"required":["vid","order_id","stamp","doc"],"defaults":{}},
+  "inc_exceptions": {"shared":false,"columns":["scope","id","vid","active","until_at","doc"],"types":["TEXT","TEXT","TEXT","INTEGER","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","until_at"]],[true,["scope","vid","active"]]],"required":["vid","until_at","doc"],"defaults":{}},
   "inc_repair_orders": {"shared":false,"columns":["scope","id","vid","active","job","notice_at","doc"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","notice_at"]],[true,["scope","vid","active"]]],"required":["vid","job","doc"],"defaults":{}},
   "inc_vulns": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_vuln_assets": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},

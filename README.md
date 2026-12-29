@@ -2,11 +2,11 @@
 
 # TraceLens · 威胁透镜
 
-**谁负责整改？什么时候到期？修复后有哪些复测依据？**
+**修复后是否复发？谁同意暂时接受风险？什么时候必须再检查？**
 
-TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级，发起整改工单，跟踪回执和复测结果。支持本地离线演练与内网团队部署，保留告警降噪、多 Agent 调查、处置验证和审批回放。
+TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级，发起整改工单，跟踪回执和复测结果。关闭后出现新的受影响报告时，团队可以对照历史证据核实复发。暂时无法整改的风险可指定责任人和期限，提交例外审批。支持本地离线演练与内网团队部署，保留告警降噪、多 Agent 调查、处置验证和审批回放。
 
-[下载 v2.1.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.1) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.1.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.2) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,13 +14,27 @@ TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放�
 
 | 下载 | 适用场景 | 启动方式 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Windows-x64-v2.1.1-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-macOS-arm64-v2.1.1.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-macOS-x64-v2.1.1.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Local-v2.1.1.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.1/TraceLens-Team-v2.1.1.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Windows-x64-v2.1.2-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-macOS-arm64-v2.1.2.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-macOS-x64-v2.1.2.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Local-v2.1.2.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.2/TraceLens-Team-v2.1.2.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.1)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.2)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+
+## 复发检测与例外审批
+
+**查看修复后再次出现的风险**　在合成演练中进入 **资产与风险 → 复发检测**，点击 **载入演练样例**。打开疑似复发记录，对照已关闭工单和新报告，确认后原漏洞回到待修复，可另开工单。排除复发会保留复核意见。
+
+![复发台账中对照关闭和观测时间，以及按有可靠观测的工单计算的复发率](docs/recurrences-212.png)
+
+**处理暂时无法整改的风险**　在漏洞详情点击 **申请例外**，选择有期风险接受、暂缓整改或误报。已有未结工单时可以 **申请延期**。填写业务责任人、理由、措施或反证、复核时间和到期时间。审批人从协作任务核对脱敏摘要，申请人可查看本地风险建议。
+
+![例外详情中的复核材料、补偿措施与风险建议](docs/exception-review-212.png)
+
+Local 须由本人明确审批。Team 需要独立审批，P1 至少两人会签。例外需要续期时重新审批。遇到到期、撤销或依据变化，请回到台账查看状态和后续待办。批准例外不会把漏洞计为已修复。
+
+[演练步骤、复发率分母和审批规则](docs/governance.md) · [导入已有报告](docs/vulnerabilities.md)
 
 ## 整改工单与修复验证
 
@@ -162,7 +176,7 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
-从 v2.1.0 升级时，原数据目录和 MCP 配置继续使用。SQLite 启动时自动创建整改工单表。PostgreSQL 先运行 v2.1.1 数据库初始化任务，再更新同版 Web 与 Worker。旧记录不会自动生成工单。
+升级到 v2.1.2 前请先停写并备份。保留原数据目录和 MCP 配置。SQLite 启动时自动创建复发与例外表。PostgreSQL 请先执行 v2.1.2 初始化任务，再更新所有同版 Web 和 Worker。旧的接受风险和误报记录保留原状，不会补造审批。复发检测从新版确认导入的报告开始。
 
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)

@@ -171,6 +171,9 @@ class Repairs:
         vid = body.get('vid')
         doc = self.app.vulns.store._checked(db, scope, vid, body.get('rev'))
         _eligible(doc)
+        guard = self.app.vulns.store.active_exception
+        if guard and guard(db, scope, vid):
+            raise AppError('当前漏洞已有例外申请，请先复核或撤销。', 409)
         if active_order(db, scope, vid):
             raise AppError('这条漏洞已有未结整改工单。', 409)
         if db.execute('SELECT count(*) FROM inc_repair_orders').fetchone()[0] >= MAX_ORDERS:
@@ -314,7 +317,6 @@ class Repairs:
     def _board(self, scope, write, compact):
         from . import repair_sla
         with self.desk.connect(write) as db:
-            members = self._access(db, scope)
             changes = []
             who = self.desk.actor
             now = int(time.time())
@@ -325,6 +327,9 @@ class Repairs:
                 LEFT JOIN inc_vulns v ON o.active=1 AND v.scope=o.scope AND v.id=o.vid
                 LEFT JOIN desk.jobs j ON o.active=1 AND j.scope=? AND j.owner=? AND j.run=o.id AND j.id=o.job
                 WHERE o.scope=? ORDER BY o.rowid DESC LIMIT ?""", (scope_key(scope), who, scope, MAX_ORDERS))
+            # Acquire the private and attached database read locks in writer order
+            # before the roster query touches Desk alone.
+            members = self._access(db, scope)
             for raw, finding, status in rows:
                 order = json.loads(raw)
                 if order['owner'] != who:
