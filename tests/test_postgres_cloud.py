@@ -110,13 +110,15 @@ class PostgresCloud(unittest.TestCase):
                 return tx.db.execute('SELECT (SELECT count(*) FROM inc_cloud_resources), '
                                      '(SELECT count(*) FROM inc_cloud_reviews)').fetchone()
 
-        self.assertEqual(totals(f.east, 'alice'), (5, 5))
+        # One history row per resource with edits, including both assignment and review.
+        self.assertEqual(totals(f.east, 'alice'), (5, 1))
         for session, slug, actor in ((peer, f.east, 'bob'), (other, f.south, 'alice')):
             self.assertEqual(totals(slug, actor), (0, 0))
             self.assertEqual(self.board(session)['items'], [])
             f.call('/api/cloud/assign', session, args, status=404)
             f.call('/api/cloud/review', session, decision, status=404)
             f.call('/api/cloud/demo', session, seed)
+            self.assertEqual(totals(slug, actor), (5, 0))
             personal = self.board(session)
             self.assertEqual((personal['actor'], personal['scope'], personal['metrics']['reviewed']),
                              (actor, DEMO_SOURCE, 0))
@@ -125,5 +127,5 @@ class PostgresCloud(unittest.TestCase):
             self.assertEqual(item['review_state'], 'pending')
             own = change(personal, item, '独立分派给' + actor, responsible=actor, due=args['due'])
             f.call('/api/cloud/assign', session, own)
-            self.assertEqual(totals(slug, actor), (5, 5))
+            self.assertEqual(totals(slug, actor), (5, 1))
         self.assertIn(reviewed, self.board(self.owner)['items'])
