@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="380" viewBox="0 0 1440 380" role="img" aria-labelledby="title desc">
-<title id="title">TraceLens · 威胁透镜 2.5</title>
+<title id="title">TraceLens · 威胁透镜 2.6</title>
 <desc id="desc">AI 安全调查与运营平台。沿时间线追溯证据，跟踪处置结果与复发。</desc>
 <defs>
   <linearGradient id="sky" x2="1" y2=".25"><stop stop-color="#071629"/><stop offset="1" stop-color="#092639"/></linearGradient>
@@ -31,7 +31,7 @@
   <text x="180" y="134" fill="#f2fbff" font-size="75" font-weight="750" letter-spacing="-3.5">TraceLens</text>
   <text x="558" y="127" fill="#6bf3da" font-size="35" font-weight="600" letter-spacing="4">威胁透镜</text>
   <rect x="750" y="90" width="104" height="43" rx="21.5" stroke="#26707c" fill="#0b3344"/>
-  <text x="802" y="120" fill="#96ffeb" font-size="24" font-weight="600" text-anchor="middle">v2.5</text>
+  <text x="802" y="120" fill="#96ffeb" font-size="24" font-weight="600" text-anchor="middle">v2.6</text>
   <text x="75" y="235" fill="#eef8ff" font-size="49" font-weight="650" letter-spacing="1.8">AI 安全调查与运营平台</text>
   <text x="78" y="301" fill="#add0e1" font-size="26" letter-spacing="1.5">聚合告警　/　关联资产　/　研判漏洞　/　复核整改</text>
 </g>

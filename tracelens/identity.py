@@ -109,6 +109,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/cloud/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/runbooks' or path.startswith('/api/runbooks/'):
+        if (method,path)==('GET','/api/runbooks'):
+            return set()
+        if method=='POST' and path in ('/api/runbooks/create', '/api/runbooks/revise', '/api/runbooks/submit', '/api/runbooks/approve', '/api/runbooks/reject', '/api/runbooks/retire', '/api/runbooks/search'):
+            return {'investigate'}
+        if method=='POST' and path in ('/api/runbooks/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

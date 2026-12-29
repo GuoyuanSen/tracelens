@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.6.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.6.0) · 安全运营知识库
+
+- 将已授权的经验整理为有来源、适用条件与复核期限的知识条目。
+- 草稿提交复核后发布，修改保留版本历史，过期、退役或未复核内容不进入有效检索。
+- 支持中文关键词和标签检索，标出匹配依据，可回查引用的版本。
+
+[使用指南](docs/runbooks.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.5.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.5.0) · 云与容器安全治理
 
 - 预览并导入已有云资源、容器工作负载和策略结果，按账号、区域、集群及命名空间区分同名对象。
