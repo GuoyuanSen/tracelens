@@ -97,3 +97,61 @@
 .ic-method{margin-top:16px;font-size:13px;color:var(--muted)}
 .ic-method summary{cursor:pointer;color:var(--blue);padding:4px 0}
 .ic-method p{line-height:1.7;margin:8px 0}
+
+/* Event actions and the two event-bound tools. Keep the shared chain layout unchanged. */
+#ic-detail{overflow:visible}
+.ic-head .op-row p{margin:0;font-size:12px}
+.ic-head>.ic-actions{margin-top:12px;gap:8px}
+.ic-actions .icon{width:15px;height:15px}
+.ic-more{margin-left:auto}
+.ic-more>summary{color:var(--text)}
+.ic-more[open]>summary{background:var(--above);color:var(--accent)}
+.ic-more .panel .button,.ic-more .panel .ic-link{color:var(--text);padding:6px 10px;font-size:13px;font-weight:500;text-align:left}
+.ic-more .ic-link:hover,.ic-more .ic-link:focus-visible{background:var(--above);border-radius:6px;text-decoration:none}
+#ic-tools{margin:0 0 0 auto;width:clamp(570px,45vw,740px);max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-left:1px solid var(--border);border-radius:0;background:var(--base);overflow:hidden}
+#ic-tools[open]{display:flex;flex-direction:column}
+#ic-tools::backdrop{background:#030b175c;backdrop-filter:none}
+.ic-tool-head{background:var(--panel);padding:12px 20px 0;overflow-wrap:anywhere}
+.ic-tool-head .op-row>span{font:12px var(--mono);color:var(--muted)}
+.ic-tool-head h2{margin:2px 0 3px;font-size:18px}
+.ic-tool-head .ic-tabs{padding:0;gap:22px;border:0}
+.ic-tool-head .ic-tabs button{border-radius:0;padding:9px 2px}
+.ic-tool-error{background:var(--warning-fill);color:var(--warn);font-size:13px;padding:10px 20px;overflow-wrap:anywhere}
+.ic-tool-error:empty{display:none}
+.ic-tool-body{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px;border-top:1px solid var(--edge)}
+.ic-asset-select{display:flex;gap:10px;align-items:center;color:var(--text);font-size:13px}
+.ic-asset-select select{flex:1;text-overflow:ellipsis}
+#ic-tools .sec-stack{gap:12px}
+#ic-tools .sec-card{gap:10px;padding:16px 18px;box-shadow:none}
+#ic-tools .sec-card h2,#ic-tools .sec-card h3{font-size:16px}
+#ic-tools .sec-card p{font-size:13px;color:var(--text)}
+#ic-tools .sec-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#ic-tools .sec-metrics strong{font-size:20px;color:var(--accent)}
+#ic-tools .sec-line,#ic-tools .actions{gap:7px}
+#ic-tools .sec-line>.actions,#ic-tools .sec-line>a{font-size:12px}
+#ic-tools .sec-line .button{white-space:normal;text-align:left}
+#ic-tools .sec-form .field{flex:1;min-width:180px;gap:4px;color:var(--text);font-size:13px}
+#ic-tools .sec-form input{width:100%;height:40px}
+#ic-tools .sec-form button{min-height:40px}
+#ic-tools .actions .button{font-size:12px;padding-inline:6px}
+#ic-tools .ic-answer-summary{display:flex;gap:8px;align-items:center}
+#ic-tools .ic-facts{scroll-margin-top:16px}
+#ic-tools h2[tabindex="-1"]:focus,#ic-tools .ic-advice:focus{outline:0}
+#ic-tools .ic-tool-head button{transition:none}
+#ic-tools .sec-form+.actions{gap:6px}
+@media(min-width:1021px){
+  #main:has(>.ic-pipeline){padding-top:18px}
+  #main:has(>.ic-pipeline)>.page-heading,.ic-pipeline{margin-bottom:14px}
+  #main:has(>.ic-pipeline) .subtitle{margin-top:2px}
+  .ic-count{padding-block:11px;gap:1px}
+  .ic-count strong{font-size:24px}
+  .ic-list .ic-scroll{max-height:clamp(310px,calc(100vh - 410px),770px);overscroll-behavior:contain}
+  .ic-list .ic-ticket{padding:11px 16px}
+  .ic-list .ic-ticket strong{margin-block:4px}
+  .ic-filter{padding:14px 16px}
+  #ic-search{margin-top:8px}
+  .ic-head{padding:16px 20px 7px}
+  .ic-head h2{margin-top:7px;font-size:19px}
+  #ic-detail .ic-tabs{padding-inline:20px}
+  .ic-content{padding:16px 20px 24px}
+}
