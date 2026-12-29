@@ -49,6 +49,38 @@ export function humanFields(d,type,c){
 
 const locationLabel=d=>d.scope.startsWith('demo:')?'合成演练':d.scope.startsWith('local:')?'本机离线库':d.scope;
 const jobLink=j=>'#desk/task/'+j.id;
+const key=id=>/^[a-f0-9]{32}$/.test(id);
+const context=state=>JSON.stringify([state.tenant,state.org,state.account,state.identity.actor,state.config.mode,state.config.tdp_url]);
+export function checkWorkspace(state,scope,actor){
+  const current=state.config.mode==='demo'?scope.startsWith('demo:'):
+    scope===(state.config.tdp_url.replace(/\/+$/,'')||'local://offline');
+  if(!current||actor!==state.identity.actor||(state.account&&actor!==state.account))
+    throw new Error('工作区已切换，请刷新后重新进入。');
+}
+// Only links rendered from this workspace start a return trip. A copied href
+// opens an ordinary desk task and carries neither a return URL nor account data.
+const sources=new WeakMap();
+export function bindTasks(state,scope,actor,records){
+  const byJob=new Map(records.map(r=>[r.job,r]));
+  for(const link of $('main').querySelectorAll('.sec-stack a[href^="#desk/task/"]')){
+    const record=byJob.get(link.hash.split('/')[2]);
+    if(record)sources.set(link,{...record,scope,actor,context:context(state)});
+  }
+}
+function destination(origin){
+  if(origin.policy)return '#autonomy';
+  if(origin.remedy)return origin.event?'#remedy/'+origin.event:'#remedy';
+  return '#playbooks/run/'+origin.run;
+}
+function matches(origin,state,d,j){
+  if(!origin||!j||origin.context!==context(state)||origin.actor!==d.actor||d.actor!==j.owner||
+     d.team!==!!state.account||!key(j.id)||origin.job!==j.id||!key(j.run)||origin.run!==j.run||
+     location.hash!==jobLink(j))return false;
+  if(origin.scope&&origin.scope!==d.scope)return false;
+  if(j.policy)return key(j.policy)&&origin.policy===j.policy;
+  if(j.remedy)return origin.remedy&&(!origin.event||key(origin.event));
+  return !origin.policy&&!origin.remedy;
+}
 const roleText=(d,k)=>[d.members[k]?.admin?'管理员':'',...(d.members[k]?.roles||[]).map(x=>d.role_names[x])].filter(Boolean).join(' · ')||'个人权限';
 const whom=j=>j.status==='queued'?j.unit+' · 待领取':j.status==='review'?j.reviewers.filter(u=>!j.votes.includes(u)).join('、'):
    j.status==='overdue'?j.backup:j.votes.length?j.votes.join('、'):j.assignee||j.owner;
@@ -100,7 +132,7 @@ function metrics(d){
       return `<div class="dk-stat"><span>${label}</span><progress value="${n}" max="${s.total||1}"></progress><b>${n}</b></div>`;
     }).join('')}<small>按当前平台可见任务统计，含演练。响应统计首次领取或办理，处理时长仅统计已提交、通过或驳回的任务。超时、退回按发生过的任务计数。</small></div>`;
 }
-function detail(d,j,events){
+function detail(d,j,events,origin){
   const ordered=[...j.evidence].sort((a,b)=>(a.time||0)-(b.time||0));
   const marks={onedns:'OneDNS',edr:'EDR',onesec:'OneSEC',tdp:'TDP',intel:'情报',memory:'历史',knowledge:'知识'};
   const records=ordered.map((r,index)=>{
@@ -112,7 +144,9 @@ function detail(d,j,events){
   }).join('');
   const review=!!j.quorum;
   const hint=j.status==='overdue'?'任务已超时或授权有变，等待负责人重新分派。':pending(j)?'此节点正在等待人工处理，其他调查可继续运行。':
-     j.status==='rejected'||j.status==='cancelled'?'后续执行已停止。':'办理结果已保存，原工作区将在可用时继续执行。';
+     j.status==='rejected'||j.status==='cancelled'?'后续执行已停止。':j.remedy?'回执已提交，由发起人复查处置结果。':
+     j.policy?'已批准单次只读调查，执行进度请以发起人的策略记录为准。':'办理结果已保存，原工作区将在可用时继续执行。';
+  const back=origin?destination(origin):j.policy?'#autonomy':j.remedy?'#remedy':'#playbooks/run/'+j.run;
   const opinions=[...j.prior,...(j.opinion?[j]:[])].filter(x=>x.opinion);
   return `<div class="dk-detail"><div class="dk-stack">
     <section class="panel"><div class="panel-header">${caption(d,j)}${status(j)}</div><div class="panel-body">
@@ -129,15 +163,24 @@ function detail(d,j,events){
       <div class="panel-body"><div class="actions">${['take','submit','revise','approve','return','reject','move','replace','cancel'].filter(k=>j.actions.includes(k)&&(d.team||!['move','replace'].includes(k)||j.status==='overdue')).map(k=>
         btn(k,!d.team&&['move','replace'].includes(k)?'重新计时':buttons[k],j.id,['take','submit','revise','approve'].includes(k)?'primary':['reject','cancel'].includes(k)?'stop small':'small')).join('')||'<small>当前无可用操作</small>'}</div>
       <p class="dk-note">${j.policy?'审批只允许单次本地调查。请核对快照摘要、剧本和授权范围。':j.remedy?'请确认实际完成时间和工单依据。回执将交由发起人在处置验证中复查。':review?'同意仅对本轮意见有效。退回补证将清空当前票数。驳回会终止本次剧本。':'提交核查时请附上可验证的依据及引用，意见将随剧本传给下游复核人。'}</p>
-      ${j.run&&j.policy?'<a href="#autonomy">查看自主运营策略 ↗</a>':j.run&&j.remedy?'<a href="#remedy">返回处置验证 ↗</a>':j.run?`<a href="#playbooks/run/${j.run}">查看剧本执行与报告 ↗</a>`:''}</div></section>
+      ${key(j.run)&&j.owner===d.actor?`<a href="${back}">${j.policy?'返回自主运营策略':j.remedy?'返回处置验证':'返回原调查'} ↗</a>`:''}</div></section>
     <section class="panel"><div class="panel-header"><h2>办理记录</h2><small>最新在前</small></div>${timeline(d,events)}</section></aside></div>`;
 }
 
 export function createDesk({state,api,modal,closeModal,toast,route}){
-  let data,page,timer,operation,boardMode=true;
+  let data,page,timer,operation,origin,boardMode=true;
+  $('main').addEventListener('click',e=>{
+    const link=e.target.closest('a[href^="#desk/task/"]');
+    if(!link||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||link.target)return;
+    const run=location.hash.match(/^#playbooks\/run\/([a-f0-9]{32})$/);
+    origin=sources.get(link);
+    if(run&&link.closest('#pb-exec,#pb-side')){
+      origin={run:run[1],job:link.hash.split('/')[2],actor:state.identity.actor,context:context(state)};
+    }
+    if(origin&&location.hash!==destination(origin))origin=null;
+  });
   const send=(kind,body={})=>api('/api/desk/'+kind,{scope:data.scope,...body});
   const task=id=>data.jobs.find(j=>j.id===id);
-  const href=path=>{if(location.hash==='#desk/'+path)return route();location.hash='desk/'+path};
   function inTab(d,j){
     if(page==='mine')return mine(j);
     if(page==='issued')return j.owner===d.actor;
@@ -169,6 +212,7 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
   async function show(tab,id){
     const v=state.routeVersion,d=await api('/api/desk');
     if(v!==state.routeVersion)return;
+    checkWorkspace(state,d.scope,d.actor);
     data=d;
     const unread=d.notices.filter(n=>!n.seen).length;
     const tabs={mine:'我的待办 '+d.jobs.filter(mine).length,board:'团队看板',review:'审批中心',issued:'我发起的',
@@ -176,6 +220,7 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     if(!d.team)tabs.board='任务看板';
     page=tab==='task'?'task':Object.hasOwn(tabs,tab)?tab:'mine';
     const j=task(id);
+    if(!matches(origin,state,d,j))origin=null;
     const readOnly=d.roles.includes('auditor')||(d.team&&!state.permissions.includes('automate'));
     $('main').innerHTML=`<div class="page-heading"><div><h1>协作中心</h1><p class="subtitle">${esc(locationLabel(d))} ·
       ${d.team?esc(d.actor)+' · '+esc(roleText(d,d.actor)):'Local · 个人审批'}</p></div>
@@ -183,7 +228,7 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
       ${readOnly?'':`<a href="#playbooks/review" class="button small">编排人工任务</a>${btn('example','发起协作演练','','primary')}`}</div></div>
       <div class="tabs mg-tabs">${Object.entries(tabs).map(([k,t])=>`<a href="${d.team&&k==='members'?'#identity/members':'#desk/'+k}" class="tab ${k===page?'active':''}">${esc(t)}</a>`).join('')}
       ${page==='task'?'<span class="tab active">任务详情</span>':''}</div>
-      ${page==='task'?j?detail(d,j,d.events.filter(e=>e.job===j.id)):'<div class="empty">当前平台未找到该任务或已无权限。</div>':
+      ${page==='task'?j?detail(d,j,d.events.filter(e=>e.job===j.id),origin):'<div class="empty">当前平台未找到该任务或已无权限。</div>':
       page==='notices'?notices(d):page==='metrics'?metrics(d):page==='members'?members(d):
       page==='audit'?`<section class="panel"><div class="panel-header"><h2>操作审计</h2><small>当前可见范围 · 最近 500 条</small></div>${timeline(d,d.events)}</section>`:list(d)}
       <div class="dk-note">仅显示当前平台授权范围内的任务。演练不会发送外部通知。${d.team&&!d.lead?' 分派给其他账号需要值班负责人权限。':''}</div>`;
@@ -201,7 +246,10 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
       timer=setTimeout(poll,10000);
     }
   }
-  function destroy(){clearTimeout(timer);operation=null}
+  function destroy(){
+    clearTimeout(timer);operation=null;
+    if(origin&&location.hash!=='#desk/task/'+origin.job)origin=null;
+  }
   function demo(){
     modal('新建协作演练',`<form class="pb-form" id="dk-demo">
       <div class="dk-opinion"><b>外连核查与人工复核</b><p>合成案例 · 进程外连早于 DNS 拦截 36 秒。先核实终端归属，再复核时序结论。</p></div>
@@ -240,6 +288,10 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     const risk={return:'已投的票将全部失效，补证后重新审批。',reject:'驳回后停止后续执行。',cancel:'撤销后本轮剧本停止，保留审计记录。',
       approve:'仅确认当前版本的意见和证据。达到要求票数后继续执行。',
       replace:'重新计时并作废旧票。请保持原审批人数。',move:'改派会重新计时。'};
+    if(j.policy){
+      risk.approve='仅批准本次快照的本地只读调查。策略检查时会再次核对输入和权限，不执行处置。';
+      risk.reject='本次调查不会执行。策略下次检查时将停止派发。';
+    }
     modal(buttons[action],`<form class="pb-form" id="dk-act"><strong>${esc(j.label)} · 第 ${j.round} 轮</strong>
      ${risk[action]?`<p>${risk[action]}</p>`:''}
      ${action==='move'?choice('member','办理人',Object.fromEntries([...new Set([data.actor,...people(data,'analyst')])].map(k=>[k,k])),j.assignee):''}
@@ -249,9 +301,44 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
      <label class="field">${needRefs&&j.remedy?'处置回执':needRefs?'核查意见':'办理理由'}<textarea name="note" maxlength="500" required rows="3" placeholder="请说明依据和仍需核实的内容"></textarea></label>
      <small>意见会留在审批和审计记录里。请勿填写密钥、原始日志或敏感身份信息。</small>${formEnd('确认'+buttons[action])}`);
   }
+  async function returnTo(source,result){
+    const hash=destination(source),version=state.routeVersion+1;
+    history.replaceState(null,'',hash);
+    await route();
+    if(version!==state.routeVersion||location.hash!==hash||source.context!==context(state))return;
+    const link=$('main').querySelector(`.sec-stack a[href="#desk/task/${source.job}"]`);
+    const record=sources.get(link);
+    const title=source.remedy?'处置回执已提交':source.policy?
+      (result.status==='approved'?'单次调查已批准':'单次调查已驳回'):'协作任务 · '+names[result.status];
+    let target,next;
+    if(source.policy||source.remedy){
+      if(!record||source.scope!==record.scope||source.actor!==record.actor||source.run!==record.run||
+         source.policy!==record.policy||source.event!==record.event){
+        toast(title+'，当前列表未找到原任务，请在协作中心核对。');return;
+      }
+      target=link.closest(source.policy?'.sec-line':'.sec-card');
+      next=record.next;
+    }else{
+      target=$('pb-exec');
+      next=result.status==='rejected'?'后续执行已停止，请核对执行日志。':'请核对节点状态，按提示继续办理。';
+    }
+    if(!target){toast(title+'，请在协作中心核对进度。');return}
+    target.classList.add('dk-located');
+    target.insertAdjacentHTML(source.policy||source.remedy?'afterbegin':'beforebegin',
+      `<div class="dk-result" role="status" tabindex="-1">${badge(title,result.status==='rejected'?'orange':'green')}
+      <span class="dk-serial">TL-${source.job.slice(0,7).toUpperCase()}</span><span>${esc(next)}</span></div>`);
+    const note=document.querySelector('.dk-result');
+    // The shell restores the old page position on the next frame.
+    requestAnimationFrame(()=>{
+      if(note.isConnected&&version===state.routeVersion){
+        note.focus({preventScroll:true});
+        note.scrollIntoView({block:'center'});
+      }
+    });
+  }
   async function submit(form,v){
     const values=name=>new FormData(form).getAll(name);
-    const version=state.routeVersion;
+    const version=state.routeVersion,hash=location.hash;
     try{
       if(form.id==='dk-demo'){
         const book=await send('example');
@@ -263,16 +350,22 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
         if(version!==state.routeVersion)return;
         closeModal();location.hash='playbooks/run/'+result.id;return;
       }
-      if(form.id==='dk-member')await send('configure',{...operation,unit:v.unit,roles:values('roles')});
-      else await send('act',{...operation,performed:v.performed?Math.floor(Date.parse(v.performed)/1000):undefined,note:v.note,refs:values('refs'),reviewers:values('reviewers'),member:v.member});
-      if(version!==state.routeVersion)return;
+      const op=operation;
+      let result;
+      if(form.id==='dk-member')await send('configure',{...op,unit:v.unit,roles:values('roles')});
+      else result=await send('act',{...op,performed:v.performed?Math.floor(Date.parse(v.performed)/1000):undefined,note:v.note,refs:values('refs'),reviewers:values('reviewers'),member:v.member});
+      if(version!==state.routeVersion||hash!==location.hash||operation!==op||!form.isConnected)return;
       closeModal();
+      if(result&&matches(origin,state,data,task(op.id))&&result.id===op.id&&result.run_id===origin.run&&
+          ['submit','revise','return','approve','reject'].includes(op.action))return returnTo(origin,result);
       if(form.id==='dk-act'&&['','#home'].includes(location.hash.split('/')[0])){
         await route();
-      }else if(form.id==='dk-act'&&['submit','revise','return','approve'].includes(operation.action)){
-        await href('mine');
+      }else if(form.id==='dk-act'&&['submit','revise','return','approve'].includes(op.action)){
+        if(location.hash!=='#desk/mine')history.pushState(null,'','#desk/mine');
+        await route();
       }else await route();
-      toast('已保存，任务进度可在协作中心查看。');
+      if(result?.status==='submitted'&&op.action==='submit'&&v.performed)toast('回执已提交，由发起人在处置验证中复查。');
+      else toast('已保存，任务进度可在协作中心查看。');
     }catch(err){form.querySelector('.inline-error').textContent=err.message}
   }
   function attach(d){data=d}
