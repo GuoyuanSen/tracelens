@@ -1,6 +1,7 @@
 """Persistent, scoped monitoring of existing investigations, including offline exercises."""
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import re
 import threading
 import time
@@ -9,6 +10,7 @@ import uuid
 from .agent import snapshot_for
 from .demo import DEMO_SOURCE, DemoClient
 from .evidence import group_key, remediation_comparison
+from .intelligence import OFFLINE
 from .investigation import analyze, markdown_text
 from .notify import Notifications
 from .tdp import AppError
@@ -18,6 +20,14 @@ DAY = 86400
 POLL = 15
 LEASE = 300
 MAX_PERIOD = 7 * 24 * 60
+LOG = logging.getLogger(__name__)
+
+
+class _Interrupted(AppError):
+    """The claim no longer authorizes publishing or rescheduling this window."""
+
+    def __init__(self):
+        super().__init__('值守已停止、授权变化或任务已被接手。', 409)
 
 
 def day_key(timestamp):
@@ -127,6 +137,10 @@ class Watch:
         self.channels = Notifications(self.storage, {} if hooks is None and self.storage.managed is not None else hooks)
         self.shutdown = threading.Event()
         self.worker = None
+        self._lock = threading.Lock()
+        self._poll_reader = threading.local()
+        self._errors = {}
+        self._after = None
         self.last_index_error = None
         self.allowed = lambda: True
         self.scheduler_allowed = lambda: self.allowed()
@@ -146,9 +160,52 @@ class Watch:
                 CREATE TABLE IF NOT EXISTS watch_channel (id INTEGER PRIMARY KEY, settings TEXT NOT NULL);
             """)
 
+    def _selected(self):
+        # Read the URL and enabled flag from the same profile. Demo needs no connector lookup.
+        if self.storage.base_config().get('mode') == 'demo':
+            return DEMO_SOURCE, True
+        db = getattr(self._poll_reader, 'db', None)
+        if db is None:
+            selected = self.app.sources.selected()
+        else:
+            selected = next(p for p in self.app.sources.profiles(db).values() if p['selected'])
+        return (selected['url'] or '').rstrip('/'), selected['enabled']
+
     def source(self):
-        config = self.storage.config()
-        return DEMO_SOURCE if config.get('mode') == 'demo' else config.get('tdp_url', '').rstrip('/')
+        return self._selected()[0]
+
+    def record_error(self, scope, stage):
+        # One timestamp per fixed stage per workspace, never exception text or job identifiers.
+        at = int(self.clock())
+        with self._lock:
+            self._errors[stage] = (scope, at)
+            if stage == 'incidents':
+                self.last_index_error = at
+        LOG.warning('TraceLens 调度步骤未完成 [%s]', stage)
+
+    def can_schedule(self, scope, *, online=False):
+        space = getattr(self.storage, 'space', None)
+        if self.shutdown.is_set() or not getattr(space, 'active', True) or not self.scheduler_allowed():
+            return False
+        if getattr(self.storage, 'cluster', None):
+            from .cluster_state import CURRENT
+            job = CURRENT.get()
+            if job and (job.info['tenant_id'] != space.slug or job.info['account_id'] != self.storage.account):
+                return False
+        source, enabled = self._selected()
+        if (source or OFFLINE) != scope:
+            return False
+        if online and scope != DEMO_SOURCE and (not source or not enabled or self.app.sources.offline()):
+            return False
+        return not self.shutdown.is_set()
+
+    def stage(self, scope, name, action, *, online=False):
+        """Run an independent step once. Cluster fencing and process exits must propagate."""
+        try:
+            if self.can_schedule(scope, online=online):
+                action()
+        except Exception:
+            self.record_error(scope, name)
 
     def tasks(self, db):
         result = []
@@ -258,16 +315,15 @@ class Watch:
         now = int(self.clock())
         # Resolve settings before reserving the SQLite writer, not from a nested connection.
         source = self.source()
-        offline = self.app.sources.offline()
+        if not source or not self.can_schedule(source, online=True):
+            raise _Interrupted()
         with self.storage.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             state, due, expires, doc = self._task(db, task_id)
             task = json.loads(doc)
             if state != 'active' or expires > now or (not manual and due > now):
                 raise AppError('任务未启用、正在执行或尚未到期。', 409)
-            if task['source']!=DEMO_SOURCE and offline:
-                raise AppError('离线模式下已暂停真实平台复查。',409)
-            if not self.scheduler_allowed() or task['source'] != source:
+            if task['id'] != task_id or task['source'] != source or self.shutdown.is_set():
                 raise AppError('当前账号或数据源不可用。', 409)
             if now <= task['cursor'] + 1:
                 raise AppError('还没有新的可查时间段，请稍后再试。', 409)
@@ -277,11 +333,36 @@ class Watch:
                 job=CURRENT.get()
                 if job:
                     token=job.info['id'][:16]+token[16:]
-            db.execute('UPDATE watch_tasks SET token=?,expires=? WHERE id=?', (token, now + LEASE, task_id))
+            if not db.execute('UPDATE watch_tasks SET token=?,expires=? WHERE id=? AND source=? AND target=?',
+                              (token, now + LEASE, task_id, source, task['target'])).rowcount:
+                raise _Interrupted()
         return task, token, due, now
 
     def run(self, task_id, manual=False):
         task, token, due, now = self._claim(task_id, manual)
+        try:
+            run, child = self._review(task, token, due, now, manual)
+        except Exception as exc:
+            # Rollback has finished. Release only our token; a successor may already own the task.
+            interrupted = isinstance(exc, _Interrupted)
+            try:
+                with self.storage.connect() as db:
+                    db.execute("""UPDATE watch_tasks SET token=NULL,expires=0,due=?
+                                  WHERE id=? AND source=? AND token=? AND state='active'""",
+                               (due if interrupted else max(due, int(self.clock()) + 300),
+                                task_id, task['source'], token))
+            except Exception:
+                self.record_error(task['source'], 'watch_release')
+            if interrupted:
+                raise
+            self.record_error(task['source'], 'watch_save')
+            raise AppError('复查未能保存，请稍后核对执行记录。', 503) from None
+        if run['attention'] and (task['schedule']['follow'] or task['schedule']['notify']):
+            self.stage(task['source'], 'watch_follow', lambda: self._follow(task, run, child), online=True)
+        return run
+
+    def _review(self, task, token, due, now, manual):
+        task_id = task['id']
         start = task['cursor'] + 1
         end = min(start + 31 * DAY, now)
         run = {'id': token, 'task_id': task_id, 'target': task['target'], 'start': start, 'end': end,
@@ -289,6 +370,8 @@ class Watch:
                'new': 0, 'changed': 0, 'repeat': 0, 'high': 0, 'notice': 'off', 'follow': 'off'}
         try:
             analysis, comparison = self._query(task, run)
+        except _Interrupted:
+            raise
         except Exception:
             # Preserve the last successful cursor, and never store request or credential details.
             analysis, comparison = None, None
@@ -305,10 +388,15 @@ class Watch:
             next_due = min(next_due, finished + min(3600, 300 * 2 ** min(task['failures'] - 1, 4)))
         # Snapshot, run record and cursor are committed together. A stale worker cannot publish twice.
         child = None
+        if not self.can_schedule(task['source'], online=True):
+            raise _Interrupted()
         with self.storage.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if not db.execute('SELECT 1 FROM watch_tasks WHERE id=? AND token=?', (task_id, token)).fetchone():
-                raise AppError('本次任务已由其他进程接手。', 409)
+            if self.shutdown.is_set() or not self.scheduler_allowed() or not db.execute(
+                    """SELECT 1 FROM watch_tasks WHERE id=? AND source=? AND token=?
+                       AND state='active' AND expires>?""",
+                    (task_id, task['source'], token, int(self.clock()))).fetchone():
+                raise _Interrupted()
             if analysis and analysis['evidence']:
                 child = self.storage.new_case(task['target'], task['source'], analysis)
                 child['title'] = task['target'] + ' 值守复查'
@@ -321,8 +409,9 @@ class Watch:
                 run.update(case_id=child['id'], snapshot_id=snap['id'])
                 task['previous'] = child['id']
             task['last'] = token
-            db.execute('UPDATE watch_tasks SET token=NULL,expires=0,due=?,doc=? WHERE id=?',
-                       (next_due, dumps(task), task_id))
+            if not db.execute('UPDATE watch_tasks SET token=NULL,expires=0,due=?,doc=? WHERE id=? AND token=?',
+                              (next_due, dumps(task), task_id, token)).rowcount:
+                raise _Interrupted()
             self.app.workflows.enqueue(db,task['source'],run)
             db.execute('INSERT INTO watch_runs VALUES (?,?,?,?,?,?)',
                        (token, task_id, task['source'], day_key(finished), finished, dumps(run)))
@@ -330,16 +419,23 @@ class Watch:
             prior = db.execute('SELECT doc FROM watch_daily WHERE source=? AND day=? AND target=?', key).fetchone()
             totals = daily(([json.loads(prior[0])] if prior else []) + [run], key[1])['targets'][0]
             db.execute('INSERT OR REPLACE INTO watch_daily VALUES (?,?,?,?)', (*key, dumps(totals)))
-        if self.scheduler_allowed() and self.source() == task['source'] and (task['source']==DEMO_SOURCE or not self.app.sources.offline()):
-            self._follow(task, run, child)
-        return run
+            if self.shutdown.is_set() or int(self.clock()) >= now + LEASE:
+                raise _Interrupted()
+        return run, child
 
     def _query(self, task, run):
         case = self.storage.get(task['case_id'])
+        if case['source'] != task['source'] or case['ip'] != task['target']:
+            raise AppError('值守基准档案已变化。', 409)
         before = snapshot_for(case, task['snapshot_id'])['analysis']
         client = self.app.case_client(case, before)
         start, end = run['start'], run['end']
-        analysis = analyze(task['target'], start, end, client.logs(task['target'], start, end))
+        if not self.can_schedule(task['source'], online=True):
+            raise _Interrupted()
+        logs = client.logs(task['target'], start, end)
+        if not self.can_schedule(task['source'], online=True):
+            raise _Interrupted()
+        analysis = analyze(task['target'], start, end, logs)
         analysis['mode'] = client.mode
         if client.mode == 'demo':
             analysis['demo_anchor'] = client.anchor
@@ -353,7 +449,10 @@ class Watch:
             run['missing_baseline'] = comparison['baseline_missing']
         partial = before['coverage']['partial'] or analysis['coverage']['partial']
         if task['previous']:
-            previous = self.storage.get(task['previous'])['snapshots'][0]['analysis']
+            prior = self.storage.get(task['previous'])
+            if prior['source'] != task['source'] or prior['ip'] != task['target']:
+                raise AppError('上次复查档案已变化。', 409)
+            previous = prior['snapshots'][0]['analysis']
             earlier = earlier + previous['evidence']
             partial = partial or previous['coverage']['partial']
         refs = delta(analysis, earlier)
@@ -376,16 +475,28 @@ class Watch:
                                 or analysis['summary']['success'])
         return analysis, comparison
 
+    def _opted_in(self, task_id, scope, option):
+        if not self.can_schedule(scope, online=True):
+            return False
+        with self.storage.connect() as db:
+            row = db.execute("SELECT doc FROM watch_tasks WHERE id=? AND source=? AND state='active'",
+                             (task_id, scope)).fetchone()
+        return bool(row and json.loads(row[0])['schedule'][option] is True)
+
     def _follow(self, task, run, child):
-        if not run['attention']:
-            return
-        if task['schedule']['follow'] and child:
+        key, scope = task['id'], task['source']
+
+        def authorized():
+            return self._opted_in(key, scope, 'follow')
+
+        if task['schedule']['follow'] and child and authorized():
             try:
-                result = self.app.agent.start(child, {'snapshot_id': run['snapshot_id'], 'budget': 2, 'max_depth': 1})
+                result = self.app.agent.start(child, {'snapshot_id': run['snapshot_id'], 'budget': 2, 'max_depth': 1},
+                                              authorize=authorized)
                 run['follow'] = 'started' if result['status'] == 'running' else 'empty'
             except Exception:
                 run['follow'] = 'skipped'
-        if task['schedule']['notify'] and not task['source'].startswith('demo:'):
+        if task['schedule']['notify'] and not scope.startswith('demo:') and self._opted_in(key, scope, 'notify'):
             if task['failures'] > 1:
                 run['notice'] = 'muted'
             else:
@@ -398,61 +509,103 @@ class Watch:
                         external(False)
                 except Exception:
                     run['notice'] = 'failed'
-        with self.storage.connect() as db:
-            db.execute('UPDATE watch_runs SET doc=? WHERE id=?', (dumps(run), run['id']))
+        if run['follow'] != 'off' or run['notice'] != 'off':
+            with self.storage.connect() as db:
+                db.execute('UPDATE watch_runs SET doc=? WHERE id=? AND source=?', (dumps(run), run['id'], scope))
 
     def tick(self):
-        if not self.scheduler_allowed():
+        if self.shutdown.is_set() or not self.scheduler_allowed():
             return
-        now = int(self.clock())
         source = self.source()
-        if source and hasattr(self.app,'incidents'):
-            try:
-                self.app.incidents.sync(source,limit=3)
-                self.last_index_error=None
-            except Exception:
-                # Indexing is retried independently. Never interrupt scheduled monitoring.
-                self.last_index_error=int(self.clock())
-        if source!=DEMO_SOURCE and (self.app.sources.offline() or not self.app.sources.selected()['enabled']):
+        if not source:
             return
-        if source and hasattr(self.app,'remedy'):
-            self.app.remedy.tick(source)
-            self.app.autonomy.tick(source)
+        if hasattr(self.app, 'incidents'):
+            def index():
+                self.app.incidents.sync(source, limit=3)
+                self.last_index_error = None
+            self.stage(source, 'incidents', index)
+        for name in ('remedy', 'autonomy'):
+            service = getattr(self.app, name, None)
+            if service is not None:
+                self.stage(source, name, lambda: service.tick(source), online=True)
+        self.stage(source, 'watch_tasks', lambda: self._due(source), online=True)
+
+    def _due(self, source):
+        now = int(self.clock())
+        # An unclaimable head of queue must not occupy all ten slots on every poll.
+        after = self._after
+        query = """SELECT due,id FROM watch_tasks WHERE state='active' AND source=?
+                   AND due<=? AND expires<=?"""
+        order = ' ORDER BY due,id LIMIT 10'
         with self.storage.connect() as db:
-            rows = db.execute("""SELECT id FROM watch_tasks WHERE state='active' AND source=?
-                AND due<=? AND expires<=? ORDER BY due LIMIT 10""", (source, now, now)).fetchall()
-        for (task_id,) in rows:
-            if self.shutdown.is_set() or not self.scheduler_allowed():
+            rows = []
+            if after and after[0] == source:
+                rows = db.execute(query + ' AND (due,id)>(?,?)' + order,
+                                  (source, now, now, *after[1:])).fetchall()
+            if not rows:
+                rows = db.execute(query + order, (source, now, now)).fetchall()
+        self._after = (source, *rows[-1]) if len(rows) == 10 else None
+        for _, task_id in rows:
+            if not self.can_schedule(source, online=True):
                 return
             try:
                 self.run(task_id)
-            except AppError:
-                continue
+            except AppError as exc:
+                if exc.status != 409:
+                    self.record_error(source, 'watch_task')
+            except Exception:
+                self.record_error(source, 'watch_task')
+
+    def _cycle(self):
+        if self.shutdown.is_set() or not self.scheduler_allowed():
+            return
+        scope = self.app.intel.scope()
+        if scope == DEMO_SOURCE or getattr(self.storage, 'space', None):
+            return self._poll(scope)
+        # Reuse only a SQLite handle on this thread. SELECTs close their cursors
+        # before dispatch; no transaction, profile or authorization spans steps.
+        with self.storage.connect() as db:
+            self._poll_reader.db = db
+            try:
+                self._poll(scope)
+            finally:
+                del self._poll_reader.db
+
+    def _poll(self, scope):
+        self.stage(scope, 'watch', self.tick)
+        self.stage(scope, 'workflows', self.app.workflows.tick)
+        if scope not in (DEMO_SOURCE, OFFLINE):
+            self.stage(scope, 'taxii', self.app.exchange.taxii.tick, online=True)
+            self.stage(scope, 'notifications', lambda: self.app.desk.deliver_one(scope), online=True)
 
     def start(self):
-        if self.worker is not None:
-            return
-
         def loop():
             while not self.shutdown.is_set():
                 try:
-                    if self.scheduler_allowed():
-                        self.tick()
-                        self.app.workflows.tick()
-                        self.app.exchange.taxii.tick()
-                        self.app.desk.deliver_one(self.app.intel.scope())
+                    self._cycle()
                 except Exception:
-                    # A temporary storage or configuration error must not kill the scheduler.
-                    self.shutdown.wait(POLL)
-                    continue
+                    # No authorized scope could be established for this poll.
+                    LOG.warning('TraceLens 调度检查未完成')
                 self.shutdown.wait(POLL)
-        self.worker = threading.Thread(target=loop, name='watch-scheduler', daemon=True)
-        self.worker.start()
+        with self._lock:
+            if self.worker is not None or self.shutdown.is_set():
+                return
+            worker = threading.Thread(target=loop, name='watch-scheduler', daemon=True)
+            try:
+                worker.start()
+            except RuntimeError:
+                raise AppError('未能启动值守调度，请检查工作区。', 503) from None
+            self.worker = worker
 
     def stop(self):
         self.shutdown.set()
-        if self.worker:
-            self.worker.join(timeout=1)
+        # This workspace instance is terminal. In-flight services also consult this hook.
+        self.scheduler_allowed = lambda: False
+        self.app.workflows.wake.set()
+        with self._lock:
+            worker = self.worker
+        if worker and worker is not threading.current_thread():
+            worker.join(timeout=1)
 
     def history(self, task_id, source=None):
         with self.storage.connect() as db:
@@ -484,6 +637,10 @@ class Watch:
                     row = db.execute('SELECT doc FROM watch_runs WHERE id=?', (task['last'],)).fetchone()
                     task['last'] = json.loads(row[0])
                     task['last'].pop('refs', None)
-        trend = [self.brief(day_key(now - i * DAY)) for i in reversed(range(7))]
+        trend = [self.brief(day_key(now - i * DAY), source) for i in reversed(range(7))]
+        with self._lock:
+            errors = [{'stage': name, 'at': at} for name, (scope, at) in self._errors.items()
+                      if scope == (source or OFFLINE)]
         return {'now':now, 'source':source, 'tasks':tasks, 'waiting':waiting, 'trend':trend,
+                'scheduler_errors': errors,
                 'offline':source!=DEMO_SOURCE and self.app.sources.offline(), 'channel':self.channels.public()}

@@ -1,5 +1,6 @@
 """Scoped DAG execution. Durable progress and replay share the investigation transaction."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import nullcontext
 from contextvars import copy_context
 import copy
 import json
@@ -114,6 +115,7 @@ class Workflows(Handoffs):
         self.wake=threading.Event()
         self.pending={}
         self.lock=threading.Lock()
+        self._after_trigger=None
         with self.store.connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS playbook_runs(
@@ -207,11 +209,16 @@ class Workflows(Handoffs):
 
     def _launch(self,scope,owner,run,cache,authorize,retry,schedule=None):
         key=run['id']
+        if self.app.watch.shutdown.is_set() or ((schedule or run.get('policy')) and
+                not self.app.watch.can_schedule(scope,online=True)):
+            raise AppError('工作区已停止或授权已变化。',409)
         cluster=getattr(self.store,'cluster',None)
         if not cluster:
             self.app.agent._claim(key)
         try:
-            with (self.app.desk.connect(True) if run.get('policy') else self.store.connect()) as db:
+            # Trigger revalidation reads settings. Match the settings writer's lock order.
+            with (self.store.lock if schedule else nullcontext()), \
+                    (self.app.desk.connect(True) if run.get('policy') else self.store.connect()) as db:
                 if not run.get('policy'):
                     db.execute('BEGIN IMMEDIATE')
                 if cluster:
@@ -225,6 +232,7 @@ class Workflows(Handoffs):
                         raise AppError('授权输入已变化。',409)
                 if schedule:
                     self._consume_trigger(db,scope,schedule,key)
+                    cache['trigger_id']=schedule[0]
                 prior=None
                 if retry:
                     prior=self.app.collab.get(scope,key,db)
@@ -244,8 +252,11 @@ class Workflows(Handoffs):
                     cluster.enqueue(db,'playbook',key,{'scope':scope},authorize)
                     return copy.deepcopy(run)
             result=copy.deepcopy(run)
-            threading.Thread(target=self._worker,args=(scope,run,cache,authorize),daemon=True,
-                             name='playbook-'+key[:8]).start()
+            try:
+                threading.Thread(target=self._worker,args=(scope,run,cache,authorize),daemon=True,
+                                 name='playbook-'+key[:8]).start()
+            except RuntimeError:
+                raise AppError('未能启动剧本，请核对执行记录。',503) from None
             return result
         except Exception:
             if not cluster:
@@ -262,7 +273,8 @@ class Workflows(Handoffs):
             doc,cmd=db.execute('SELECT doc,command FROM collaborations WHERE id=?',(r['id'],)).fetchone()
             prior=json.loads(doc)
             for n in notify:
-                if n['id'] not in prior['outputs'] and cmd!='stop':
+                if (n['id'] not in prior['outputs'] and cmd!='stop' and r['status']!='stopped'
+                        and not self.app.watch.shutdown.is_set()):
                     target=self.app.desk.resolve(n['config'].get('user'))
                     people=self.app.desk.directory(db)
                     if target in people and (target==self.app.desk.actor or self.app.desk.lead(people,self.app.desk.actor)):
@@ -301,14 +313,27 @@ class Workflows(Handoffs):
 
     def _check(self,scope,r,cache,authorize):
         while True:
-            if (not self.app.agent._continue(r['id']) or not self.app.watch.scheduler_allowed() or
-                    (authorize is not None and not authorize()) or
-                    (scope!=DEMO_SOURCE and self.app.intel.scope()!=scope) or
-                    (scope==DEMO_SOURCE and authorize is None and self.app.intel.scope()!=scope)):
+            watch=self.app.watch
+            scheduled=r['trigger'] in ('timer','watch','policy')
+            if (watch.shutdown.is_set() or not self.app.agent._continue(r['id']) or
+                    (authorize is not None and not authorize())):
+                raise Halt('授权或来源已变化。')
+            if scheduled:
+                allowed=watch.can_schedule(scope,online=True)
+            else:
+                allowed=watch.scheduler_allowed() and (
+                    (scope==DEMO_SOURCE and authorize is not None) or self.app.intel.scope()==scope)
+            if not allowed:
                 raise Halt('授权或来源已变化。')
             checkpoint=r.get('policy') and (not cache['loaded'] or r['status']=='paused')
             with (self.app.desk.connect() if checkpoint else self.store.connect()) as db:
                 command=db.execute('SELECT command FROM collaborations WHERE id=?',(r['id'],)).fetchone()[0]
+                if cache.get('trigger_id') and not db.execute("""SELECT 1 FROM playbook_triggers t
+                        WHERE t.scope=? AND t.id=? AND t.enabled=1 AND t.kind=? AND t.book=? AND t.version=?
+                        AND (t.kind='timer' OR EXISTS (SELECT 1 FROM watch_tasks w
+                            WHERE w.source=t.scope AND w.id=t.task AND w.state='active'))""",
+                        (scope,cache['trigger_id'],r['trigger'],r['book_id'],r['book_version'])).fetchone():
+                    raise Halt('触发器或值守任务已停用。')
                 if r.get('policy') and command!='stop':
                     if self.app.autonomy.gate(db,scope,r)=='pause':
                         command='pause'
@@ -355,7 +380,7 @@ class Workflows(Handoffs):
             r['coverage'].update(partial=data.partial,missing=data.missing,limited=data.limited)
         cache['loaded']=True
 
-    def _refresh(self,scope,r,cache,k):
+    def _refresh(self,scope,r,cache,k,check):
         if r['dry'] or cache.get('refreshed'):
             return
         if r['used']>=r['budget'] or (scope!=DEMO_SOURCE and self.app.sources.offline()):
@@ -376,7 +401,9 @@ class Workflows(Handoffs):
         if child:
             a=child['snapshots'][0]['analysis']
         else:
+            check()
             a=analyze(r['target'],start,end,client.logs(r['target'],start,end))
+            check()
             a['mode']=client.mode
             if client.mode=='demo':
                 a['demo_anchor']=client.anchor
@@ -500,12 +527,12 @@ class Workflows(Handoffs):
 
     def _worker(self,scope,r,cache,authorize):
         check=lambda:self._check(scope,r,cache,authorize)
-        book=r['book']
-        inputs,wanted=dependencies(book,r['partial_to'])
-        nodes={n['id']:n for n in book['nodes']}
-        packets=cache['packets']
         failed=None
         try:
+            book=r['book']
+            inputs,wanted=dependencies(book,r['partial_to'])
+            nodes={n['id']:n for n in book['nodes']}
+            packets=cache['packets']
             check()
             if not cache['loaded']:
                 self._load(scope,r,cache)
@@ -545,7 +572,7 @@ class Workflows(Handoffs):
                     failed=k
                     if nodes[k]['config'].get('refresh'):
                         with opsclock.timed(r,k):
-                            self._refresh(scope,r,cache,k)
+                            self._refresh(scope,r,cache,k,check)
                     if nodes[k]['type']=='ai':
                         with opsclock.timed(r,k,model=True):
                             results[k]=self._ai(scope,r,nodes[k],parents,cache,check)
@@ -559,6 +586,8 @@ class Workflows(Handoffs):
                             results[k]=job.result()
                         except Exception:
                             errors.add(k)
+                if any(nodes[k]['type']=='notify' for k in active):
+                    check()
                 for k in active:
                     if k in errors:
                         task_state(r,k,'failed','节点分析失败，请核对输入与覆盖。')
@@ -606,8 +635,13 @@ class Workflows(Handoffs):
                 try:
                     self._commit(r,cache,'final',True)
                 except Exception:
-                    self.app.agent._release(r['id'])
-                    raise
+                    self.app.watch.record_error(scope,'playbook_save')
+                    try:
+                        self.app.agent._release(r['id'])
+                    except Exception:
+                        self.app.watch.record_error(scope,'playbook_release')
+                    if getattr(self.store,'cluster',None):
+                        raise
 
     def bind(self,scope,body):
         if body.get('consent') is not True or body.get('kind') not in ('timer','watch'):
@@ -647,40 +681,48 @@ class Workflows(Handoffs):
                                          AND b.id=playbook_triggers.book AND b.enabled=0)""",
                        (run['id'],run['case_id'],run['snapshot_id'],scope,run['task_id']))
 
-    @staticmethod
-    def _consume_trigger(db,scope,schedule,status):
+    def _consume_trigger(self,db,scope,schedule,status):
         # Consume the event in the transaction that stores the new run. If another
         # investigation wins the lease, the next scheduler pass can still use it.
         key,rid,due,period=schedule
+        if not self.app.watch.can_schedule(scope,online=True):
+            raise AppError('工作区已停止或授权已变化。',409)
         if rid and not db.execute("DELETE FROM playbook_queue WHERE scope=? AND tid=? AND rid=?",
                                   (scope,key,rid)).rowcount:
             raise AppError('值守事件已处理。',409)
         now=int(time.time())
         updated=db.execute("""UPDATE playbook_triggers SET due=?,last=?
-            WHERE scope=? AND id=? AND enabled=1 AND due=?
+            WHERE scope=? AND id=? AND enabled=1 AND due=? AND kind=?
+            AND NOT EXISTS (SELECT 1 FROM playbooks b WHERE b.id=playbook_triggers.book
+                AND b.scope=playbook_triggers.scope AND b.enabled=0)
             AND (kind='timer' OR EXISTS (SELECT 1 FROM watch_tasks w WHERE w.id=playbook_triggers.task
                 AND w.state='active' AND w.source=playbook_triggers.scope))""",
-            (now+period*60,status,scope,key,due))
+            (now+period*60,status,scope,key,due,'watch' if rid else 'timer'))
         if not updated.rowcount:
             raise AppError('触发器已停用或更新。',409)
 
     def tick(self):
-        if self.app.watch.scheduler_allowed():
-            current=self.app.intel.scope()
-            self.app.desk.housekeeping(current)
-            if hasattr(self.app,'exceptions'):
-                self.app.exceptions.tick(current)
-            if hasattr(self.app,'repairs'):
-                self.app.repairs.tick(current)
-            if hasattr(self.app,'integrations'):
-                self.app.integrations.tick(current)
-            self.pump(current)
-        scope=self.app.watch.source()
-        now=int(time.time())
-        if not scope or not self.app.watch.scheduler_allowed() or (scope!=DEMO_SOURCE and self.app.sources.offline()):
+        watch=self.app.watch
+        if watch.shutdown.is_set() or not watch.scheduler_allowed():
             return
+        scope=self.app.intel.scope()
+        watch.stage(scope,'housekeeping',lambda:self.app.desk.housekeeping(scope))
+        for name in ('exceptions','repairs','integrations'):
+            service=getattr(self.app,name,None)
+            if service is not None:
+                watch.stage(scope,name,lambda:service.tick(scope),online=name=='integrations')
+        watch.stage(scope,'handoffs',lambda:self.pump(scope))
+        watch.stage(scope,'triggers',lambda:self._trigger(scope),online=True)
+
+    def _trigger(self,scope):
+        now=int(time.time())
+        # A transient preparation failure must not discard a queued event or
+        # indefinitely block the next trigger. Keep only one ordering key.
+        after=self._after_trigger
+        rotate=after and after[0]==scope
+        order='CASE WHEN (t.due,t.id)>(?,?) THEN 0 ELSE 1 END,' if rotate else ''
+        args=(scope,now,*after[1:]) if rotate else (scope,now)
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM investigation_lease WHERE expires>?',(now,)).fetchone():
                 return
             row=db.execute("""SELECT t.id,t.book,t.version,t.kind,t.period,coalesce(q.cid,t.cid),
@@ -688,23 +730,30 @@ class Workflows(Handoffs):
                 LEFT JOIN playbook_queue q ON q.tid=t.id AND q.scope=t.scope
                 WHERE t.scope=? AND t.enabled=1
                 AND NOT EXISTS (SELECT 1 FROM playbooks b WHERE b.id=t.book AND b.scope=t.scope AND b.enabled=0)
-                AND ((t.kind='timer' AND t.due<=?) OR (q.rid IS NOT NULL AND
+                AND ((t.kind='timer' AND t.due<=?) OR (t.kind='watch' AND q.rid IS NOT NULL AND
                 EXISTS (SELECT 1 FROM watch_tasks w WHERE w.id=t.task AND w.state='active' AND w.source=t.scope)))
-                ORDER BY t.due,q.rowid LIMIT 1""",(scope,now)).fetchone()
+                ORDER BY """+order+"t.due,t.id,q.rowid LIMIT 1",args).fetchone()
             if not row:
+                self._after_trigger=None
                 return
         key,book,version,kind,period,cid,sid,rid,due=row
         schedule=(key,rid,due,period)
+        self._after_trigger=(scope,due,key)
         try:
             run,cache=self.prepare(scope,dict(id=book,version=version,case_id=cid,snapshot_id=sid,consent=True),
                                    trigger=kind)
-        except AppError:
-            with self.store.connect() as db:
+        except AppError as exc:
+            if exc.status in (401,403,429) or exc.status>=500:
+                raise
+            with self.store.lock,self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 self._consume_trigger(db,scope,schedule,'failed')
+            self.app.watch.record_error(scope,'trigger_input')
+            self._after_trigger=None
             return
         try:
             self._launch(scope,'auto',run,cache,None,False,schedule)
+            self._after_trigger=None
         except AppError as exc:
             if exc.status!=409:
                 raise
