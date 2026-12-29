@@ -8,7 +8,6 @@ const root=path.join(__dirname,'../tracelens/static');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const base='http://127.0.0.1:31312';
 const errors=[],calls=[];
-const hasBridge=read('desk.js').includes('.rp-receipt');
 const now=1793600000; // Fixed synthetic clock, Unix seconds.
 const key=n=>n.toString(16).padStart(32,'0');
 const marker='<img src=x onerror=alert(1)>';
@@ -111,18 +110,6 @@ function api(action,b){
   o.rev++;o.history.push(event);return describe(o);
 }
 
-// Use production wiring when present. Only the pre-integration 2.1.0 shell
-// needs the following in-memory route and event bindings.
-function shell(){
-  const source=read('app.js');
-  if(source.includes('createRepairs'))return source;
-  return "import {createRepairs} from './repairs.js';\n"+source
-    .replace('const vulns=createVulns','const repairs=createRepairs({state,api,modal,closeModal,toast,route});\nconst vulns=createVulns')
-    .replaceAll('vulns.destroy();','vulns.destroy();repairs.destroy();')
-    .replace("if(page==='vulns')","if(page==='repairs')return await repairs.show(id,tab);\n    if(page==='vulns')")
-    .replace("if(name.startsWith('vl-'))","if(name.startsWith('rp-'))return action(button,()=>repairs.click(button));\n  if(name.startsWith('vl-'))")
-    .replace("if(form.id.startsWith('vl-'))","if(form.id.startsWith('rp-'))return repairs.submit(form,values);\n    if(form.id.startsWith('vl-'))");
-}
 async function fixture(route){
   const req=route.request(),url=new URL(req.url()),p=url.pathname;
   try{
@@ -141,13 +128,11 @@ async function fixture(route){
       return route.fulfill({json:api(action,body)});
     }
     if(p==='/'){
-      let html=read('index.html');
-      if(!read('app.js').includes('createRepairs'))html=html.replace('</head>','<link rel="stylesheet" href="/repairs.css"></head>');
+      const html=read('index.html');
       return route.fulfill({contentType:'text/html; charset=utf-8',body:html,headers:{
         'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'"
       }});
     }
-    if(p==='/app.js')return route.fulfill({body:shell(),contentType:'text/javascript; charset=utf-8'});
     assert.match(p,/^\/[\w.-]+\.(js|css|svg|png)$/);
     return route.fulfill({path:path.join(root,p.slice(1))});
   }catch(error){errors.push(String(error));await route.abort()}
@@ -230,16 +215,12 @@ async function verify(page){
   assert.equal(await el('#main .rp-receipt').getAttribute('href'),'#desk/task/'+items[0].job);
   await navigate(newOrder,'.rp-notice');await absent('#rp-create');await visibleText('.rp-notice','已有未结工单');
   await click(`a[href="#repairs${target}"]`);await see('#main .rp-receipt');
-  if(hasBridge){
-    await click('#main .rp-receipt');await see('[data-action=dk-submit]');
-    assert.doesNotMatch(await el('#main').innerText(),/synthetic-01|CVE-2099|192\.0\.2/);
-    await click('[data-action=dk-submit]');
-    await el('#dk-act [name=performed]').fill(local(now-150));await el('#dk-act [name=note]').fill('合成回执');
-    await click('#dk-act [type=submit]');await page.waitForURL('**/#repairs'+target);
-    await see('#rp-verify');assert.equal(count('act'),1);
-  }else{
-    receipt(items[0],now-150,'合成回执');await refresh('#rp-verify');
-  }
+  await click('#main .rp-receipt');await see('[data-action=dk-submit]');
+  assert.doesNotMatch(await el('#main').innerText(),/synthetic-01|CVE-2099|192\.0\.2/);
+  await click('[data-action=dk-submit]');
+  await el('#dk-act [name=performed]').fill(local(now-150));await el('#dk-act [name=note]').fill('合成回执');
+  await click('#dk-act [type=submit]');await page.waitForURL('**/#repairs'+target);
+  await see('#rp-verify');assert.equal(count('act'),1);
   await layout();await visibleText('.rp-note','合成回执');
   await absent(btn('close'));assert.equal(await input('verify','result').inputValue(),'');
   await tap('sample');await visibleText('.rp-filled','合成演练');
@@ -251,7 +232,7 @@ async function verify(page){
   await input('close','confirmed').check();await submit('close');await see('[data-sla=met]');
   assert.equal(count('close'),1);await absent('#rp-verify');await absent(btn('cancel'));
   await visibleText('.rp-log','确认已完成');
-  console.log('Eligibility, scoped creation, duplicate prevention, '+(hasBridge?'Desk round trip':'Desk link')+', explicit sample and manual closure OK');
+  console.log('Eligibility, scoped creation, duplicate prevention, Desk round trip, explicit sample and manual closure OK');
 
   config.mode='offline';scope='local://offline';
   items=[record(0,'submitted',-12)];await refresh('#rp-verify');

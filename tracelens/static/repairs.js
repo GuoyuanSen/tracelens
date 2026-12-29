@@ -135,7 +135,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     return `<div class="rp-line rp-head"><div><div class="actions"><h1>${title}</h1>
       ${demo()?badge('合成演练','orange'):''}${!editable()?badge('只读','outline'):''}</div>
       <p>${sub}</p></div><div class="actions">
-      ${title!=='工单中心'?'<a class="button small" href="#repairs">返回工单中心</a>':''}
+      ${title!=='整改工单'?'<a class="button small" href="#repairs">返回工单列表</a>':''}
       ${button('refresh',icon('refresh'),'','aria-label="刷新工单" title="刷新工单"')}${tools}</div></div>`;
   }
   function overview(){
@@ -144,7 +144,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       warning:'剩余 20% 内，最多 24 小时',overdue:'超时后仍可办理',rate:`按时 ${s.met} / 已关闭 ${s.closed}`};
     return `<section class="rp-metrics" aria-label="工单与 SLA 指标">${metrics.map(([key,name,symbol])=>{
       const value=key==='rate'?s.rate==null?'—':s.rate.toFixed(1)+'%':s[key];
-      const art=key==='rate'?`<svg class="rp-ring" viewBox="0 0 40 40" aria-hidden="true">
+      const art=key==='rate'?`<svg class="rp-ring" viewBox="0 0 40 40">
         <circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${esc(s.rate??0)} 100"/></svg>`:icon(symbol);
       return `<button type="button" class="panel rp-metric" data-action="rp-metric" data-key="${key}" aria-pressed="${filters.metric===key}"
         title="筛选${key==='rate'?'已关闭':name}工单"><span>${name}</span><strong>${esc(value)}</strong>
@@ -193,7 +193,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const empty=board.items.length?`<h3>没有匹配的工单</h3>${button('reset','清空筛选')}`:
       `${icon('desk')}<h3>还没有发起工单</h3><p>在漏洞管理中心选择一条已确认受影响的未结记录，核对资产与版本后发起工单。</p>
         <p>其他人分派给你的工单在 <a href="#desk/mine">我的待办</a> 中办理。</p>`;
-    mount(heading('工单中心','仅展示当前账号在本来源发起的工单。SLA 按人工复核关闭时间计算，撤销不计入关闭率。',
+    mount(heading('整改工单','仅展示当前账号在本来源发起的工单。SLA 按人工复核关闭时间计算，撤销不计入关闭率。',
       `<a class="button small" href="#desk/mine">${icon('desk')} 我的待办</a>
        <a class="button small ${editable()?'primary':''}" href="#vulns">${editable()?icon('plus')+' 从漏洞发起':'查看漏洞'}</a>`)+
       overview()+`<section class="panel rp-list" tabindex="-1">${toolbar(items.length)}
