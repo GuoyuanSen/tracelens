@@ -21,6 +21,7 @@ RESULTS=('submitted','approved','rejected','cancelled')
 ACTIONS={'queued':'进入组队列','assigned':'已分派','review':'提交审批','take':'领取','submit':'提交核查',
          'approve':'同意','reject':'驳回','return':'退回补证','revise':'重新提交','move':'重新分派',
          'expire':'超时升级','remind':'即将超时','cancel':'撤销','invalidate':'授权变化','notify':'剧本通知',
+         'repair_warning':'整改工单即将到期','repair_overdue':'整改工单已逾期',
          'delivered':'外部提醒已发送','failed':'外部提醒失败','policy':'更新成员权限'}
 
 
@@ -84,7 +85,7 @@ class Desk:
             db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
             yield db
 
-    def directory(self,db):
+    def directory(self,db,repairs=False):
         names=self.team.accounts() if self.team and self.team.roster else {self.actor}
         if self.actor not in names:
             denied()
@@ -95,7 +96,26 @@ class Desk:
         for name,roles,unit,rev in db.execute('SELECT * FROM desk.members'):
             if name in result:
                 result[name].update(roles=json.loads(roles),unit=unit,rev=rev)
+        if repairs and self.team:
+            # Resolve current IAM profiles in bounded batches, not once per job.
+            from .identity import BUILTINS
+            accounts=list(result)
+            for start in range(0,len(accounts),400):
+                batch=accounts[start:start+400]
+                marks=','.join('?' for _ in batch)
+                rows=db.execute(f"""SELECT u.name,u.profile,p.caps FROM desk.iam_users u
+                    LEFT JOIN desk.iam_profiles p ON p.id=u.profile WHERE u.name IN ({marks})""",batch)
+                for name,profile,caps in rows:
+                    rights=BUILTINS[profile][1] if profile in BUILTINS else json.loads(caps) if caps else []
+                    if not result[name]['admin'] and 'investigate' not in rights:
+                        result[name]['readonly']=True
         return result
+
+    @staticmethod
+    def repair_member(p,name,role=None):
+        person=p.get(name)
+        return bool(person and not person.get('readonly') and 'auditor' not in person['roles']
+                    and (not role or role in person['roles']))
 
     def info(self,db=None):
         if db is None:
@@ -132,7 +152,7 @@ class Desk:
         seq=db.execute('INSERT INTO desk.events(scope,job,doc) VALUES (?,?,?)',
                        (scope_key(scope),entry['job'],json.dumps(entry,ensure_ascii=False))).lastrowid
         for name in set(recipients)-{'',None}:
-            if j and (j.get('trial') or j.get('remedy') or j.get('policy')):
+            if j and (j.get('trial') or j.get('remedy') or j.get('policy') or j.get('repair')):
                 db.execute('INSERT INTO desk.inbox(seq,scope,recipient,delivery) VALUES (?,?,?,?)',
                            (seq,scope_key(scope),name,'internal'))
                 continue
@@ -211,8 +231,16 @@ class Desk:
     def signers(self,cfg):
         return cfg['reviewers'] if 'reviewers' in cfg else [self.resolve(cfg.get('user'))]
 
+    def repair_handler(self,p,j):
+        owner=j['owner']
+        return (self.actor==j['assignee'] and self.repair_member(p,owner) and
+                (self.actor==owner or (self.lead(p,owner) and self.repair_member(p,self.actor,'analyst'))))
+
     def visible(self,p,j):
         me=self.actor
+        if j.get('repair'):
+            return (me==j['owner'] or 'auditor' in p[me]['roles'] or
+                    (j['shared'] and self.lead(p,me)) or self.repair_handler(p,j))
         return (me==j['owner'] or 'auditor' in p[me]['roles'] or
                 (j['shared'] and self.lead(p,me)) or
                 (me==j['assignee'] and self.eligible(p,j,me,'analyst')) or
@@ -224,6 +252,8 @@ class Desk:
         state=j['status']
         if 'auditor' in p[me]['roles'] or state not in LIVE:
             return []
+        if j.get('repair'):
+            return ['submit'] if state=='working' and self.repair_handler(p,j) else []
         actions=[]
         if me==j['owner'] or (j['shared'] and self.lead(p,me)):
             actions.append('cancel')
@@ -291,6 +321,8 @@ class Desk:
                evidence=evidence,expired=False,returned=False,rework=False,trial=run['dry'],
                basis=[dict(code=f['code'],title=FACTS.get(f['code'],'关联判断'),status=f['status'],support=f['support'][:10],against=f['against'][:10])
                       for f in packet['facts'][:16]],prior=prior[-10:])
+        if run.get('repair'):
+            j.update(repair=True,round=run['round'],due=run['due'],created=run['created'] if run['round']==1 else stamp)
         if run.get('policy'):
             j['policy']=run['policy']
         if run.get('remedy'):
@@ -309,7 +341,8 @@ class Desk:
         return j
 
     def due(self,db,scope,p,j):
-        if j['status'] not in LIVE or j['status']=='overdue':
+        # Repair SLA reminders and reassignment belong to the private order. Late receipts stay open.
+        if j.get('repair') or j['status'] not in LIVE or j['status']=='overdue':
             return
         invalid=(j['owner'] not in p or (j['shared'] and not self.lead(p,j['owner'])) or
                  (j['status']=='review' and any(not self.eligible(p,j,x,'reviewer') for x in j['reviewers'])) or
@@ -329,19 +362,25 @@ class Desk:
         task=b.get('id')
         if not isinstance(task,str):
             raise AppError('请选择任务。')
-        p=self.directory(db)
         row=db.execute('SELECT doc FROM desk.jobs WHERE scope=? AND id=?',(scope_key(scope),task)).fetchone()
-        if not row or not self.visible(p,json.loads(row[0])):
+        j=json.loads(row[0]) if row else None
+        p=self.directory(db,repairs=j and j.get('repair'))
+        if not j or not self.visible(p,j):
             raise AppError('任务不存在。',404)
-        j=json.loads(row[0])
-        if j['rev']!=b.get('revision') or j['status'] not in LIVE:
+        if type(b.get('revision')) is not int or j['rev']!=b.get('revision') or j['status'] not in LIVE:
             raise AppError('任务已更新，请刷新后操作。',409)
-        if j['status']!='overdue' and j['due']<=now():
+        if not j.get('repair') and j['status']!='overdue' and j['due']<=now():
             raise AppError('任务已过期，请刷新后重新分派。',409)
         action=b.get('action')
         if action not in self.allowed(p,j):
             denied()
-        note=string(b.get('note',''),500,action in ('take','cancel','move','replace'))
+        if j.get('repair'):
+            from .vuln_store import _text
+            note=_text(b.get('note',''),500,'整改回执',multiline=True)
+            if not note:
+                raise AppError('请填写整改回执。')
+        else:
+            note=string(b.get('note',''),500,action in ('take','cancel','move','replace'))
         refs=b.get('refs',[])
         if not isinstance(refs,list) or any(not isinstance(k,str) or k not in {x['ref'] for x in j['evidence']} for k in refs):
             raise AppError('只能引用本次任务包含的证据。')
@@ -384,7 +423,12 @@ class Desk:
                 action='move'
             j.update(votes=[],round=j['round']+1,due=now()+60*j['minutes'],reminded=False)
         elif action in ('submit','revise'):
-            if j.get('remedy'):
+            if j.get('repair'):
+                performed=b.get('performed')
+                if type(performed) is not int or not 0<performed<=now():
+                    raise AppError('请填写有效的实际完成时间，不能晚于当前时间。')
+                j['performed']=performed
+            elif j.get('remedy'):
                 j['performed']=number(b.get('performed'),j['remedy']['first'],now())
             j.update(opinion=note,refs=unique(refs),writer=actor,authors=unique(j['authors']+[actor]))
             if action=='revise':
@@ -404,9 +448,11 @@ class Desk:
             j['status']='cancelled'
         if j['status'] in RESULTS:
             j['ended']=now()
+            if j.get('repair'):
+                j['expired']=j['due']<=j['ended']
         self.write(db,scope,j)
         self.event(db,scope,j,action,note,unique(refs),self.recipients(p,j))
-        return {'status':j['status'],'id':task,'revision':j['rev'],'owner':j['owner'],
+        return {'status':j['status'],'id':task,'revision':j['rev'],'owner':j['owner'],'repair':j.get('repair'),
                 'run_id':j['run'] if j['owner']==actor else None}
 
     def channel(self):
@@ -449,7 +495,7 @@ class Desk:
 
     def dashboard(self,scope):
         with self.connect() as db:
-            p=self.directory(db)
+            p=self.directory(db,repairs=True)
             info=self.info(db)
             jobs=[]
             ids=set()
@@ -461,6 +507,8 @@ class Desk:
                 if j['status'] not in LIVE and len(jobs)>=500:
                     break
                 j['actions']=self.allowed(p,j)
+                if j.get('repair') and j['status']=='working':
+                    j['expired']=j['due']<=now()
                 ids.add(j['id'])
                 if j['owner']!=self.actor:
                     j.pop('run')
@@ -515,6 +563,8 @@ class Desk:
                 raise AppError('未知协作操作。',404)
             result=self.act(db,scope,b)
         owner=result.pop('owner')
+        if result.pop('repair'):
+            return result
         app=self.app if owner==self.actor else self.team.apps.get(owner) if self.team else None
         if app and result['status'] in RESULTS:
             app.workflows.pump(scope)
