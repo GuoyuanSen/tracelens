@@ -26,6 +26,8 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 打开 **资产与风险 → 集成中心**，选择已有整改工单，绑定 Jira、ServiceNow、GitLab CI、Jenkins 的指定记录，或导入通用 Webhook、补丁管理回执。核对同步状态与时间，回到原工单办理复测。所有连接默认由部署方配置，定时读取需单独开启。
 
+![集成中心的六类适配器和三条合成记录](docs/integrations.png)
+
 [接入指南与演练](docs/integrations.md) · [私有配置](docs/integration-config.md)
 
 ## AI 修复与自动化整改
