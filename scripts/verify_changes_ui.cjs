@@ -101,22 +101,7 @@ function respond(name,b){
   return advance(r,name,b);
 }
 
-// Exercise the actual shell. Before the independent routing commit, supply its
-// entry points in memory only. Once wired, use the shipped assets verbatim.
-let app=read('app.js'),html=read('index.html'),shell=read('shell.js');
-if(!app.includes('createChanges')){
-  app="import {createChanges} from './changes.js';\n"+app
-    .replace('const integrations=', 'const changes=createChanges({state,api,modal,closeModal,toast,route});\nconst integrations=')
-    .replaceAll('integrations.destroy();','integrations.destroy();changes.destroy();')
-    .replaceAll('|integrations|','|integrations|changes|')
-    .replace("'integrations','recurrences'","'integrations','changes','recurrences'")
-    .replace("if(page==='integrations')","if(page==='changes')return await changes.show(page,id,tab);\nif(page==='integrations')")
-    .replace("if(name.startsWith('ix-'))","if(name.startsWith('chg-'))return action(button,()=>changes.click(button));\nif(name.startsWith('ix-'))")
-    .replace("if(form.id.startsWith('ix-'))","if(form.id.startsWith('chg-'))return changes.submit(form,values);\nif(form.id.startsWith('ix-'))");
-  html=html.replace('</head>','<link rel="stylesheet" href="/changes.css"></head>');
-  shell=shell.replace("['integrations','集成中心']","['integrations','集成中心'],['changes','变更观察']");
-  console.log('Using in-memory route fixture on the pre-integration branch');
-}
+const app=read('app.js'),html=read('index.html'),shell=read('shell.js');
 function hold(name){
   const h={name};
   h.arrived=new Promise((resolve,reject)=>{
