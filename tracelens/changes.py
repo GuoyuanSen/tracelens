@@ -92,13 +92,18 @@ def _plan(db, scope, actor, orders, links):
     plan = change_gate.plan(list(orders.values()), links)
     assets = {canonical_asset_id(i['asset_id']) for i in plan['items'] if i['eligible']}
     occupied, previous = set(), {}
-    for run in _runs(db, scope, actor):
+    history = _runs(db, scope, actor) if assets else ()
+    for run in history:
         for item in run['plan']['items']:
             asset = canonical_asset_id(item['asset_id'])
             if item['eligible'] and asset in assets:
                 previous.setdefault(asset, run['id'])
                 if run['state'] in LIVE:
                     occupied.add(asset)
+        # Newest first. Once every candidate is reserved, older runs cannot
+        # change either the blockers or the last observation bound to the digest.
+        if occupied == assets:
+            break
     if occupied:
         for item in plan['items']:
             if item['eligible'] and canonical_asset_id(item['asset_id']) in occupied:
@@ -114,7 +119,7 @@ def _plan(db, scope, actor, orders, links):
     return plan
 
 
-def _recheck(run, orders, links, at):
+def _recheck(run, orders, links, by_order, at):
     # Binding identities and order revisions are frozen. The receipts themselves
     # must change, so never compare their sync revisions with the preview.
     current = change_gate.plan(list(orders.values()), links)
@@ -126,7 +131,7 @@ def _recheck(run, orders, links, at):
         if wave['state'] != 'passed':
             break
         for key in wave['orders']:
-            result = change_gate.assess(orders[key], links, wave['started'], at)
+            result = change_gate.assess(orders[key], by_order[key], wave['started'], at)
             if result['state'] != 'pass':
                 raise AppError('先前批次的回执已不能确认通过，请暂停并重新核对。', 409)
 
@@ -165,10 +170,10 @@ class Changes:
         return dict(scope=scope, actor=actor, team=bool(self.desk.team), demo=scope == DEMO_SOURCE,
                     now=at, can_manage=can_manage, can_export=can_export, runs=runs, metrics=metrics)
 
-    def _links(self, scope, actor, orders):
-        # The public integration dashboard only reads saved observations. Never
+    def _links(self, db, scope, actor, orders):
+        # The integration dashboard only reads saved observations. Never
         # sync here or trust a cached success after its profile was disabled.
-        board = self.app.integrations.dashboard()
+        board = self.app.integrations.dashboard(transaction=db, order_ids=orders.keys())
         if board['scope'] != scope or board['actor'] != actor or board['demo'] != (scope == DEMO_SOURCE):
             raise AppError('集成工作区已切换，请刷新后重试。', 409)
         if not board['can_manage']:
@@ -185,18 +190,21 @@ class Changes:
             return change_tracking.advance(run, actor, action, values, {}, now())
 
         orders = _orders(db, scope, actor, run['plan']['eligible'])
-        links = self._links(scope, actor, orders)
+        links = self._links(db, scope, actor, orders)
+        by_order = {key: [] for key in orders}
+        for link in links:
+            by_order[link['order_id']].append(link)
         at = now()
         results = {}
         if action == 'review':
             wave = next((w for w in run['waves'] if w['state'] == 'watching'), None)
             if not wave:
                 raise AppError('没有正在观察的批次，请刷新。', 409)
-            results = {key: change_gate.assess(orders[key], links, wave['started'], at)
+            results = {key: change_gate.assess(orders[key], by_order[key], wave['started'], at)
                        for key in wave['orders']}
         updated = change_tracking.advance(run, actor, action, values, results, at)
         if updated['state'] in ('watching', 'completed'):
-            _recheck(run, orders, links, at)
+            _recheck(run, orders, links, by_order, at)
         return updated
 
     def dispatch(self, action, body):
@@ -214,7 +222,7 @@ class Changes:
             prior = None
             if action in ('preview', 'create'):
                 orders = _orders(db, scope, actor, _selection(body.get('ids')))
-                result = _plan(db, scope, actor, orders, self._links(scope, actor, orders))
+                result = _plan(db, scope, actor, orders, self._links(db, scope, actor, orders))
                 if action == 'create':
                     if body.get('digest') != result['digest'] or not result['eligible']:
                         raise AppError('预检依据已变化或没有可观察工单，请重新预检。', 409)

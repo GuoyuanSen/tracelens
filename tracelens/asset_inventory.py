@@ -1,7 +1,9 @@
 """Read-only asset evidence from the current account's existing private ledgers."""
 from collections import defaultdict
+from contextlib import nullcontext
 import json
 import time
+from typing import Any, NamedTuple, Optional
 
 from . import exception_approval, exceptions, repair_sla, vuln_risk, vuln_store
 from .fix_planner import _known
@@ -11,6 +13,13 @@ from .tdp import AppError
 from .triage import fingerprint
 from .vuln_advisor import _has_record
 from .vuln_links import canonical_asset_id, correlate
+
+
+class Query(NamedTuple):
+    """Read the caller's Desk transaction, optionally projecting a single group."""
+    scope: str
+    db: Any
+    key: Optional[str] = None
 
 
 def _workspace(app, scope):
@@ -38,12 +47,20 @@ def _ledger(db, scope, table):
     return docs
 
 
-def _active(db, scope, actor, table, findings):
+def _active(db, scope, actor, table, findings, selected):
     # Repairs.dashboard and Exceptions.dashboard may reconcile receipts and write.
-    query = f'SELECT id,vid,doc FROM {table} WHERE scope=? AND active=1 ORDER BY id'
-    for key, vid, raw in db.execute(query, (scope,)):
+    query = f'SELECT id,vid,doc FROM {table} WHERE scope=? AND active=1'
+    args = (scope,)
+    # A large group can span the entire ledger. Keep the original scoped scan
+    # in that case instead of building an unbounded placeholder list.
+    if selected and len(findings) <= 300:
+        query += ' AND vid IN (' + ','.join('?' for _ in findings) + ')'
+        args += tuple(findings)
+    for key, vid, raw in db.execute(query + ' ORDER BY id', args):
+        if vid not in findings:
+            continue
         item = json.loads(raw)
-        if (vid in findings and item['owner'] == actor and item['id'] == key and item['vid'] == vid
+        if (item['owner'] == actor and item['id'] == key and item['vid'] == vid
                 and item.get('scope', scope) == scope):
             yield item
 
@@ -60,13 +77,13 @@ def _granted(app, db, scope, ex, doc, item, order, now):
             and exception_approval.decision(app.desk, db, scope, ex)['state'] == 'approved')
 
 
-def _evidence(app, db, scope, actor, findings, items, now):
+def _evidence(app, db, scope, actor, findings, items, now, selected):
     if not findings:
         return {}, {}, {}
-    orders = {o['vid']: o for o in _active(db, scope, actor, 'inc_repair_orders', findings)
+    orders = {o['vid']: o for o in _active(db, scope, actor, 'inc_repair_orders', findings, selected)
               if o['state'] not in ENDED}
     grants = {}
-    for ex in _active(db, scope, actor, 'inc_exceptions', findings):
+    for ex in _active(db, scope, actor, 'inc_exceptions', findings, selected):
         vid = ex['vid']
         if _granted(app, db, scope, ex, findings[vid], items[vid], orders.get(vid), now):
             grants[vid] = ex
@@ -173,16 +190,24 @@ def _summarize(asset, inventory, links, orders, grants, recurrences, now):
 
 
 def collect(app, scope):
-    """Project the current private workspace, without synchronizing any queue."""
+    """Accept a scope or an in-transaction Query. Never synchronize a queue."""
+    transaction = key = None
+    if isinstance(scope, Query):
+        scope, transaction, key = scope
     workspace = _workspace(app, scope)
     now = int(time.time())
-    with app.desk.connect() as db:
+    with (app.desk.connect() if transaction is None else nullcontext(transaction)) as db:
         assets = _ledger(db, scope, 'inc_vuln_assets')
         findings = _ledger(db, scope, 'inc_vulns')
+        # A different asset can invalidate this one through a shared address or
+        # conflicting alias. Validate and group the full ledger before narrowing.
+        groups = _groups(workspace, assets, findings)
+        if key is not None:
+            groups = [group for group in groups if group['id'] == key]
+            findings = {r['id']: findings[r['id']] for group in groups for r in group['finding']}
         rows = [doc['row'] for doc in findings.values()]
         items = {v['id']: v for v in app.vulns.items(scope, rows)} if rows else {}
-        evidence = _evidence(app, db, scope, workspace[1], findings, items, now)
-    groups = _groups(workspace, assets, findings)
+        evidence = _evidence(app, db, scope, workspace[1], findings, items, now, key is not None)
     profiles = [_profile(group, items) for group in groups]
     links = _links(app, scope, profiles)
     for group, asset in zip(groups, profiles):

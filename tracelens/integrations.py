@@ -1,4 +1,5 @@
 """Private, read-only evidence links. Only the repair workflow can change an order."""
+from contextlib import nullcontext
 import json
 import re
 import uuid
@@ -21,6 +22,7 @@ STATES = {'pending': '待处理', 'running': '进行中', 'succeeded': '成功',
           'cancelled': '已取消', 'unknown': '未知'}
 PUBLIC = ('id', 'rev', 'profile', 'kind', 'order_id', 'ref', 'state', 'observed', 'summary',
           'version', 'automatic', 'paused', 'checked', 'next_at', 'failed', 'history')
+RECEIPT = ('id', 'rev', 'profile', 'kind', 'order_id', 'ref', 'state', 'observed', 'version', 'paused', 'failed')
 CHANGED = '绑定或同步任务已更新，请刷新后重试。'
 CONFIG = '集成配置授权不可用，请检查当前来源、账号和配置。'
 
@@ -31,8 +33,8 @@ def _id(value):
     return value
 
 
-def _public(item):
-    return {key: item[key] for key in PUBLIC}
+def _public(item, receipt=False):
+    return {key: item[key] for key in (RECEIPT if receipt else PUBLIC)}
 
 
 def _log(item, at, action, note):
@@ -156,14 +158,17 @@ class Integrations:
             raise AppError('配置已变化，请使用新的配置标识重新绑定。', 409)
         return profile, stamp
 
-    def dashboard(self):
+    def dashboard(self, *, transaction=None, order_ids=None):
         from . import integration_registry
         actor, scope = self.desk.actor, self.app.intel.scope()
         self._check(scope, actor, write=False)
         profiles = [{k: p[k] for k in ('id', 'name', 'kind', 'enabled')}
                     for p in integration_registry.list_profiles(self.app, scope)]
-        with self.app.storage.connect() as db:
-            items = [_public(item) for item in _rows(db, scope, actor)]
+        # Change checks need only selected receipts in their own transaction.
+        # Stream past unrelated histories, keeping the normal dashboard intact.
+        with (self.app.storage.connect() if transaction is None else nullcontext(transaction)) as db:
+            items = [_public(item, receipt=order_ids is not None) for item in _rows(db, scope, actor)
+                     if order_ids is None or item['order_id'] in order_ids]
         try:
             self._check(scope, actor)
             can_manage = True
