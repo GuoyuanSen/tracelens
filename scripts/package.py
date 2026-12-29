@@ -6,6 +6,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/hub-v3.png','docs/home-v3.png',
+    'tracelens/hub.py','tracelens/static/hub.js','tracelens/static/hub.css',
+    'docs/hub.md','docs/edition-guide.md','docs/upgrade-v3.md',
+    'docs/brand-3.md','docs/v3-acceptance.md','docs/brand/banner-v3.svg',
     'tracelens/readiness.py','tracelens/static/readiness.js','tracelens/static/readiness.css',
     'docs/readiness.md','docs/governance-scale.md','docs/watch-resilience.md',
     'docs/desktop-acceptance.md',

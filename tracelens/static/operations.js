@@ -2,7 +2,7 @@ import {esc,badge,stamp,icon} from './ui.js';
 import {layout,canvasShell,createCanvas} from './canvas.js';
 
 const $=id=>document.getElementById(id);
-const tabs={overview:'运营总览',books:'剧本分析',nodes:'节点分析',agents:'Agent 分析',team:'团队效率',trends:'趋势与报表'};
+const tabs={overview:'流程统计',books:'剧本分析',nodes:'节点分析',agents:'Agent 分析',team:'团队效率',trends:'趋势与报表'};
 const parts={system:'系统执行',queue:'等待领取',human:'人工核查',approval:'审批与补证',confirmation:'模型确认',model:'模型请求',idle:'暂停与调度'};
 const grains={day:'日',week:'周',month:'月'};
 const heat={green:'稳定',amber:'耗时波动 / 重试',red:'失败 / 逾期',gray:'样本不足'};

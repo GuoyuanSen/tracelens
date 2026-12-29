@@ -1,2 +1,2 @@
-"""TraceLens · 威胁透镜 | Multi-agent security investigations."""
-__version__ = '2.9.0'
+"""TraceLens · 威胁透镜 | AI-assisted enterprise security operations and risk governance."""
+__version__ = '3.0.0'

@@ -31,6 +31,7 @@ from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
 from .readiness import Readiness
+from .hub import Hub
 from .rollouts import Rollouts
 from .chain import Chain
 from .value import Value
@@ -78,6 +79,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/orchestration.css': ('orchestration.css','text/css; charset=utf-8'),
          '/readiness.js': ('readiness.js','text/javascript; charset=utf-8'),
          '/readiness.css': ('readiness.css','text/css; charset=utf-8'),
+         '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
+         '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
          '/rollouts.css': ('rollouts.css','text/css; charset=utf-8'),
          '/governance.js': ('governance.js','text/javascript; charset=utf-8'),
@@ -179,6 +182,7 @@ class Application:
         self.repairs = Repairs(self)
         self.vulns.store.active_order = active_order
         self.governance = Governance(self)
+        self.hub = Hub(self)
         self.rollouts = Rollouts(self)
         self.readiness = Readiness(self)
         self.orchestration = Orchestration(self)
@@ -248,6 +252,8 @@ class Application:
             return self.orchestration.dashboard()
         if path=='/api/readiness':
             return self.readiness.dashboard()
+        if path=='/api/hub':
+            return self.hub.dashboard()
         if path=='/api/rollouts':
             return self.rollouts.dashboard()
         if path=='/api/governance':

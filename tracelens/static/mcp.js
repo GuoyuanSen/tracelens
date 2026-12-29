@@ -2,7 +2,7 @@ import {esc,stamp,badge,icon} from './ui.js';
 
 const labels={
   list_playbook_templates:'模板目录',get_playbook_template:'模板摘要',list_installed_templates:'已安装模板',
-  get_operations_overview:'运营总览',get_playbook_metrics:'剧本统计',get_node_metrics:'节点指标',
+  get_operations_overview:'流程统计',get_playbook_metrics:'剧本统计',get_node_metrics:'节点指标',
   get_role_contributions:'角色贡献',get_workflow_efficiency:'协作效率',get_operations_trends:'运营趋势',
   get_workflow_bottlenecks:'优化建议',
   list_my_tasks:'我的待办',list_review_queue:'待审批',list_issued_tasks:'我发起的任务',list_overdue_tasks:'超时任务',

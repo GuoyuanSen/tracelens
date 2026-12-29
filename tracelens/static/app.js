@@ -7,6 +7,7 @@ import {createRunbooks} from './runbooks.js';
 import {createCorrelations} from './correlations.js';
 import {createOrchestration} from './orchestration.js';
 import {createReadiness} from './readiness.js';
+import {createHub} from './hub.js';
 import {createRollouts} from './rollouts.js';
 import {createGovernance} from './governance.js';
 import {createRepairs} from './repairs.js';
@@ -54,6 +55,7 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 // Keep page identity, action ownership and cleanup together so a new page
 // cannot inadvertently keep the previous account's view after a context switch.
 const scopedScreens=[
+  ['hub','hub',createHub],
   ['integrations','ix',createIntegrations],
   ['changes','chg',createChanges],
   ['assets','agv',createAssets],

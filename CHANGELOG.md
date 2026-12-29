@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0) · 威胁透镜｜企业安全运营与风险治理
+
+- 统一运营概览汇总当前工作区的调查、治理和运营事项，支持按优先动作回到业务记录。
+- 更新工作台、关于、登录和桌面品牌，整合 2.x 的多源调查、Agent 编排、风险复核、整改跟踪与运行诊断入口。
+- 保留旧数据位置、MCP 配置和已有深链。重写手册，补充版本选择、升级与回退说明。
+
+[3.0 发布说明](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0) · [升级指南](docs/upgrade-v3.md) · [运营概览](docs/hub.md)
+
 ## [v2.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.9.0) · 运行诊断、性能与桌面体验
 
 - 增加只读运行诊断，区分已核实状态、需要处理和信息不足，支持脱敏导出。

@@ -1,313 +1,88 @@
-![TraceLens 威胁透镜 2.9 · AI 安全调查与运营平台](docs/brand/banner-v2.svg)
+![TraceLens 3.0 · 威胁透镜｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
 
-# TraceLens · 威胁透镜
+# TraceLens 3.0 · 威胁透镜
 
-**哪些资产可以先修？下一批要不要继续？如果收不到回执，谁来核对？**
+**AI 驱动的企业安全运营与风险治理平台**
 
-TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。团队可以核对证据、生成修复方案，在变更前演练试点和分批整改，再通过工单跟踪实际回执、独立复测和复发情况。支持本地离线使用和团队私有部署。
+今天先处理哪些风险？判断依据在哪里？上次整改有没有通过复测？TraceLens 把这三个问题放进同一个工作区。安全团队可以从运营概览进入事件或资产，沿证据时间线核实影响，安排整改和复核，再跟踪例外到期与风险复发。
 
-[下载 v2.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.9.0) · [变更观察](#变更观察) · [集成中心](#集成中心) · [AI 修复与模拟](#ai-修复与自动化整改) · [复发与例外](#复发检测与例外审批) · [整改工单](#整改工单与修复验证) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
-
-## 资产治理
-
-![资产治理 · 合成演练](docs/asset-governance.png)
-
-从资产与风险打开资产治理，查看哪些资产需要最先核对，以及判断依据。只使用已有记录，缺少观测的资产单列为待核实。
-
-- 按稳定资产标识汇总报告、关联事件、超期整改与复发记录，单独列出身份冲突。
-- 从优先级追溯判断依据和材料缺口，登记业务责任人和复核期限。
-- 证据变化时提示重新复核，保留历史，可导出脱敏报告。
-
-[操作指南](docs/assets.md) · [指标与规则](docs/asset-rating.md) · [数据范围](docs/asset-inputs.md)
-
-## 身份风险与权限治理
-
-从现有成员目录开展权限复核，核对谁有资格调查、审批或自动化，追踪授权依据和下一次复核时间。治理记录不会直接改写 IAM 权限。
-
-- 按当前授权范围核对账号、实际能力和协作角色，标出高权限和职责冲突。
-- 登记授权依据、复核人和期限，角色变化后自动要求重新确认。
-- 敏感标识仅在授权工作区展示，权限治理报告采用脱敏汇总。
-
-[操作指南](docs/access.md) · [指标与规则](docs/access-risk.md) · [数据范围](docs/access-inputs.md)
-
-## 云与容器治理
-
-把云资源和容器清单放到同一个复核视图，核对已有策略结果与责任归属。只处理主动提供的离线快照，不访问云账号或集群。
-
-- 预览并导入已有云资源、容器工作负载和策略结果，按账号、区域、集群及命名空间区分同名对象。
-- 对照已提供的配置和风险标记整理核对顺序，未提供的字段保持未知。
-- 记录责任人、复核意见和证据变化，输出脱敏治理报告。
-
-[操作指南](docs/cloud.md) · [指标与规则](docs/cloud-posture.md) · [数据范围](docs/cloud-import.md)
-
-## 运营知识库
-
-把单次调查的经验整理成可以追溯、定期复核的操作知识。原有历史案例检索继续保留。
-
-- 将已授权的经验整理为有来源、适用条件与复核期限的知识条目。
-- 草稿提交复核后发布，修改保留版本历史，过期、退役或未复核内容不进入有效检索。
-- 支持中文关键词和标签检索，标出匹配依据，可回查引用的版本。
-
-[操作指南](docs/runbooks.md) · [指标与规则](docs/knowledge-search.md) · [数据范围](docs/knowledge-cards.md)
-
-## 跨平台关联
-
-将工作区已有的多来源事件放在同一条时间线上核对。仅有时间接近、同一 IP 或来源标签相同时不推断为同一事件。
-
-- 按资产身份、已有指标和时间顺序归并多平台证据，展示匹配与冲突原因。
-- 对候选关联进行人工确认、排除或重开，证据变化后重新核对。
-- 保留原始事件标识的授权内回链和去敏汇总，明确区分线索与人工结论。
-
-[操作指南](docs/correlations.md) · [指标与规则](docs/correlation-engine.md) · [数据范围](docs/correlation-inputs.md)
-
-## Agent 编排
-
-把已有调查证据交给多个本地分析角色依次核对。仅处理授权工作区内已有快照，不主动取证、不调用外部模型或执行变更。
-
-- 选择工作区已有的调查快照和分析角色，复用模板或调整执行次序。
-- 固定引用依据，记录每个 Agent 的输入范围、分析结果和证据缺口，支持暂停、继续与取消。
-- 最后由独立复核角色检查依据；报告可脱敏导出，保留逐步回放。
-
-[操作指南](docs/orchestration.md) · [指标与规则](docs/orchestration-steps.md) · [数据范围](docs/orchestration-source.md)
-
-## 运行诊断与稳定性
-
-从 **系统管理 → 运行诊断** 核对工作区状态，按提示进入对应模块。无权限或缺少证据的检查不能视为通过。
-
-[运行诊断](docs/readiness.md) · [台账性能](docs/governance-scale.md) · [值守任务隔离](docs/watch-resilience.md) · [桌面验收](docs/desktop-acceptance.md)
+[下载 v3.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [从 2.x 升级](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
-个人体验选桌面安装包，已内置 Python。打开 TraceLens 后会在浏览器启动本机工作台，使用期间请保留应用窗口。首次演练无需真实 TDP 账号或模型密钥。
+第一次体验建议选桌面安装包。已内置 Python，打开应用后使用浏览器访问本机工作台。演练不需要真实平台账号或模型密钥。
 
-| 下载 | 适用场景 | 启动方式 |
+| 下载 | 适用环境 | 开始使用 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v2.9.0/TraceLens-Windows-x64-v2.9.0-Setup.exe) | Windows 电脑 | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v2.9.0/TraceLens-macOS-arm64-v2.9.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖进“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v2.9.0/TraceLens-macOS-x64-v2.9.0.dmg) | Intel Mac | 打开 DMG，将应用拖进“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.9.0/TraceLens-Local-v2.9.0.zip) | Windows、macOS、Linux，需 Python 3.9+ | 解压后运行 `start.bat`、`start.command` 或 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.9.0/TraceLens-Team-v2.9.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Windows-x64-v3.0.0-Setup.exe) | 64 位 Windows | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-macOS-arm64-v3.0.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖到“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-macOS-x64-v3.0.0.dmg) | Intel Mac | 打开 DMG，将应用拖到“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Local-v3.0.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后双击 `start.bat`、`start.command`，或运行 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Team-v3.0.0.zip) | 团队协作、内网或多租户环境 | 按[部署指南](docs/deployment.md)配置身份、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.9.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
 
-## 变更观察
+## 从运营概览开始
 
-从 **资产与风险 → 变更观察** 选择已绑定外部记录的整改工单。先观察一项试点，核对本阶段的新回执和业务健康结果后，再推进下一批。失败时记录停批和人工回退依据。观察通过仍需回到工单完成独立复测。
+**运营概览** 汇总当前授权范围内的待办与风险，点开对应入口即可核对依据。**工作台** 保留常用功能、个人任务与调查入口。切换租户或数据来源时，先确认当前身份和左上方的页面位置，再继续处理。
 
-![分批观察中的试点状态和后续工单](docs/change-detail.png)
+![TraceLens 3.0 运营概览，使用合成数据展示优先事项与下钻入口](docs/hub-v3.png)
 
-[灰度观察与回退记录](docs/changes.md) · [统计口径](docs/change-metrics.md)
+### 第一次演练
 
-## 集成中心
+1. 在工作台选择合成演练，打开 **漏洞管理中心** 并载入演练数据。进入 **资产治理**，查看财务报表服务上的多条报告如何关联到同一资产。
+2. 从 **AI 修复中心** 选中报告，点击 **生成修复方案**，展开预检结果，核对目标版本、依赖和回退条件。材料不足的条目会保留具体原因。
+3. 提交模拟审批。Local 由本人在协作任务中明确复核。试点通过后，在下一批选择“回执超时”，观察计划如何暂停，再试一次原批次补证。
+4. 返回 **运营概览** 或 **工作台** 查看当前记录。模拟通过不会关闭漏洞。需要办理真实整改时，另行创建工单，核对变更回执和独立复测证据。
 
-打开 **资产与风险 → 集成中心**，选择已有整改工单，绑定 Jira、ServiceNow、GitLab CI、Jenkins 的指定记录，或导入通用 Webhook、补丁管理回执。核对同步状态与时间，回到原工单办理复测。所有连接默认由部署方配置，定时读取需单独开启。
+[查看演练步骤](docs/rollouts.md) · [了解运营概览](docs/hub.md) · [学习事件调查](docs/demo-case.md)
 
-![集成中心的六类适配器和三条合成记录](docs/integrations.png)
+## 按工作目标选择入口
 
-[接入指南与演练](docs/integrations.md) · [私有配置](docs/integration-config.md)
-
-## AI 修复与自动化整改
-
-**分批整改模拟**。它用已有报告生成修复计划，帮助团队在实际变更前检查范围、审批和异常处理。**全程不连接目标设备，不下发补丁，也不会将模拟结果写为已修复。**
-
-1. 从 **资产与风险 → AI 修复中心** 载入合成演练数据，选择记录，点 **生成修复方案**。
-2. 核对目标版本、依赖和回退条件，将试点后每批项数改为 1，点 **预检并预览批次**。材料不全或重复安排的记录会列出原因。
-3. 设置窗口并提交模拟审批。Local 由本人单独审批，Team 需要独立审批，涉及 P1 时至少两人会签。
-4. 试点通过后可逐批推进或选择连续模拟。试试“回执超时”，检查能否在原批次补证。业务异常或复测仍受影响时立即停批。
-
-![修复预检后对照试点、后续批次、阻断依据和审批范围](docs/fix-plan-220.png)
-
-从 **自动化整改** 查询计划、回放过程或下载脱敏报告。通过率按已尝试的模拟项目计算，补证不重复计数。真实变更仍须另行发起整改工单并独立验收。
-
-<details>
-<summary>查看模拟进度、异常补证和审批摘要</summary>
-
-![自动化整改中的计划、窗口和模拟指标](docs/rollouts-220.png)
-
-![超时后的原批次补证与回放](docs/fix-reconcile-220.png)
-
-![审批人可见的模拟摘要](docs/fix-approval-220.png)
-
-</details>
-
-[完整演练与审批规则](docs/rollouts.md) · [已有报告格式](docs/vulnerabilities.md) · [实际整改与复测](docs/repairs.md)
-
-## 复发检测与例外审批
-
-**查看修复后再次出现的风险**　在合成演练中进入 **资产与风险 → 复发检测**，点击 **载入演练样例**。打开疑似复发记录，对照已关闭工单和新报告，确认后原漏洞回到待修复，可另开工单。排除复发会保留复核意见。
-
-![复发台账中对照关闭和观测时间，以及按有可靠观测的工单计算的复发率](docs/recurrences-212.png)
-
-**处理暂时无法整改的风险**　在漏洞详情点击 **申请例外**，选择有期风险接受、暂缓整改或误报。已有未结工单时可以 **申请延期**。填写业务责任人、理由、措施或反证、复核时间和到期时间。审批人从协作任务核对脱敏摘要，申请人可查看本地风险建议。
-
-![例外详情中的复核材料、补偿措施与风险建议](docs/exception-review-212.png)
-
-Local 须由本人明确审批。Team 需要独立审批，P1 至少两人会签。例外需要续期时重新审批。遇到到期、撤销或依据变化，请回到台账查看状态和后续待办。批准例外不会把漏洞计为已修复。
-
-[演练步骤、复发率分母和审批规则](docs/governance.md) · [导入已有报告](docs/vulnerabilities.md)
-
-## 整改工单与修复验证
-
-从 **资产与风险 → 漏洞管理中心** 开始。在空白工作区进入合成演练并载入数据，打开财务报表服务上的报表组件记录，点 **发起整改**。从 **整改工单** 可查看本人发起的工单，受派人从 **团队协作 → 我的待办** 办理。
-
-![整改工单中心，查看未结、待验收、临期、超时和按时关闭率](docs/repairs-211.png)
-
-| 阶段 | 操作和判断依据 |
-| --- | --- |
-| 发起与分派 | 核对受影响的资产和组件，选择办理人，填写脱敏目标与时限。改派和重办沿用原截止时间 |
-| 办理回执 | 办理人登记实际完成时间和变更回执。任务提交后仍需复测 |
-| 修复验证 Agent | 在本地比对复测报告中的资产、编号、组件、版本、时间和结论。资料不足时提示补证，复测未通过可退回重办 |
-| 人工复核 | 发起人核对验证结果并填写复核意见。关闭时同步对应的漏洞记录，其他资产上的同编号记录独立跟进 |
-
-**SLA** 按连续自然时间计算，P1 至 P4 的初始时限依次为 1、3、7、30 天，可在建单时调整。临期和逾期分别发站内提醒。按时关闭率以人工复核关闭的工单为分母，撤销不计入。
-
-<details>
-<summary>查看第二轮复测、证据核对和人工复核</summary>
-
-![合成工单中的逐项复测结果、退回重办与两轮处理记录](docs/repair-proof-211.png)
-
-</details>
-
-修复验证只核对提交的证据，不主动扫描设备或执行补丁。报告真伪和实际变更结果仍需人工确认。[演练步骤、证据格式与时限口径](docs/repairs.md)
-
-## 漏洞管理与修复建议
-
-进入 **资产与风险 → 漏洞管理中心**，导入已有的 CSV、JSON 或带明确漏洞声明的 CycloneDX 文件。也可在空白工作区进入合成演练，载入六条记录。想看关联事件时，先从工作台选择 **体验 2.0 合成事件**。
-
-![漏洞管理中心，显示合成报告中的五个编号、六条记录和资产关联](docs/vulns-210.png)
-
-| 操作 | 可以核对什么 |
-| --- | --- |
-| 漏洞管理中心 | 按漏洞或资产查看，按负责人、严重度、优先级筛选。漏洞编号去重，保留各台资产的影响记录 |
-| AI 漏洞研判 | 查看四个角色的判断和引用。综合报告、业务重要性、暴露情况、KEV、EPSS 和同资产事件，列出待补证据 |
-| AI 修复中心 | 对照报告的修复版本与依据，查看变更准备、缓解措施、回退条件和验证步骤，导出脱敏 Markdown |
-
-**默认使用本地规则。** 外部模型只在预览并单次授权后补充复核重点。公开情报联网同步默认关闭。TraceLens 仅处理已有报告，不主动扫描资产或自动安装补丁。登记“已修复”仍需人工复测。
-
-[完整指南与指标口径](docs/vulnerabilities.md) · [漏洞报告样例](docs/vuln-report.csv) · [资产台账样例](docs/vuln-assets.csv) · [CycloneDX 样例](docs/vuln-bom.json)
-
-<details>
-<summary>查看四角色研判与修复建议</summary>
-
-![合成漏洞记录的四角色研判与证据缺口](docs/vuln-review-210.png)
-
-![核对修复版本、准备工作、影响和回退建议](docs/fix-center-220.png)
-
-</details>
-
-## 桌面导航
-
-常用入口位于左侧。展开分组查找功能，收藏每天使用的页面，或从最近访问返回。需要看宽表和剧本画布时可以收起侧栏。按 **⌘ K / Ctrl K** 搜索页面、档案和任务。
-
-| 你正在做什么 | 下一步 |
-| --- | --- |
-| 在事件队列中核查主机 | 从事件详情打开资产画像，沿时间线查看记录与来源。关闭抽屉回到原事件 |
-| 需要补充调查依据 | 在当前事件打开调查助手，直接提问或查看反证。切换目标时先核对事件与资产 |
-| 想从一个 IP 开始查看关系 | 打开关系图谱，填写调查目标与时间范围 |
-| 刚完成回执或审批 | 从原任务进入协作办理后，返回对应的处置或策略继续核对 |
-
-[桌面工作台使用指南](docs/product.md) · [事件中心](docs/incidents.md) · [查询与证据范围](docs/copilot.md)
-
-![桌面工作台的左侧导航、常用收藏和智能事件队列](docs/desktop-201.png)
-
-## 第一次调查
-
-在空白工作区的首页点击 **体验 2.0 合成事件**，或从 **事件中心 → 智能事件中心** 进入演练。系统会保存四份合成档案，演练期间暂停当前工作区真实平台的自动复查。使用 Team 时会计入档案额度。完成后点 **退出演练**。
-
-### 1. 判断哪台主机需要优先核查
-
-在[智能事件中心](docs/incidents.md)选择“主动外连远控类地址”。点证据编号核对原文，再从事件详情打开 **资产画像**，查看财务终端 `192.0.2.10` 的活动。先检查设备身份、连接结果和时间顺序，再判断这些活动是否有关联。风险分用于排序，时间接近只能提示关联。
-
-![合成财务终端的资产画像，展示风险分构成、处置历史及可回溯的行为时间线](docs/asset-v2.png)
-
-想练习查找反证，可以在[调查助手](docs/copilot.md)中问“192.0.2.10 有哪些外连？”，再追问“有反证吗？”。点开引用核查回答。另一个[离线调查案例](docs/demo-case.md)展示了 DNS 拦截前 36 秒已经发生的外连。
-
-### 2. 让 Agent 在审批范围内调查
-
-进入 **自动化 → 自主安全运营 → 新建策略**，选择“未结高优先级事件”和“异常外连调查”，将总调查次数设为 1。匹配后打开审批快照，核对输入和调查范围。进入协作中心批准，返回策略页点 **立即检查**，再从 **回放** 核对执行步骤与证据。
-
-**策略默认关闭。** 本版可从五个固定的只读剧本中选择。每次只审批一份快照，审批一小时有效。执行前再次核对输入和权限，只使用已有本地证据，网络查询和外部模型预算均为零。策略支持暂停，输入变化、审批失效或执行失败会触发保护。[审批和执行规则](docs/autonomy.md)
-
-<details>
-<summary>查看自主运营策略与审批入口</summary>
-
-![单次调查审批完成后，定位到原策略并提示下一步检查](docs/policy-v2.png)
-
-</details>
-
-### 3. 核实处置后是否仍有同类活动
-
-从事件详情进入 **处置验证**，按资产分派，填写处置目标、责任人和期限。办理人在协作中心记录真实完成时间和回执，发起人再复查。演练时可按[处置验证指南](docs/remedy.md)模拟复发。
-
-| 复查发现 | 如何处理 |
-| --- | --- |
-| 完成处置后仍有同类活动 | 核查原始记录和处置范围，决定是否重开 |
-| 采集缺失、身份不一致或观察不足 | 先补证，不能凭空结果认定处置成功 |
-| 暂未再现且覆盖满足要求 | 人工复核后关闭该资产任务，按需继续观察 |
-| 验证窗口结束后又出现匹配证据 | 回看上一轮回执和新增记录，判断是否复发 |
-
-### 4. 复盘团队运营效果
-
-在 **运营分析 → 价值驾驶舱** 按时间、优先级和资产筛选。点指标卡查看贡献明细，回到原事件或处置任务。导出脱敏管理报告前，先核对样本量、观察窗口和[指标定义](docs/value.md)。
-
-<details>
-<summary>查看合成演练中的运营指标和事件明细</summary>
-
-![价值驾驶舱合成样例，指标可下钻到事件和处置记录](docs/value-v2.png)
-
-图中演练只包含一次已验证后模拟复发的处置。样本中的百分比不能代表真实环境的准确率或运营成效。
-
-</details>
-
-## 按任务查找功能
-
-| 任务 | 指南 |
-| --- | --- |
-| 接班、分派和复核 | [工作台与调查档案](docs/product.md) · [任务分派、独立审批和会签](docs/desk.md) |
-| 排查资产与关联行为 | [事件降噪](docs/incidents.md) · [攻击链与资产画像](docs/chain.md) · [历史案例](docs/memory.md) |
-| 补充证据与威胁情报 | [DNS 与终端](docs/fusion.md) · [多源情报](docs/intelligence.md) · [关系图谱与交换](docs/exchange.md) |
-| 组织多 Agent 调查 | [协同调查](docs/collaboration.md) · [角色与模型](docs/management.md) · [评估与回放](docs/evaluation.md) |
-| 编排与值守 | [可视化剧本](docs/playbooks.md) · [模板与流程统计](docs/operations.md) · [持续值守](docs/watch.md) |
-| 运营多个客户 | [客户授权与切换](docs/mssp.md) · [租户管理](docs/tenants.md) · [套餐与用量](docs/saas.md) |
-
-使用 **⌘ K / Ctrl K** 搜索功能、档案和任务。设置入口提供数据源、模型和 [MCP Server](docs/mcp.md) 管理。
-
-## 选择部署方式
-
-| 部署方式 | 存储 | 适合谁 |
+| 工作目标 | 推荐路径 | 可以核对什么 |
 | --- | --- | --- |
-| [Local](docs/local.md) | SQLite | 个人分析、离线演练、本地证据整理 |
-| [标准 Team](docs/deployment.md) | SQLite | 单组织内网协作、统一接入和审批 |
-| [多租户 Team](docs/tenants.md) | PostgreSQL 17 | 按租户划分工作区和配额，按客户授权查看汇总 |
-| [Compose 集群](docs/cluster.md) | PostgreSQL 17 | 双 Web、双 Worker、共享会话与分布式调度 |
-| [Kubernetes](docs/kubernetes.md) | 外置 PostgreSQL 17 | Helm 部署、滚动升级、扩缩容和[运行监控](docs/kubernetes.md#4-监控与告警) |
+| 值守与降噪 | [事件中心](docs/incidents.md) → [跨平台关联](docs/correlations.md) → [资产画像](docs/chain.md) | 关联依据、冲突、时间顺序和原始引用 |
+| 多 Agent 调查 | [调查助手](docs/copilot.md) → [Agent 编排](docs/orchestration.md) → [质量评估](docs/evaluation.md) | 哪个角色作出判断，引用了什么，缺少什么 |
+| 资产与权限复核 | [资产治理](docs/assets.md) · [身份权限](docs/access.md) · [云与容器](docs/cloud.md) | 责任人、优先级、数据缺口、复核期限与历史 |
+| 漏洞整改 | [报告研判](docs/vulnerabilities.md) → [工单](docs/repairs.md) → [集成中心](docs/integrations.md) → [变更观察](docs/changes.md) | 哪一批有新回执，哪一批需要停下，谁已核对回退 |
+| 风险例外与复发 | [风险审批](docs/governance.md) · [处置验证](docs/remedy.md) | 授权范围、到期时间、复测和复发依据 |
+| 复用调查经验 | [历史案例](docs/memory.md) · [运营知识库](docs/runbooks.md) · [调查剧本](docs/playbooks.md) | 哪个版本已复核，适用条件和依据是否仍有效 |
+| 团队运营 | [协作中心](docs/desk.md) · [运营报告](docs/value.md) · [多客户视图](docs/mssp.md) | 任务积压、审批进度、指标口径和客户授权范围 |
 
-Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇总仅展示被授权账号在各客户的个人工作区数据，进入客户后按该租户权限查看明细。Compose 示例共用宿主机、入口和数据库，跨主机冗余及数据库故障切换需要单独部署。
+<details>
+<summary>查看工作台与演练截图</summary>
 
-## 升级与迁移
+![工作台入口和合成演练](docs/home-v3.png)
 
-升级到 v2.9.0 前请停写并备份。保留原数据目录和 MCP 配置。请按[升级步骤](docs/deployment.md)完成存储初始化并部署同版 Web 与 Worker。
+![合成演练中的风险例外复核材料](docs/exception-review-212.png)
 
-1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
-2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)
-3. 用独立演练工作区检查事件、审批、回放和处置验证，再恢复原有调度。跨客户运营需要逐户配置授权。
+![分批模拟的试点与预检结果](docs/fix-plan-220.png)
 
-仓库已由 `tracelens-tdp` 更名为 `tracelens`。原数据目录、桌面应用标识和 MCP 配置保持不变。通过 Git 克隆的用户可在原项目目录更新远端地址。
+![企业工单与流水线的只读状态](docs/integrations.png)
 
-```bash
-git remote set-url origin https://github.com/GuoyuanSen/tracelens.git
-```
+早期版本截图用于说明操作流程，导航以 3.0 工作台为准。
 
-## 接入环境与数据边界
+</details>
 
-- **TDP**　通过 **系统管理 → 连接设置** 配置已授权的 HTTPS 地址和独立请求方凭据。兼容目标为 ThreatBook TDP 3.3.13 的安全态势、告警主机和日志只读接口。单次查询最长 31 天，每个快照最多保留 500 条有效记录。注意查询权限和覆盖提示。[接口范围](docs/local.md#结果覆盖与兼容性)
-- **DNS、终端和情报**　OneDNS、OneSEC 和通用 EDR 支持导出文件或组织自建的授权 HTTPS 网关。外部情报接收方和指标需单独核对。[数据源手册](docs/fusion.md)
-- **模型与 MCP**　模型可选，未配置时仍可按本地规则调查。使用模型前检查接收方和数据预览。MCP 默认关闭，90 个工具中 83 个只读。外部客户端可将结果转交模型，请按最小范围授权。[Agent 与模型](docs/management.md) · [MCP 接入](docs/mcp.md)
-- **私有部署**　Team 按账号与平台隔离档案，协作只共享经授权的任务数据。部署主机管理员可以接触存储文件。密钥和备份未做应用层加密，需限制目录和备份访问。平台管理员使用独立账号，数据库和主机管理员仍属于受信运维人员。
-- **调查边界**　不自动封禁地址、隔离设备或改写 TDP 策略。人工状态变更只更新工作区。模型建议和质量评分需结合证据人工复核。[架构与权限边界](docs/architecture.md)
+## 部署与升级
+
+个人工作区默认在本机使用 SQLite。团队可选择单组织内网部署，或使用 PostgreSQL 17 管理多租户、共享会话与分布式调度。多客户视图只汇总获授权的工作区。单机 Compose 示例共用宿主机，跨主机容灾需要独立规划。
+
+[部署选型](docs/edition-guide.md) · [OIDC 与权限](docs/identity.md) · [租户隔离](docs/tenants.md) · [集群部署](docs/cluster.md) · [Kubernetes](docs/kubernetes.md) · [运行诊断](docs/readiness.md)
+
+**从 2.x 升级** 时，先停写并[备份](docs/backup.md)，保留现有数据目录和 MCP 配置。SQLite 启动时自动初始化。PostgreSQL 先执行 3.0 初始化任务，再更新同版 Web 和 Worker。恢复调度前先在隔离工作区验证读写和授权。[升级与回退清单](docs/upgrade-v3.md)
+
+## 数据和操作边界
+
+- **接入已有证据**　支持授权的 ThreatBook TDP 只读接口、DNS 和终端导出、已有漏洞报告、云资源清单与外部变更记录。Jira、ServiceNow、GitLab CI 和 Jenkins 适配器按指定编号读取结果。通用 Webhook 与补丁回执通过工作区导入。[数据接入](docs/fusion.md) · [企业平台配置](docs/integration-config.md)
+- **模型与复核**　没有外部模型时，仍可使用本地规则、演练和证据复核。外部模型是可选能力，使用前核对接收方、数据预览和授权。MCP 默认关闭，启用后请限制工具和工作区范围。[模型管理](docs/management.md) · [MCP 接入](docs/mcp.md)
+- **变更责任**　TraceLens 不主动扫描设备、安装补丁、触发生产流水线或执行回退。人工审批、风险接受、模拟通过和平台报告成功各有不同含义。实际关闭需要独立的复测与人工判断。
+- **私有数据**　部署主机和数据库管理员属于受信运维人员。密钥和备份没有应用层加密，请限制目录访问并妥善保管备份。[架构与权限边界](docs/architecture.md)
 
 ## 开发与反馈
 
-[开发与测试](docs/development.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens/issues)。请附版本、系统和脱敏复现步骤，不要上传密钥、原始业务日志或工作区备份。
+[开发与测试](docs/development.md) · [3.0 验收范围](docs/v3-acceptance.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens/issues)
 
-TraceLens 是独立的非官方项目，未获得 ThreatBook 官方背书。ThreatBook 与 TDP 名称用于说明兼容目标。图谱使用本地打包的 [Cytoscape.js](docs/cytoscape-LICENSE.txt)。早期讨论受到 [NAXG/ThreatMCP](https://github.com/NAXG/ThreatMCP) 的启发。
+反馈时请提供操作系统、版本和脱敏复现步骤。请勿上传密钥、原始业务日志、客户信息或工作区数据库。
+
+TraceLens 是独立开发的非官方项目，与微步在线及其他接入平台无官方隶属关系。产品名称和商标归各自权利人所有。
