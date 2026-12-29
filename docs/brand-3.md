@@ -14,10 +14,4 @@
 
 系统中的应用名称仍为 `TraceLens`。升级后沿用原有个人数据目录（默认为 `~/.local/share/tracelens-tdp`）、MCP 服务标识 `tracelens-tdp` 和启动参数 `--mcp`。参见 [Local 使用指南](local.md) 和 [MCP 接入手册](mcp.md)。
 
-## 在仓库首页引用横幅
-
-[3.0 横幅](brand/banner-v3.svg) 是 1440 × 400 的独立 SVG。按原比例展示，保留替代文字，便于图片无法加载时识别产品。根目录 README 可直接使用以下 Markdown。
-
-```markdown
-![TraceLens · 威胁透镜 3.0｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
-```
+[查看 3.0 品牌横幅](brand/banner-v3.svg) · [返回使用手册](README.md)

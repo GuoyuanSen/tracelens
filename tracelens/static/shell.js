@@ -42,7 +42,7 @@ export function navigation(state){
     [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本']]);
   group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','站内通知'],['desk/audit','操作审计']],
     [['desk/mine','我的待办'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
-  group('ops','运营分析',[['ops','运营总览'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心']],
+  group('ops','运营分析',[['ops','流程统计'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心']],
     [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
   group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
     can('configure')&&['settings','连接设置'],can('configure')&&['management','Agent 与模型'],can('mcp')&&['mcp','MCP 管理'],['about','关于 TraceLens']],
@@ -548,7 +548,7 @@ export function createShell({state,api,modal,closeModal,toast}){
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>${{'status-investigating':'批量调整 · 调查中','status-closed':'批量调整 · 已归档','status-monitoring':'批量调整 · 持续观察',
           vuln_sync:'同步漏洞情报',vuln_intel:'导入漏洞情报',vuln_demo:'载入演练情报'}[x.action]||'状态调整'} · ${x.count} 条</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v2.9.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>

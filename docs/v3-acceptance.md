@@ -27,7 +27,7 @@ NODE_PATH="$PWD/build/qa/node_modules" TL_SHOTS="$shots" node scripts/verify_hub
 
 ## Team 与 PostgreSQL
 
-**仅可使用专用、可销毁的 PostgreSQL 17 测试实例。** 夹具会初始化角色和表并写入临时租户。按 [CI 的 postgres 任务](../.github/workflows/test.yml)在独立测试环境提供驱动、测试库连接参数和临时口令。不要继承生产配置、复用业务数据库或读取真实密钥。确认测试实例隔离后执行专项用例。
+**仅可使用专用、可销毁的 PostgreSQL 17 测试实例。** 夹具会初始化角色和表并写入临时租户。按 [CI 的 postgres 任务](https://github.com/GuoyuanSen/tracelens/blob/v3.0.0/.github/workflows/test.yml)在独立测试环境提供驱动、测试库连接参数和临时口令。不要继承生产配置、复用业务数据库或读取真实密钥。确认测试实例隔离后执行专项用例。
 
 ```bash
 TRACELENS_TEST_POSTGRES=1 python3 -B -m unittest discover -s tests -p 'test_postgres_hub.py' -v
