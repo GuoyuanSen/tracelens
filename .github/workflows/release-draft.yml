@@ -1,5 +1,4 @@
 name: Verify release assets
-run-name: Prepare ${{ inputs.tag }} from ${{ inputs.commit }}
 on:
   workflow_dispatch:
     inputs:

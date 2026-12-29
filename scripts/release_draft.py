@@ -2,10 +2,13 @@
 import hashlib
 import io
 import json
+import mimetypes
+from http.client import HTTPSConnection, HTTPException
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import zipfile
 
 
@@ -78,6 +81,25 @@ def verify_assets(assets, packages, complete):
     return seen
 
 
+def upload(draft, package):
+    """Use the exact draft ID, never a tag lookup or a redirected upload."""
+    repository = os.environ['GITHUB_REPOSITORY']
+    endpoint = f"/repos/{repository}/releases/{int(draft['id'])}/assets"
+    require(draft['upload_url'].split('{')[0] == 'https://uploads.github.com' + endpoint, 'Wrong destination')
+    payload = package.read_bytes()
+    conn = HTTPSConnection('uploads.github.com', timeout=120)
+    try:
+        conn.request('POST', endpoint+'?name='+package.name, body=payload, headers={
+            'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'User-Agent': 'TraceLens-release',
+            'Content-Type': mimetypes.guess_type(package.name)[0] or 'application/octet-stream'})
+        response = conn.getresponse()
+        if response.status != 201:
+            raise OSError('GitHub asset response ' + str(response.status))
+        verify_assets([json.loads(response.read())], [package], True)
+    finally:
+        conn.close()
+
+
 def prepare():
     sha, tag = os.environ['GITHUB_SHA'], os.environ['RELEASE_TAG']
     names = release_names(tag)
@@ -111,17 +133,30 @@ def prepare():
     revision(sha, tag)
     existing = next((r for r in api('releases?per_page=50') if r['tag_name'] == tag), None)
     if existing is None:
-        gh('release', 'create', tag, '--verify-tag', '--target', sha, '--draft', '--title', title[2:],
-           '--notes', notes)
-        existing = next(r for r in api('releases?per_page=50') if r['tag_name'] == tag)
+        # The releases list can lag creation. Work from the ID returned by the
+        # create call, never choose the newest draft by position.
+        request = dict(tag_name=tag, target_commitish=sha, name=title[2:], body=notes,
+                       draft=True, prerelease=False)
+        existing = json.loads(subprocess.check_output(
+            ['gh', 'api', '--method', 'POST', 'repos/{owner}/{repo}/releases', '--input', '-'],
+            input=json.dumps(request).encode()))
     path = 'releases/' + str(int(existing['id']))
-    draft = api(path)
-    require(draft['draft'] and draft['target_commitish'] == sha and draft['body'].strip() == notes.strip()
-            and draft['name'] == title[2:], 'Draft does not match')
-    uploaded = verify_assets(draft['assets'], packages, False)
-    for package in packages:
-        if package.name not in uploaded:
-            gh('release', 'upload', tag, package)
+    for attempt in range(5):
+        draft = api(path)
+        require(draft['draft'] and (draft['tag_name'] == tag or draft['tag_name'].startswith('untagged-'))
+                and draft['target_commitish'] == sha
+                and draft['body'].strip() == notes.strip() and draft['name'] == title[2:], 'Draft does not match')
+        uploaded = verify_assets(draft['assets'], packages, False)
+        if len(uploaded) == len(packages):
+            break
+        try:
+            for package in packages:
+                if package.name not in uploaded:
+                    upload(draft, package)
+        except (OSError, HTTPException):
+            if attempt == 4:
+                raise
+        time.sleep(2 ** attempt)
     verify_assets(api(path)['assets'], packages, True)
     print('Validated all five assets in draft', tag, sha)
 

@@ -1,11 +1,14 @@
 """Build the two offline source distributions from an explicit, secret-free file list."""
 from pathlib import Path
 import re
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'tracelens/changes.py','tracelens/change_gate.py','tracelens/change_tracking.py',
+    'tracelens/change_metrics.py','tracelens/static/changes.js','tracelens/static/changes.css',
+    'docs/changes.md','docs/change-metrics.md',
     'docs/integrations.png','docs/integration-history.png',
     'docs/release-notes.md','tracelens/integrations.py','tracelens/integration_registry.py',
     'tracelens/integration_tickets.py','tracelens/integration_builds.py','tracelens/static/integrations.js',
@@ -108,6 +111,15 @@ EDITIONS = {
 }
 
 
+def entry(name, executable=False):
+    # A retry builds the same source archives even if the checkout time changes.
+    item = ZipInfo(name, date_time=(2000, 1, 1, 0, 0, 0))
+    item.create_system = 3
+    item.compress_type = ZIP_DEFLATED
+    item.external_attr = (0o100755 if executable else 0o100644) << 16
+    return item
+
+
 def package(edition, paths):
     name = f'TraceLens-{edition}-v{VERSION}'
     output = ROOT / 'dist' / (name + '.zip')
@@ -117,9 +129,9 @@ def package(edition, paths):
             source = ROOT / path
             if source.is_symlink() or not source.is_file():
                 raise ValueError('Missing or unexpected distribution file: ' + path)
-            archive.write(source, name + '/' + path)
+            archive.writestr(entry(name + '/' + path, bool(source.stat().st_mode & 0o111)), source.read_bytes())
         if edition == 'Team':
-            archive.writestr(name + '/START-HERE.md',
+            archive.writestr(entry(name + '/START-HERE.md'),
                              '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。使用 PostgreSQL 时请先阅读[租户管理和迁移](docs/tenants.md)。双 Web 和双 Worker 见[集群管理](docs/cluster.md)。Helm 安装、升级和 Prometheus 配置见[云原生运维](docs/kubernetes.md)。套餐和租户订阅见[运营指南](docs/saas.md)。\n')
     with ZipFile(output) as archive:
         if archive.testzip() is not None:

@@ -77,6 +77,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/integrations/bind', '/api/integrations/sync', '/api/integrations/pause', '/api/integrations/resume'):
             return {'investigate','automate'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/changes' or path.startswith('/api/changes/'):
+        if (method,path)==('GET','/api/changes'):
+            return set()
+        if method=='POST' and path in ('/api/changes/preview', '/api/changes/create', '/api/changes/review', '/api/changes/pause', '/api/changes/resume', '/api/changes/cancel', '/api/changes/revert'):
+            return {'investigate','automate'}
+        if method=='POST' and path in ('/api/changes/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

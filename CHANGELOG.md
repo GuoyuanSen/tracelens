@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.2.2](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.2) · 灰度变更、回退记录与效果评估
+
+- 基于已有工单与关联的外部记录生成分批观察计划，从一项试点开始，逐批核对真实回执。
+- 业务健康异常或执行结果失败时停批，记录人工回退核对依据。旧回执和缺失证据不能放行。
+- 新增观察指标、历史记录和脱敏 Markdown 报告。观察不会改写原始工单或触发外部操作。
+
+[使用指南](docs/changes.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.2.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.2.1) · 企业平台接入与整改结果同步
 
 - 集成中心支持关联 Jira、ServiceNow、GitLab CI 与 Jenkins 的已有记录，导入通用 Webhook 和补丁回执。
