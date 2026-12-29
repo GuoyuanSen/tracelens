@@ -18,6 +18,8 @@ export NODE_PATH="$PWD/build/qa/node_modules"
 node scripts/verify_navigation.cjs
 node scripts/verify_event_tools.cjs
 node scripts/verify_handoffs.cjs
+node scripts/verify_vulns_ui.cjs
+node scripts/verify_vulns.cjs
 ```
 
 多租户和集群测试需要专用可清空 PostgreSQL 实例并使用 `TRACELENS_TEST_POSTGRES=1`。测试会创建角色和持久化合成租户，请不要指向日常或生产数据库。按 `.github/workflows/test.yml` 的独立 PostgreSQL 任务安装依赖、提供测试密码和连接参数。新增持久化表或字段时需要同步 `pgschema.json`、离线迁移和两种后端的测试。
@@ -30,6 +32,11 @@ node scripts/verify_handoffs.cjs
 
 ```text
 tracelens/
+  vulns.py           漏洞治理工作区、情报缓存与授权操作
+  vuln_store.py      导入、映射、去重、状态及操作历史
+  vuln_risk.py       情报摘录与可解释的本地优先级
+  vuln_links.py      资产身份和事件关联
+  vuln_advisor.py    四角色研判、单次授权模型补充及导出
   autonomy.py       自主安全运营
   mssp.py       客户运营
   copilot.py       调查助手

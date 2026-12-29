@@ -606,23 +606,35 @@ class VulnStore:
             return dict(created=new, updated=updated, unchanged=len(rows) - new - updated)
 
     def _checked(self, db, scope, key, rev):
-        db.execute('BEGIN IMMEDIATE')
         doc = self._fetch(db, scope, key)
-        if type(rev) is not int or rev != doc['row']['rev']:
+        if type(rev) is not int or doc['row']['rev'] != rev:
             raise AppError('漏洞记录已更新，请刷新后重新确认。', 409)
         return doc
 
-    def log(self, scope, key, rev, actor, action, note):
+    def read_many(self, scope, revisions):
         with self.storage.connect() as db:
-            self._checked(db, scope, key, rev)
-            _quota(db)
-            db.execute('INSERT INTO inc_vuln_history VALUES(?,?,?,?,?,?,?)', _audit(scope, key, actor, action, note))
+            db.execute('BEGIN')
+            return [self._checked(db, scope, key, rev)['row'] for key, rev in revisions]
+
+    def log(self, scope, key, rev, actor, action, note):
+        self.log_many(scope, [(key, rev)], actor, action, note)
+
+    def log_many(self, scope, revisions, actor, action, note):
+        # A concurrent change or audit quota must cancel the entire batch.
+        with self.storage.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for key, rev in revisions:
+                self._checked(db, scope, key, rev)
+            _quota(db, audits=len(revisions))
+            db.executemany('INSERT INTO inc_vuln_history VALUES(?,?,?,?,?,?,?)',
+                           [_audit(scope, key, actor, action, note) for key, _ in revisions])
 
     def update(self, scope, key, rev, changes, actor):
         if not isinstance(changes, dict) or changes.keys() - {'status', 'owner', 'favorite', 'note'}:
             raise AppError('不支持该漏洞记录变更。')
         note = _text(changes.get('note', ''), 1000, '备注', True)
         with self.storage.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
             doc = self._checked(db, scope, key, rev)
             row = doc['row']
             summary = []

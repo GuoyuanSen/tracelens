@@ -8,6 +8,7 @@ VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py')
 COMMON = [
     'tracelens/vulns.py','tracelens/vuln_store.py','tracelens/vuln_risk.py','tracelens/vuln_advisor.py',
     'tracelens/vuln_links.py','tracelens/static/vulns.js','tracelens/static/vulns.css',
+    'docs/vulns-210.png','docs/vuln-review-210.png','docs/vuln-plan-210.png',
     'docs/vulnerabilities.md','docs/vuln-report.csv','docs/vuln-assets.csv','docs/vuln-bom.json',
     'docs/brand/banner-v2.svg','docs/asset-v2.png','docs/policy-v2.png','docs/value-v2.png',
     'tracelens/autonomy.py','tracelens/static/autonomy.js','docs/autonomy.md',

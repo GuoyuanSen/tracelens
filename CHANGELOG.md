@@ -2,6 +2,13 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · 漏洞治理与 AI 研判
+
+- 新增漏洞中心、AI 研判和修复建议三页。支持报告与台账映射、CycloneDX 中的显式漏洞、去重、批量处理和操作历史。
+- 结合已授权的资产和事件证据，分开呈现威胁情报、影响确认与本地处置优先级。支持离线导入及按次授权的 CVE 元数据同步。
+- 四角色本地分析、模型单次复核、整改建议和脱敏 Markdown 导出。保留人工核实与审批边界。
+- PostgreSQL 部署需先运行新版本初始化。详见[升级步骤](docs/deployment.md)和[演练](docs/vulnerabilities.md)。
+
 ## [v2.0.1](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.0.1) · 桌面导航与事件调查
 
 - 新增可折叠左侧导航、收藏和最近访问。使用全局搜索或既有页面链接继续工作。

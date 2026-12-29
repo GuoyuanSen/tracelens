@@ -57,6 +57,10 @@ class PostgresVulnLinks(unittest.TestCase):
         self.assertEqual(len(findings), 6)
         v = next(row for row in findings if row['intel'].get('kev'))
         args = dict(scope=DEMO_SOURCE, id=v['id'])
+        revisions = {row['id']: row['rev'] for row in findings}
+        result = f.call('/api/vulns/batch', alice, dict(scope=DEMO_SOURCE, ids=list(revisions), revs=revisions))[1]
+        self.assertEqual(len(result['items']), len(findings))
+        self.assertIn('batch', [e['action'] for e in f.call('/api/vulns/detail', alice, args)[1]['history']])
         f.call('/api/vulns/update', alice, dict(args, rev=v['rev'], owner='owner-east'))
         for session in (bob, south):
             self.assertEqual(f.call('/api/vulns', session)[1]['items'], [])

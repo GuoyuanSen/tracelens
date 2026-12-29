@@ -1,12 +1,12 @@
-![TraceLens 威胁透镜 2.0 · AI 安全调查与运营平台](docs/brand/banner-v2.svg)
+![TraceLens 威胁透镜 2.1 · AI 安全调查与运营平台](docs/brand/banner-v2.svg)
 
 # TraceLens · 威胁透镜
 
-**一台财务终端在域名被拦截前，是否已经连过外部地址？处置后，同类连接还会出现吗？**
+**同一个漏洞影响两台服务器，哪一台先处理？**
 
-TraceLens 面向安全分析员、值班负责人和多客户运营团队。它将告警归并为事件，把网络、DNS、终端和威胁情报放回同一条时间线。你可以点开原始证据，发起需要审批的只读调查，再用处置后的记录验证结果。
+TraceLens 把已有漏洞报告、资产台账、威胁情报和安全事件放在同一工作区。分析员可以核对影响范围和优先级依据，运维人员可以查看整改、回退和验证建议。保留告警降噪、多 Agent 调查、处置验证和审批回放能力。可本地离线体验，也可在内网私有部署。
 
-[下载 v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
+[下载 v2.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0) · [漏洞管理](#漏洞管理与修复建议) · [桌面导航](#桌面导航) · [第一次调查](#第一次调查) · [团队部署](#选择部署方式) · [升级与迁移](#升级与迁移) · [使用手册](docs/README.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -21,6 +21,31 @@ TraceLens 面向安全分析员、值班负责人和多客户运营团队。它�
 | [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v2.1.0/TraceLens-Team-v2.1.0.zip) | 内网团队或多租户环境 | 按[部署手册](docs/deployment.md)配置账号、HTTPS 和存储 |
 
 Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略选择安装方式，并在[发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.1.0)核对 SHA-256。[本机启动与端口设置](docs/local.md)
+
+## 漏洞管理与修复建议
+
+进入 **资产与风险 → 漏洞管理中心**，导入已有的 CSV、JSON 或带明确漏洞声明的 CycloneDX 文件。也可在空白工作区进入合成演练，载入六条记录。想看关联事件时，先从工作台选择 **体验 2.0 合成事件**。
+
+![漏洞管理中心，显示合成报告中的五个编号、六条记录和资产关联](docs/vulns-210.png)
+
+| 操作 | 可以核对什么 |
+| --- | --- |
+| 漏洞管理中心 | 按漏洞或资产查看，按负责人、严重度、优先级筛选。漏洞编号去重，保留各台资产的影响记录 |
+| AI 漏洞研判 | 查看四个角色的判断和引用。综合报告、业务重要性、暴露情况、KEV、EPSS 和同资产事件，列出待补证据 |
+| 修复建议中心 | 对照报告的修复版本与依据，查看变更准备、缓解措施、回退条件和验证步骤，导出脱敏 Markdown |
+
+**默认使用本地规则。** 外部模型只在预览并单次授权后补充复核重点。公开情报联网同步默认关闭。TraceLens 仅处理已有报告，不主动扫描资产或自动安装补丁。登记“已修复”仍需人工复测。
+
+[完整指南与指标口径](docs/vulnerabilities.md) · [漏洞报告样例](docs/vuln-report.csv) · [资产台账样例](docs/vuln-assets.csv) · [CycloneDX 样例](docs/vuln-bom.json)
+
+<details>
+<summary>查看四角色研判与修复建议</summary>
+
+![合成漏洞记录的四角色研判与证据缺口](docs/vuln-review-210.png)
+
+![核对修复版本、准备工作、影响和回退建议](docs/vuln-plan-210.png)
+
+</details>
 
 ## 桌面导航
 
@@ -113,7 +138,7 @@ Team 可接入 [OIDC 单点登录和角色管理](docs/identity.md)。客户汇�
 
 ## 升级与迁移
 
-从 v2.0.0 升级时，现有数据目录和 MCP 配置继续使用。原有页面书签仍可打开。团队升级后若浏览器仍显示旧导航，请刷新页面。
+从 v2.0.1 升级时，继续使用原数据目录和 MCP 配置。v2.1.0 新增漏洞、资产台账、操作历史和情报缓存表。PostgreSQL 部署需先运行新版初始化任务，再更新 Web 和 Worker。
 
 1. 先停写，退出旧版服务和 MCP 客户端，按[备份与回退指南](docs/backup.md)保留完整数据目录和配置。
 2. Local 和标准 Team 在启动后自动建表。PostgreSQL 先运行新版初始化任务，再部署同一版本的 Web 和 Worker。[从旧版升级](docs/deployment.md) · [从 SQLite 停服迁移](docs/tenants.md#停服迁移)

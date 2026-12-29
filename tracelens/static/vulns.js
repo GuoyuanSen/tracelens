@@ -45,15 +45,19 @@ const warning=items=>items?.length?`<div class="vl-notice">${bullets(items)}</di
 const errorSlot='<div role="alert" class="vl-error"></div>';
 const consent=text=>`<label class="check"><input name="consent" type="checkbox" required>${text}</label>`;
 const pane=(title,html)=>`<section class="vl-pane"><h3>${title}</h3>${html}</section>`;
-const dataFormat='<small>使用已获授权的本地文件，或直接粘贴文本。两种方式任选一种。</small>';
+const dataFormat='<small>选择已授权的本地文件或粘贴文本。请求体上限 1 MiB，较大的文件请分批导入。</small>';
 const fileInput=`<label class="field">选择文件<input type="file" name="file" accept=".csv,.json,text/csv,application/json"></label>
   <label class="field">粘贴内容<textarea rows="5" name="content" spellcheck="false" placeholder="CSV 或 JSON"></textarea></label>`;
 const gaps=r=>distinct([...(r.risk?.gaps||[]),...(r.links?.gaps||[])]);
 const waiting=r=>r.status==='pending'||(active(r)&&priority(r)==='pending');
+const affected=r=>r.confirmed&&r.asset_id&&['open','reviewing'].includes(r.status);
 const metrics=[
-  ['all','漏洞记录','overview',()=>true],['urgent','未结 P1','alert',r=>active(r)&&priority(r)==='P1'],
-  ['kev','KEV 收录','intel',kev],['pending','待核实','clock',r=>r.status==='pending'],
-  ['assets','涉及资产','monitor',()=>true],['resolved','已修复','shield',r=>r.status==='resolved']
+  ['all','漏洞总量','overview',()=>true,'按漏洞编号去重，点开查看全部资产记录'],
+  ['urgent','严重及高危','alert',r=>['critical','high'].includes(severity(r)),'按严重或高危的漏洞记录计数'],
+  ['kev','KEV 收录','intel',kev,'按已收录的漏洞编号去重，详见来源时间'],
+  ['assets','受影响资产','monitor',affected,'报告确认受影响且尚未结案的资产，按稳定身份分组'],
+  ['open','待修复','shield',r=>r.status==='open','待修复的资产与组件记录'],
+  ['pending','待核实','clock',waiting,'影响范围或定级依据仍待核实的记录']
 ];
 const queues={
   triage:[['verify','待核实','尚未明确影响或优先级',waiting],['gaps','证据缺口','核对资产与来源依据',r=>active(r)&&gaps(r).length],
@@ -91,7 +95,7 @@ function trend(rows){
   return `<div class="vl-chart"><div class="vl-line"><h3>新增趋势</h3><small>近 14 天首次发现 · ${total} 条</small></div>
     <div class="vl-bars">${[...bins].map(([date,n],i)=>{
       const hint=esc(`${date} 新增 ${n} 条`),height=61*n/max;
-      return button('day',`<span>${n||''}</span><svg viewBox="0 0 16 64" preserveAspectRatio="none" aria-hidden="true">
+      return button('day',`<span>${n||''}</span><svg viewBox="0 0 16 64" preserveAspectRatio="none">
         <rect x="1" y="${63-height}" width="14" height="${height}" rx="2"/></svg>
         <small>${i===0||i===13||i===7?date.slice(5).replace('-','/'):'&nbsp;'}</small>`,date,'vl-day',`title="${hint}" aria-label="${hint}" ${n?'':'disabled'}`);
     }).join('')}</div></div>`;
@@ -107,7 +111,7 @@ function distribution(rows){
       stroke-dasharray="${width} ${100-width}" stroke-dashoffset="${-offset}" transform="rotate(-90 50 50)"/>`:'';
   }).join('');
   return `<div class="vl-chart"><h3>严重度分布</h3><div class="vl-mix"><div class="vl-ring">
-    <svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><b>${rows.length}</b></div>
+    <svg viewBox="0 0 100 100">${arcs}</svg><b>${rows.length}</b></div>
     <div>${groups.map(({key,name,n})=>button('severity',`<span class="vl-sev" data-level="${key}">${name}</span><b>${n}</b>`,key,'vl-legend')).join('')}</div></div></div>`;
 }
 
@@ -197,10 +201,13 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${queuesForPage().map(([key,title,hint,test])=>button('queue',`<span>${title} <b>${rows.filter(test).length}</b></span><small>${hint}</small>`,
         key,'vl-lane',pressed(filters.queue===key))).join('')}</section>`;
     const groups=assets(rows);
-    return `<section class="vl-metrics" aria-label="漏洞概览">${metrics.map(([key,title,symbol,test])=>{
-      const n=key==='assets'?groups.length:rows.filter(test).length;
-      return button('metric',`<span>${title}</span><strong>${n}</strong>${icon(symbol)}`,key,'panel vl-metric',
-        `${pressed(key==='assets'?view==='assets'&&!filters.asset:filters.metric===key)} title="${key==='assets'?'按资产身份分组，缺失稳定标识的记录单列':'查看'+title+'明细'}"`);
+    return `<section class="vl-metrics" aria-label="漏洞概览">${metrics.map(([key,title,symbol,test,hint])=>{
+      const matches=rows.filter(test);
+      const n=key==='assets'?assets(matches).length:
+        ['all','kev'].includes(key)?distinct(matches.map(r=>r.cve||r.id)).length:matches.length;
+      const unit=key==='assets'?'台':key==='all'||key==='kev'?'个编号':'条记录';
+      return button('metric',`<span>${title}</span><strong data-unit="${unit}">${n}</strong>${icon(symbol)}`,key,'panel vl-metric',
+        `${pressed(filters.metric===key)} title="${esc(hint)}" aria-label="${title}，${n} ${unit}，${esc(hint)}"`);
     }).join('')}</section>${rows.length?charts(rows,groups):''}`;
   }
   function actions(){
@@ -238,7 +245,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   }
   function record(r){
     const extra=section==='triage'?[r.risk?.reasons?.[0]||'尚无研判依据',`置信度${label(levels,r.risk?.confidence)} · ${gaps(r).length} 项缺口`]:
-      section==='plans'?[r.fixed_version?'目标 '+r.fixed_version:'修复版本待核对',r.mitigation||'暂无缓解措施']:
+      section==='plans'?[r.fixed_version?'来源标注 '+r.fixed_version:'修复版本待核对',r.mitigation||'暂无缓解措施']:
       [r.component||'未知组件',r.version||'版本未知'];
     const action=section==='triage'?'研判':section==='plans'?'方案':'详情';
     const title=r.title||r.cve||'未命名记录';
@@ -334,7 +341,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${pane('来源与证据',facts([['来源',r.source],['责任人',r.owner||'未分配'],['组件',r.component],['报告版本',r.version],
         ['首次发现',stamp(r.first_seen)],['最近发现',stamp(r.last_seen)]])+`<p class="vl-evidence">${esc(r.evidence||'未提供文本依据')}</p>`)}
       ${pane('公开情报',facts([['CISA KEV',i.kev===true?'已收录 · 已知被利用':i.kev===false?'未收录':'未知'],
-        ['EPSS',i.epss==null?'未知':(i.epss*100).toFixed(2)+'%'],['报告 CVSS',r.cvss],['情报 CVSS',i.cvss],['情报更新时间',stamp(i.updated)]])+
+        ['EPSS',i.epss==null?'未知':(i.epss*100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:5})+'%'],['报告 CVSS',r.cvss],['情报 CVSS',i.cvss],...Object.entries(sources).map(([k,label])=>[label+' 日期',i[k+'_updated']?stamp(i[k+'_updated']):'未知'])])+
         `<small>KEV 反映公开收录情况，不能证明该资产发生过利用。请结合情报更新时间和本地证据复核。</small>
         <div class="actions">${(i.links||[]).map(l=>ref(l.url,l.label)).join('')}</div>`)}`;
   }
@@ -349,7 +356,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${supplement?pane('模型补充 · 仅供复核',evaluation(supplement)+`<details><summary>补充建议</summary>${plan(supplement)}</details>`):''}
       ${pane('单次模型补充',model()?`<small>可按角色选择模型。先在本地预览脱敏内容，确认后仅调用一次。结果只在当前详情中展示。</small>
         <form id="vl-model" autocomplete="off">${field('role','研判角色',choices(roles,'analyst'))}
-          ${field('profile','模型配置（可选）',(state.config.ai_ready===false?'':option('','默认配置',''))+(data.profiles||[]).map(p=>option(p.id,p.name)).join(''))}
+          ${field('profile','模型配置（可选）',(state.config.ai_ready===false?'':option('','默认配置',''))+(data.profiles||[]).filter(p=>p.id!=='default'||!state.config.ai_ready).map(p=>option(p.id,p.name)).join(''))}
           ${submitButton('预览外发内容')}</form>`:
         `<p>${modelUnavailable()}</p>`)}
       ${basisNote()}`;
@@ -372,15 +379,16 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   function eventsTab(r){
     return pane(`本地关联事件 · ${events(r).length}`,`<small>按同一工作区的资产身份关联。时间或身份关联不能证明漏洞已被利用。</small>${warning(r.links?.gaps)}
       <div class="vl-related">${events(r).map(e=>`<div class="vl-line"><div>${esc(e.title)}<small>
-      ${esc(stamp(e.last))} · ${esc(['','低','中','高','紧急'][e.priority]||'未知')} · ${esc(({active:'待处理',working:'调查中',muted:'已静默',done:'已研判'})[e.state]||e.state)}</small></div>
+      ${esc(stamp(e.last))} · ${esc(['','低','中','高','紧急'][e.priority]||'未知')} · ${esc(({open:'待研判',working:'调查中',confirmed:'已确认',benign:'误报',closed:'已关闭'})[e.state]||e.state)}</small></div>
       <a href="#incidents/${esc(encodeURIComponent(e.id))}">查看事件 ↗</a></div>`).join('')||'<p>没有可核对的本地事件。缺少关联不代表没有风险。</p>'}</div>`);
   }
   function planTab(r){
     return `${pane('修复依据',facts([['当前版本',r.version],['来源修复版本',r.fixed_version]])+
-      `<p>${esc(r.mitigation||'来源未提供缓解措施')}</p>${r.advisory?ref(r.advisory):''}`)}
+      `<p>${esc(r.mitigation||'来源未提供缓解措施')}</p>${r.advisory?(data.demo?'演练公告 · 虚构示例':ref(r.advisory)):''}`)}
       ${pane('本地建议 · 需人工复核',`<small>以下内容用于制定变更计划，不会执行修复。</small>${warning(detail.review.warnings)}${plan(detail.review)}`)}`;
   }
   function historyTab(){
+    const names={import:'导入报告',inventory:'更新台账',update:'修改记录',ai:'模型复核',batch:'批量研判',export:'导出报告'};
     return pane('操作记录',`<div class="vl-related">${[...(detail.history||[])].sort((a,b)=>b.at-a.at).map(h=>
       `<article><small>${esc(stamp(h.at))} · ${esc(h.actor)}</small><strong>${esc(Object.hasOwn(historyLabels,h.action)?historyLabels[h.action]:h.action)}</strong><p>${esc(h.note)}</p></article>`).join('')||'<p>暂无操作记录</p>'}</div>`);
   }
@@ -468,7 +476,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   function modelPreview(result,params,trigger){
     request={...params,approval:{ticket:result.ticket,digest:result.digest,consent:true}};
     popup('核对本次模型请求',`${facts([['角色',label(roles,params.role)],['模型',result.model],['服务地址',result.endpoint]])}
-      <h3>本次发送内容</h3><pre tabindex="0">${esc(typeof result.packet==='string'?result.packet:JSON.stringify(result.packet,null,2))}</pre>
+      <h3>本次发送内容</h3><pre tabindex="0">${esc([result.instructions,typeof result.packet==='string'?result.packet:JSON.stringify(result.packet,null,2)].filter(Boolean).join('\n\n'))}</pre>
       <form id="vl-ai" autocomplete="off">${consent('已核对脱敏内容与目的地址，授权本次模型调用。')}
         <div class="actions">${button('cancel','取消')}${submitButton('仅授权本次')}</div></form>`,false,trigger);
   }
@@ -506,8 +514,10 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   async function content(form){
     const file=form.elements.file.files[0],text=form.elements.content.value;
     if(file&&text.trim())throw Error('请选择文件或粘贴内容，不能同时提供两份数据。');
+    if(file?.size>1048576)throw Error('文件超过 1 MiB，请拆分后分批导入。');
     const value=file?await file.text():text;
     if(!value.trim())throw Error('请选择非空文件或粘贴内容。');
+    if(new Blob([JSON.stringify(value)]).size>1048576)throw Error('请求体超过 1 MiB，请拆分后分批导入。');
     return value;
   }
   function drawPreview(body,result){
@@ -544,7 +554,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
         ${!sync()?`<p>${state.config.offline?'离线模式下无法同步。':'部署未启用同步。可联系管理员核对 TRACELENS_VULN_SYNC 配置。'}</p>`:
           !cves.length?'<p>没有可同步的已导入 CVE 编号。</p>':
           `<form id="vl-sync" autocomplete="off">${field('kind','官方情报源',choices(sources))}
-          <small>每次仅可选择 1 至 10 个已导入编号。请先核对本次查询范围。</small>
+          <small>每次仅可选择 1 至 10 个已导入编号。请先核对本次查询范围。KEV 在本地匹配，NVD 和 EPSS 仅发送所选 CVE 编号。</small>
           <div class="vl-cves">${cves.map(c=>`<label class="check"><input type="checkbox" name="cve" value="${esc(c)}">${esc(c)}</label>`).join('')}</div>
           <p id="vl-outbound" role="status"></p>${consent('授权本次访问所选官方情报源，查询以上编号。')}${submitButton('确认本次同步')}</form>`}</details>`);
     const offline=$('vl-intel');
@@ -564,7 +574,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     update();
   }
   function demoForm(){
-    const text=data.demo?'仅在演练来源内载入本地合成报告，不连接真实平台或模型。':'切换到独立的演练来源，当前来源的记录将保留。进入后可载入合成报告。';
+    const text=data.demo?'载入 6 条合成记录和模拟情报，编号与分值均为虚构。已有演练事件将按资产身份关联。不会连接真实平台或模型。':'切换到独立演练来源并暂停真实来源的自动复查，原记录保留。进入后可载入合成报告。';
     popup(data.demo?'载入合成演练':'进入合成演练',`<form id="vl-demo"><p>${text}</p>
       <div class="actions">${button('cancel','取消')}${submitButton(data.demo?'确认载入':'确认切换')}</div></form>`);
   }
@@ -575,7 +585,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       filter('asset',key);
     }else{
       reset();
-      if(action==='metric'&&!['all','assets'].includes(key))filters.metric=key;
+      if(action==='metric'&&key!=='all')filters.metric=key;
       if(action==='queue'&&prior!==key)filters.queue=key;
       if(action==='severity'||action==='day'||action==='asset')filters[action]=key;
     }

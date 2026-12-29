@@ -9,7 +9,7 @@ from .desk import denied
 from .models import number
 from .tdp import AppError
 from .triage import fingerprint
-from .vuln_advisor import VulnAdvisor, local_review, markdown
+from .vuln_advisor import ROLES, VulnAdvisor, local_review, markdown
 from .vuln_links import correlate
 from .vuln_risk import assess, fetch_intel, parse_intel
 from .vuln_store import FIELDS, VulnStore
@@ -192,21 +192,16 @@ class Vulnerabilities:
         if (not isinstance(ids,list) or not 1<=len(ids)<=BATCH_LIMIT or not isinstance(revs,dict)
                 or len({check_id(k) for k in ids})!=len(ids)):
             raise AppError('请选择 1–50 条不同的漏洞记录。')
-        rows=[]
-        for key in ids:
-            row=self.store.get(scope,key)
-            if row['rev']!=number(revs.get(key),1,2**53-1):
-                raise AppError('所选记录已更新，请刷新后重试。',409)
-            rows.append(row)
+        revisions=[(key,number(revs.get(key),1,2**53-1)) for key in ids]
+        rows=self.store.read_many(scope,revisions)
         results=[]
         for row,item in zip(rows,self.items(scope,rows)):
             risk=item['risk']
             review=local_review(row,risk,item['intel'],item['links'])
             results.append(markdown(item,risk,review) if action=='export' else dict(id=row['id'],review=review))
         self.check(scope,'export' if action=='export' else 'investigate')
-        for row in rows:
-            self.store.log(scope,row['id'],row['rev'],self.app.desk.actor,action,
-                           '导出脱敏建议' if action=='export' else '本地批量研判')
+        self.store.log_many(scope,revisions,self.app.desk.actor,action,
+                            '导出脱敏建议' if action=='export' else '本地批量研判')
         if action=='export':
             return dict(markdown='\n\n---\n\n'.join(results))
         return dict(items=results)
@@ -258,5 +253,5 @@ class Vulnerabilities:
             latest=self.store.get(scope,row['id'])
             if self.items(scope,[latest])[0]['basis']!=item['basis']:
                 raise AppError('记录或证据已变化，本次结果未采用。',409)
-            self.store.log(scope,row['id'],row['rev'],actor,'ai','完成单次授权模型复核')
+            self.store.log(scope,row['id'],row['rev'],actor,'ai',ROLES[b['role']]+' · 完成单次授权模型复核')
         return response

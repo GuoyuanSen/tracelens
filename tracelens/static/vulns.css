@@ -29,9 +29,10 @@
 .vl-metric[data-key=kev]{--tone:var(--warn)}
 .vl-metric[data-key=pending]{--tone:var(--violet)}
 .vl-metric[data-key=assets]{--tone:var(--blue)}
-.vl-metric[data-key=resolved]{--tone:var(--accent)}
+.vl-metric[data-key=open]{--tone:var(--accent)}
 .vl-metric strong{font-size:clamp(25px,2vw,34px);color:var(--ink);letter-spacing:-.02em;line-height:1.15}
-.vl-metric[data-key=urgent] strong,.vl-metric[data-key=resolved] strong{color:var(--tone)}
+.vl-metric strong::after{content:attr(data-unit);margin-left:7px;color:var(--muted);font-size:12px;font-weight:400;letter-spacing:normal}
+.vl-metric[data-key=urgent] strong,.vl-metric[data-key=open] strong{color:var(--tone)}
 .vl-metric .icon{position:absolute;right:12px;top:14px;color:var(--tone);width:18px;height:18px}
 .vl-metric:enabled:hover,.vl-metric[aria-pressed=true]{border-color:var(--tone);background:var(--above)}
 .vl-charts,.vl-queue{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.1fr);padding:17px 0}

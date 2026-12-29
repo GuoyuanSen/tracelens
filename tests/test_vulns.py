@@ -71,6 +71,24 @@ class GovernanceTests(unittest.TestCase):
         self.app=Application(Storage(self.root))
         self.assertTrue(self.post('detail',id=high['id'])['item']['favorite'])
 
+    def test_batch_export_changed_before_audit_has_no_partial_entries(self):
+        self.load('report','report.csv')
+        first,second=self.board()['items'][:2]
+        ids=[first['id'],second['id']]
+        revisions={r['id']:r['rev'] for r in [first,second]}
+        store=self.app.vulns.store
+        original=store.log_many
+
+        def race(*args):
+            self.post('update',id=second['id'],rev=second['rev'],favorite=True)
+            original(*args)
+
+        with patch.object(store,'log_many',side_effect=race),self.assertRaises(AppError) as error:
+            self.post('export',ids=ids,revs=revisions)
+        self.assertEqual(error.exception.status,409)
+        for key in ids:
+            self.assertNotIn('export',[e['action'] for e in store.history(self.scope,key)])
+
     def test_demo_does_not_touch_other_sources_or_contact_feeds(self):
         self.load('report','report.csv')
         live=self.board()['items'][0]

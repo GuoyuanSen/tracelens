@@ -2,6 +2,12 @@
 
 适用于可信内网的小团队。每位成员在浏览器通过 HTTPS 登录。管理端固定 TDP 和可选模型服务地址，账号分别保存 API 凭据、演练模式、证据和查询进度。Local 版继续使用原启动脚本，原有本机档案不会自动上传。
 
+## v2.1.0 升级
+
+先停写并[备份](backup.md)。SQLite 在首次启动时创建四张私有业务表。PostgreSQL 先运行新版初始化任务，再更新同版 Web 与 Worker，勿混用旧版进程。初始化会为 `inc_vulns`、`inc_vuln_assets`、`inc_vuln_history` 和 `inc_vuln_feed` 配置行级隔离与额度计量。
+
+默认不联网同步漏洞情报。需要按次同步时，在 Compose 环境或 Helm 的现有策略 Secret 中设置 `TRACELENS_VULN_SYNC=1` 并重启服务。先用合成数据验收账号隔离和报表，再接入已获授权的报告。详见[治理指南](vulnerabilities.md)。
+
 ## v2.0.0 升级
 
 1. 暂停原有调度，停止写入，按[备份与回退指南](backup.md)保留程序、配置和完整数据。避免新旧 Worker 混用。

@@ -1,4 +1,3 @@
-
 // Run from the repository root with playwright-core on NODE_PATH and local Chrome.
 // The real app shell and all API fixtures are served from memory. No HTTP listener.
 const {chromium}=require('playwright-core');
@@ -101,18 +100,6 @@ function api(action,b){
   throw Error('Unexpected fixture action '+action);
 }
 
-// The standalone feature branch predates shell registration. Supply only the
-// missing dispatch hooks in memory. Integrated builds use app.js as shipped.
-function shell(){
-  const js=read('app.js');
-  if(js.includes('createVulns'))return js;
-  return "import {createVulns} from './vulns.js';\n"+js
-    .replace('const shell=createShell','const vl=createVulns({state,api,modal,closeModal,toast,route,setConfig});\nconst shell=createShell')
-    .replace('workspace.destroy();','workspace.destroy();vl.destroy();')
-    .replace("if(page==='incidents')return", "if(page==='vulns')return await vl.show(id,tab);\n    if(page==='incidents')return")
-    .replace("if(name.startsWith('ic-'))","if(name.startsWith('vl-'))return action(button,()=>vl.click(button));\n  if(name.startsWith('ic-'))")
-    .replace("if(form.id.startsWith('ic-'))","if(form.id.startsWith('vl-'))return vl.submit(form,values);\n    if(form.id.startsWith('ic-'))");
-}
 async function fixture(route){
   const req=route.request(),url=new URL(req.url()),p=url.pathname;
   try{
@@ -130,13 +117,11 @@ async function fixture(route){
     }
     assert.match(p,/^\/(?:[\w.-]+\.(?:css|js|svg|png))?$/);
     if(p==='/'){
-      let html=read('index.html');
-      if(!html.includes('vulns.css'))html=html.replace('</head>','<link rel="stylesheet" href="/vulns.css"></head>');
+      const html=read('index.html');
       return route.fulfill({contentType:'text/html; charset=utf-8',body:html,headers:{
         'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'"
       }});
     }
-    if(p==='/app.js')return route.fulfill({contentType:'application/javascript',body:shell()});
     return route.fulfill({path:path.join(root,p.slice(1))});
   }catch(e){errors.push(e.message);await route.abort()}
 }
@@ -172,12 +157,15 @@ async function verify(page){
   await go();
   for(const [w,h] of [[1920,1080],[1440,900],[1280,720]])for(const t of ['light','dark'])await verifyLayout(w,h,t);
   assert.equal(await page.locator('.vl-metric').count(),6);
-  for(const k of ['all','urgent','kev','pending','assets','resolved']){
+  for(const k of ['all','urgent','kev','pending','assets','open']){
     const val=Number(await el(action('metric',k)+' strong').textContent());
     await tap('metric',k);
     if(k==='assets'){
-      await see('.vl-grouped');assert.equal(val,10);
+      await see('.vl-grouped');assert.equal(val,4);
       await tap('within');assert.ok(await rows()>=1);
+    }else if(k==='all'){
+      assert.equal(val,28);
+      await assertText('.vl-tools','共 30 条');
     }else await assertText('.vl-tools',`共 ${val} 条`);
   }
   await tap('severity','critical');await assertText('.vl-tools','共 6 条');
