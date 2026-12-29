@@ -7,6 +7,7 @@ import time
 
 from .demo import DEMO_SOURCE
 from .stixio import fingerprint
+from .vuln_links import canonical_asset_id
 from .tdp import AppError, request_json, validate_url
 
 
@@ -110,10 +111,11 @@ def _facts(row, risk, intel, links):
         facts['intel'] = dict(kev=kev if type(kev) is bool else None,
                               epss=epss if type(epss) in (int, float) and 0 <= epss <= 1 else None)
     asset = links.get('asset') or {}
-    conflict = any(_present(row, key) and _present(asset, other) and row[key] != asset[other]
-                   for key, other in [('asset_id', 'stable'), ('node', 'node')])
+    same_id = canonical_asset_id(row.get('asset_id')) == canonical_asset_id(asset.get('stable'))
+    conflict = (_present(row, 'asset_id') and _present(asset, 'stable') and not same_id) or any(
+        _present(row, k) and _present(asset, k) and row[k] != asset[k] for k in ('node', 'ip'))
     if conflict or links.get('gaps') or links.get('events'):
-        matched = facts['asset']['identified'] and row['asset_id'] == asset.get('stable')
+        matched = facts['asset']['identified'] and same_id
         facts['links'] = dict(events=bool(matched and not conflict and links.get('events') and not links.get('gaps')),
                               conflict=conflict, gaps=bool(links.get('gaps') or not matched))
     return facts

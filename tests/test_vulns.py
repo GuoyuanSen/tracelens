@@ -91,6 +91,15 @@ class GovernanceTests(unittest.TestCase):
         rows=self.board()['items']
         row=next(i for i in rows if i['ip']=='192.0.2.10' and i['cve']=='CVE-2099-0001')
         self.assertTrue(row['links']['events'])
+        details=self.post('detail',id=row['id'])
+        self.assertIn('2.4.3',details['review']['plan']['action'])
+        self.assertNotIn('身份冲突',str(details['review']['warnings']))
+        from tracelens.vuln_risk import assess
+        from tracelens.vuln_advisor import local_review
+        for namespace in ('uuid=', 'id='):
+            links=dict(row['links'],asset=dict(row['links']['asset'],stable=namespace+row['asset_id']))
+            self.assertEqual(assess(row,row['intel'],links)['priority'],'pending')
+            self.assertNotIn('2.4.3',local_review(row,row['risk'],row['intel'],links)['plan']['action'])
         self.assertEqual(row['risk']['priority'],'P1')
         self.assertTrue(row['intel']['kev'])
         self.assertFalse(self.board()['sync_enabled'])

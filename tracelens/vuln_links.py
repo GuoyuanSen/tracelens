@@ -11,13 +11,17 @@ from .triage import fingerprint
 _MISSING = {'', '-', '0', 'unknown', 'none', 'null', 'n/a', '未知', '节点缺失'}
 
 
+def canonical_asset_id(value):
+    # The event index prefixes IDs. Keep id and uuid in their own namespaces.
+    stable = value.strip() if isinstance(value, str) else ''
+    if not stable or stable.startswith(('asset_id=', 'uuid=', 'id=')):
+        return stable
+    return 'asset_id=' + stable
+
+
 def _selector(row):
-    # The incident index preserves the ID namespace. A bare asset_id is never
-    # also a uuid or a generic id with the same string value.
-    stable = row.get('asset_id', '').strip()
-    if not stable.startswith(('asset_id=', 'uuid=', 'id=')):
-        stable = 'asset_id=' + stable
-    value = stable.split('=', 1)[1]
+    stable = canonical_asset_id(row.get('asset_id'))
+    value = stable.partition('=')[2]
     node = row.get('node', '').strip()
     ip = row.get('ip', '').strip()
     if value.strip().casefold() in _MISSING:

@@ -9,6 +9,7 @@ import re
 import ssl
 import time
 
+from .vuln_links import canonical_asset_id
 from .tdp import AppError
 
 _CVE = re.compile(r'CVE-[0-9]{4}-[0-9]{4,19}', re.ASCII)
@@ -361,8 +362,7 @@ def _local(row, links, now, reasons, gaps):
     identity = bool(reported or stable)
     if not identity:
         gaps.append('缺少稳定资产标识，不能只按 IP 确认身份。')
-    elif ((stable and reported and stable != reported and stable not in
-           ('asset_id=' + reported, 'id=' + reported, 'uuid=' + reported))
+    elif ((stable and reported and canonical_asset_id(stable) != canonical_asset_id(reported))
           or (row.get('node') and asset.get('node') and row['node'] != asset['node'])):
         gaps.append('报告与本地资产身份冲突，请核实资产标识及节点。')
         identity = False

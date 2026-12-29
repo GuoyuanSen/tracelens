@@ -44,3 +44,27 @@ class PostgresVulnLinks(unittest.TestCase):
         for action in ('import', 'update', 'export', 'sync', 'preview_model', 'ai'):
             f.call('/api/vulns/' + action, bob, dict(scope=DEMO_SOURCE), status=403,
                    HTTP_X_TRACELENS_TENANT=f.south, HTTP_TRACELENSUSER='alice')
+
+    def test_separate_finding_history_and_feed_by_tenant_and_account(self):
+        f = self.fixture
+        alice = f.login('alice', f.east)
+        bob = f.login('bob', f.east)
+        south = f.login('alice', f.south)
+        for session in (alice, bob, south):
+            f.call('/api/mode', session, dict(mode='demo'))
+        f.call('/api/vulns/demo', alice, dict(scope=DEMO_SOURCE, confirm=True))
+        findings = f.call('/api/vulns', alice)[1]['items']
+        self.assertEqual(len(findings), 6)
+        v = next(row for row in findings if row['intel'].get('kev'))
+        args = dict(scope=DEMO_SOURCE, id=v['id'])
+        f.call('/api/vulns/update', alice, dict(args, rev=v['rev'], owner='owner-east'))
+        for session in (bob, south):
+            self.assertEqual(f.call('/api/vulns', session)[1]['items'], [])
+            f.call('/api/vulns/detail', session, args, status=404)
+        f.call('/api/vulns/demo', south, dict(scope=DEMO_SOURCE, confirm=True))
+        other = f.call('/api/vulns/detail', south, args)[1]
+        self.assertNotEqual(other['item']['owner'], 'owner-east')
+        self.assertNotIn('owner-east', str(other['history']))
+        self.assertEqual(f.call('/api/vulns/detail', alice, args)[1]['item']['owner'], 'owner-east')
+        with f.a.team.workspace('bob').storage.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM inc_vuln_feed').fetchone()[0], 0)
