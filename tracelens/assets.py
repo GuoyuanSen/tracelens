@@ -79,8 +79,9 @@ class Assets:
             doc = json.loads(data)
             if doc['owner'] == actor:
                 histories[key] = doc['history']
+        query = asset_inventory.Query(scope, db)
         items = [_item(raw, histories.get(raw['id'], []), at)
-                 for raw in asset_inventory.collect(self.app, scope)]
+                 for raw in asset_inventory.collect(self.app, query)]
         return sorted(items, key=_impact)
 
     def dashboard(self):
@@ -105,7 +106,8 @@ class Assets:
         doc = json.loads(row[0]) if row else dict(owner=actor, history=[])
         # Collect inside the write transaction, after concurrent ledger edits
         # have committed. Only assets still present in this workspace are writable.
-        raw = next((r for r in asset_inventory.collect(self.app, scope) if r['id'] == key), None)
+        query = asset_inventory.Query(scope, db, key)
+        raw = next((r for r in asset_inventory.collect(self.app, query) if r['id'] == key), None)
         if not raw or doc['owner'] != actor:
             raise AppError('当前工作区未找到该资产。', 404)
         history = doc['history']

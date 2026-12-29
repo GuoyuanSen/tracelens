@@ -1,4 +1,5 @@
 """Workspace-private, simulated change plans. No target connection or real repair write."""
+from contextlib import contextmanager
 import json
 import time
 import uuid
@@ -87,6 +88,10 @@ class Rollouts:
             args = (scope, *batch)
             for vid, raw in db.execute('SELECT id,doc FROM inc_vulns WHERE scope=? AND id IN (' + marks + ')', args):
                 doc = json.loads(raw)
+                # An inconsistent live record cannot stand in for a missing
+                # selection in the combined lookup.
+                if doc['row'].get('id') != vid:
+                    continue
                 rows[vid] = doc['row']
                 if doc.get('needs_review') or doc.get('conflicting') or doc.get('conflict'):
                     blocked[vid] = '资产身份冲突，请核对报告。'
@@ -101,24 +106,24 @@ class Rollouts:
 
     def _plan(self, db, scope, body, runs):
         vids = selection(body)
-        items, blocked = self._inputs(db, scope, vids)
-        if len(items) != len(vids):
+        items, blocked = self._sync(db, scope, runs, int(time.time()), vids)
+        if any(vid not in items for vid in vids):
             raise AppError('部分漏洞记录不存在，请重新选择。', 404)
         occupied = {canonical_asset_id(i['asset_id']) for r in runs if r['state'] in LIVE
                     for i in r['plan']['items'] if i['eligible']}
-        for vid, item in items.items():
-            if canonical_asset_id(item['asset_id']) in occupied:
+        for vid in vids:
+            if canonical_asset_id(items[vid]['asset_id']) in occupied:
                 blocked[vid] = '同一资产已有未结束的模拟计划。'
         return fix_planner.build_plan([items[v] for v in vids], blocked, body.get('template'))
 
-    def _sync(self, db, scope, runs, now):
-        # Re-check only approved candidates. A blocked row can never be promoted
-        # into an existing plan, even when its original exclusion has expired.
-        active = [r for r in runs if r['state'] in LIVE]
-        if not active:
-            return
-        vids = sorted({v for r in active for v in r['plan']['eligible']})
-        items, blocked = self._inputs(db, scope, vids)
+    def _sync(self, db, scope, runs, now, selected=()):
+        # Resolve the current selection and live candidates in one pass. Only
+        # originally eligible rows can affect an existing plan's validity.
+        vids = {v for r in runs if r['state'] in LIVE for v in r['plan']['eligible']}
+        vids.update(selected)
+        if not vids:
+            return {}, {}
+        items, blocked = self._inputs(db, scope, sorted(vids))
         for index, run in enumerate(runs):
             if run['state'] not in LIVE:
                 continue
@@ -133,22 +138,42 @@ class Rollouts:
                     rollout_approval.invalidate(self.desk, db, scope, run, '审批依据或变更窗口已失效。')
                 _write(db, scope, changed)
                 runs[index] = changed
+        return items, blocked
+
+    @contextmanager
+    def _dashboard_rows(self, scope, actor):
+        with self.desk.connect() as db:
+            can_manage = self._can(db, *CONTROL)
+            # Check the live index first to avoid reading a long history twice.
+            if not can_manage or not db.execute(
+                    'SELECT 1 FROM inc_rollout_runs WHERE scope=? AND live=1 LIMIT 1', (scope,)).fetchone():
+                runs = _rows(db, scope, actor)
+                # A live plan may have appeared between reads under READ COMMITTED.
+                if not can_manage or not any(r['state'] in LIVE for r in runs):
+                    yield db, runs, can_manage
+                    return
+        # Never upgrade a read snapshot. Recheck rights and reload under the
+        # same writer lock used for approval, expiry and cancellation.
+        with self.desk.connect(True) as db:
+            self.app.vulns.check(scope)
+            can_manage = self._can(db, *CONTROL)
+            yield db, _rows(db, scope, actor), can_manage
 
     def dashboard(self):
         scope = self.app.intel.scope()
         self.app.vulns.check(scope)
         self.app.governance.refresh(scope)
         actor = self.desk.actor
-        with self.desk.connect(True) as db:
-            can_manage = self._can(db, *CONTROL)
+        with self._dashboard_rows(scope, actor) as (db, runs, can_manage):
             can_export = self._can(db, 'export')
             now = int(time.time())
-            runs = _rows(db, scope, actor)
             if can_manage:
                 self._sync(db, scope, runs, now)
             reviewers = rollout_approval.members(self.desk, db) if can_manage else []
             templates = _templates(db, scope)
             self._authorize(db, scope, CONTROL if can_manage else ())
+            if actor != self.desk.actor:
+                denied()
         return dict(scope=scope, demo=scope == DEMO_SOURCE, actor=actor, team=bool(self.desk.team),
                     now=now, can_manage=can_manage, can_export=can_export, reviewers=reviewers,
                     templates=templates, runs=runs, metrics=fix_outcomes.metrics(runs, now))
@@ -206,7 +231,6 @@ class Rollouts:
                 result = self._template(db, scope, action, body)
             elif action in ('preview', 'create'):
                 runs = _rows(db, scope, self.desk.actor, True)
-                self._sync(db, scope, runs, int(time.time()))
                 plan = self._plan(db, scope, body, runs)
                 result = plan if action == 'preview' else self._create(db, scope, body, plan, int(time.time()))
             else:
