@@ -1,48 +1,64 @@
 # TraceLens · 威胁透镜 使用手册
 
-新用户先看[下载安装](../README.md#下载安装)和[第一次调查](../README.md#第一次调查)。下列指南按任务组织。早期版本截图中的原入口仍可通过旧链接或全局搜索打开。
+**AI 驱动的企业安全运营与风险治理平台** · v3.0.0
 
-| 你要做什么 | 入口与指南 |
+TraceLens 帮助你从已有告警、调查快照、资产台账和整改回执中找到要核查的事项。打开 **运营概览** 查看当前工作区的优先事项，进入对应页面查原始依据，再从 **工作台** 继续办理个人任务。
+
+## 从这里开始
+
+| 你的情况 | 第一步 | 接下来 |
+| --- | --- | --- |
+| 第一次使用，想在本机试用 | [按系统选择安装包](edition-guide.md#选择安装包) | [用合成事件完成第一次核查](product.md#首次使用)，无需 TDP 或模型密钥 |
+| 已有团队站点 | 用管理员提供的 HTTPS 地址和个人账号登录 | [确认租户与权限](edition-guide.md#谁负责什么)，再看[当班任务](product.md#处理当班任务) |
+| 正在使用 2.x | [先确定由谁升级](upgrade-v3.md) | [备份](backup.md) → [升级后核对](upgrade-v3.md#恢复使用前的检查) → [必要时回退](upgrade-v3.md#回退) |
+| 准备为组织部署 | [比较 Local 和 Team](edition-guide.md) | [单组织部署](deployment.md#在部署主机上启动)或[多租户部署](tenants.md) |
+
+## 当班调查与协作
+
+| 想解决的问题 | 指南 |
 | --- | --- |
-| 运行诊断、性能与桌面体验 | [操作指南](readiness.md) |
-| 安全运营 Agent 编排与管理 | [操作指南](orchestration.md) |
-| 跨平台事件关联 | [操作指南](correlations.md) |
-| 安全运营知识库 | [操作指南](runbooks.md) |
-| 云与容器安全治理 | [操作指南](cloud.md) |
-| 身份风险与权限治理 | [操作指南](access.md) |
-| AI 资产安全治理 | [操作指南](assets.md) |
-| 灰度变更、回退记录与效果评估 | [操作指南](changes.md) |
-| 企业平台接入与整改结果同步 | [操作指南](integrations.md) |
-| 生成修复方案、预检审批和分批模拟 | [AI 修复与自动化整改](rollouts.md) |
-| 核实复发、办理风险接受与延期审批 | [复发检测与风险例外](governance.md) |
-| 分派整改、查看 SLA 与复核修复证据 | [整改工单指南](repairs.md) |
-| 导入漏洞报告，确认优先级和整改依据 | [漏洞管理、研判与修复建议](vulnerabilities.md) |
-| 桌面导航、收藏与事件内调查 | [v2.0.1 工作台指南](product.md) |
-| 自主安全运营 | [v2.0.0 使用与验证](autonomy.md) |
-| 客户运营 | [v1.9.0 使用与验证](mssp.md) |
-| 调查助手 | [v1.8.0 使用与验证](copilot.md) |
-| 价值驾驶舱 | [v1.7.0 使用与验证](value.md) |
-| 攻击链与资产画像 | [v1.6.0 使用与验证](chain.md) |
-| 风险处置与验证 | [v1.5.0 使用与验证](remedy.md) |
-| 安装、连接、管理数据 | [Local 启动与连接](local.md) · [Team 部署](deployment.md) · [备份与回退](backup.md) |
-| 运营多租户服务 | [套餐管理、订阅期限、用量、客户跟进与 CSV](saas.md) |
-| 部署到 Kubernetes、接入监控 | [Helm、Prometheus、Grafana、扩缩容与回退](kubernetes.md) |
-| 部署多节点服务 | [集群管理、共享会话、排空、任务接管与故障演练](cluster.md) |
-| 管理多家公司或客户 | [PostgreSQL 部署、租户目录、资源配额、停服迁移](tenants.md) |
-| 统一登录、分组、授权与下线 | [Team 企业身份与安全审计](identity.md) |
-| 整理告警、复核初判 | [事件队列、降噪、聚合和 AI 研判](incidents.md) |
-| 分析一条线索 | [工作台与调查档案](product.md) · [离线案例](demo-case.md) · [多 Agent 协同](collaboration.md) |
-| 检查相反证据 | [数据关联](fusion.md) · [情报融合](intelligence.md) · [关系图谱与交换](exchange.md) |
-| 积累可复用经验 | [调查记忆和知识库](memory.md) · [剧本编排](playbooks.md) · [模板市场](operations.md) |
-| 交接班或安排复查 | [持续值守](watch.md) · [任务分派与人工审批](desk.md) |
-| 改进流程 | [评测和回放](evaluation.md) · [耗时与运营报表](operations.md) |
-| 配置工具和服务 | [角色与模型](management.md) · [MCP 接入](mcp.md) · [系统检查](product.md#系统检查) |
-| 维护和开发 | [系统架构](architecture.md) · [测试和打包](development.md) · [版本历史](../CHANGELOG.md) |
+| 先处理什么，哪些数据还缺失 | [运营概览](hub.md) · [工作台与调查档案](product.md) · [运行诊断](readiness.md) |
+| 多条告警是否指向同一件事 | [智能事件中心](incidents.md) · [资产画像与攻击链](chain.md) · [跨平台关联](correlations.md) |
+| 一次外连发生在拦截前还是拦截后 | [离线调查案例](demo-case.md) · [证据关联](fusion.md) · [调查助手](copilot.md) |
+| 哪些证据能支持或推翻初判 | [情报融合](intelligence.md) · [关系图谱与交换](exchange.md) · [多 Agent 协同](collaboration.md) |
+| 谁来复核，处置后还要看什么 | [任务分派与审批](desk.md) · [处置验证](remedy.md) · [持续值守](watch.md) |
+
+## 风险治理与整改
+
+| 想解决的问题 | 指南 |
+| --- | --- |
+| 哪些资产需要先核实 | [资产治理](assets.md) · [身份风险与权限治理](access.md) · [云与容器治理](cloud.md) |
+| 报告中的哪条记录应先跟进 | [导入已有报告与研判](vulnerabilities.md) · [修复方案与分批模拟](rollouts.md) |
+| 工单办到哪一步，证据是否足够 | [整改工单与独立复测](repairs.md) · [读取外部回执](integrations.md) · [变更观察与回退记录](changes.md) |
+| 如何处理复发、延期和风险接受 | [复发核实与例外审批](governance.md) |
+
+**模拟通过、外部回执和复测通过是三种不同的结果。** TraceLens 不主动扫描资产、安装补丁或执行生产变更。实际处置由获授权人员另行完成，验收时请核对独立证据。
+
+## 运营与复盘
+
+| 任务 | 指南 |
+| --- | --- |
+| 在已有快照上组织分析和复核 | [Agent 编排](orchestration.md) · [自主安全运营](autonomy.md) · [角色与模型](management.md) |
+| 复用经验，安排固定流程 | [历史案例与调查记忆](memory.md) · [运营知识库](runbooks.md) · [剧本编排](playbooks.md) |
+| 复盘办结情况与执行质量 | [价值驾驶舱](value.md) · [评测与回放](evaluation.md) · [模板市场与运营报表](operations.md) |
+| 按客户查看授权范围内的汇总 | [客户运营](mssp.md) · [套餐、订阅与用量](saas.md) |
+
+## 配置与维护
+
+- **个人设置**　[本机启动与数据目录](local.md) · [系统检查与常见问题](product.md#系统检查) · [MCP 接入](mcp.md)
+- **团队管理**　[企业登录、角色与安全审计](identity.md) · [集成配置](integration-config.md) · [租户与配额](tenants.md)
+- **部署运维**　[备份、恢复与回退](backup.md) · [Compose 集群](cluster.md) · [Kubernetes 与监控](kubernetes.md)
+- **维护与开发**　[系统架构](architecture.md) · [测试和打包](development.md) · [版本历史](../CHANGELOG.md) · [项目仓库](https://github.com/GuoyuanSen/tracelens)
 
 ## 样例数据
 
-[DNS](dns.csv) · [终端](endpoint.csv) · [情报指标](indicators.csv) · [可导入的最小剧本](playbooks.md#跨工作区复用)
+体验内置演练时直接在页面载入样例。练习文件导入请另建隔离的测试工作区，按对应指南选择允许导入的来源，避免样例混入日常台账。演练空间不得录入业务数据或密钥。
+
+- [DNS](dns.csv) · [终端](endpoint.csv) · [情报指标](indicators.csv) · [可导入的最小剧本](playbooks.md#跨工作区复用)
+- [漏洞报告](vuln-report.csv) · [资产台账](vuln-assets.csv) · [CycloneDX](vuln-bom.json) · [导入说明](vulnerabilities.md#导入已有报告)
 
 ## 品牌资源
 
-[应用标识](../tracelens/static/favicon.svg) · [2.0 首页横幅](brand/banner-v2.svg) · [分享封面](brand/social-preview.png)
+[应用标识](../tracelens/static/favicon.svg) · [分享封面](brand/social-preview.png)
+
+TraceLens 是独立的非官方项目，未获 ThreatBook 官方背书。ThreatBook 与 TDP 名称仅用于说明[兼容目标](local.md#结果覆盖与兼容性)。
