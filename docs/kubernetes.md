@@ -18,8 +18,8 @@ v1.2.0 提供 Helm Chart、Web 和 Worker 独立滚动升级、可选 HPA、Prom
 ```bash
 export TL_CONTEXT=your-kube-context TL_NAMESPACE=security TL_RELEASE=trace
 export TL_REPO=registry.example.org/security/tracelens-team
-docker build -t "$TL_REPO:2.3.0" .
-docker push "$TL_REPO:2.3.0"
+docker build -t "$TL_REPO:2.4.0" .
+docker push "$TL_REPO:2.4.0"
 kubectl --context "$TL_CONTEXT" create namespace "$TL_NAMESPACE"
 ```
 
@@ -57,7 +57,7 @@ bash deploy/kubernetes-secrets.sh "$TL_CONTEXT" "$TL_NAMESPACE" /secure/site.crt
 ```yaml
 image:
   repository: registry.example.org/security/tracelens-team
-  tag: "2.3.0"
+  tag: "2.4.0"
 site:
   host: trace.intra.example.org
   port: 443

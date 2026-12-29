@@ -1,2 +1,2 @@
 """TraceLens · 威胁透镜 | Multi-agent security investigations."""
-__version__ = '2.3.0'
+__version__ = '2.4.0'

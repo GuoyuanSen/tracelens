@@ -93,6 +93,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/assets/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/access' or path.startswith('/api/access/'):
+        if (method,path)==('GET','/api/access'):
+            return set()
+        if method=='POST' and path in ('/api/access/assign', '/api/access/review'):
+            return {'investigate'}
+        if method=='POST' and path in ('/api/access/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()

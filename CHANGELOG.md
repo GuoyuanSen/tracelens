@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.4.0) · 身份风险与权限治理
+
+- 按当前授权范围核对账号、实际能力和协作角色，标出高权限和职责冲突。
+- 登记授权依据、复核人和期限，角色变化后自动要求重新确认。
+- 敏感标识仅在授权工作区展示，权限治理报告采用脱敏汇总。
+
+[使用指南](docs/access.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.3.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.3.0) · AI 资产安全治理
 
 - 按稳定资产标识汇总报告、关联事件、超期整改与复发记录，单独列出身份冲突。
