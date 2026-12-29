@@ -66,18 +66,7 @@ function api(name,b){
   return r;
 }
 
-// During parallel development only, serve shell wiring from memory. Integrated builds run unchanged.
-let app=read('app.js'),html=read('index.html'),shell=read('shell.js');
-if(!app.includes('createIntegrations')){
-  app="import {createIntegrations} from './integrations.js';\n"+app
-    .replace('const rollouts=',"const integrations=createIntegrations({state,api,modal,closeModal,toast,route});\nconst rollouts=")
-    .replaceAll('rollouts.destroy();','rollouts.destroy();integrations.destroy();')
-    .replace("if(page==='rollouts')","if(page==='integrations')return await integrations.show(page,id,tab);\n    if(page==='rollouts')")
-    .replace("if(name.startsWith('ro-'))","if(name.startsWith('ix-'))return action(button,()=>integrations.click(button));\n  if(name.startsWith('ro-'))")
-    .replace("if(form.id.startsWith('ro-'))","if(form.id.startsWith('ix-'))return integrations.submit(form,values);\n    if(form.id.startsWith('ro-'))");
-  html=html.replace('</head>','<link rel="stylesheet" href="/integrations.css"></head>');
-  shell=shell.replace("['repairs','整改工单']","['repairs','整改工单'],['integrations','集成中心']");
-}
+const app=read('app.js'),html=read('index.html'),shell=read('shell.js');
 function hold(name){
   const h={name};
   h.arrived=new Promise((resolve,reject)=>{
