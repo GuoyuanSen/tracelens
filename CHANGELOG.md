@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.5.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.5.0) · 云与容器安全治理
+
+- 预览并导入已有云资源、容器工作负载和策略结果，按账号、区域、集群及命名空间区分同名对象。
+- 对照已提供的配置和风险标记整理核对顺序，未提供的字段保持未知。
+- 记录责任人、复核意见和证据变化，输出脱敏治理报告。
+
+[使用指南](docs/cloud.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.4.0) · 身份风险与权限治理
 
 - 按当前授权范围核对账号、实际能力和协作角色，标出高权限和职责冲突。

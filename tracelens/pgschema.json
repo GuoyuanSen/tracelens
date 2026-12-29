@@ -1,4 +1,6 @@
 {
+  "inc_cloud_reviews": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_cloud_resources": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_access_reviews": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_asset_reviews": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_changes": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
