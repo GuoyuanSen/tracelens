@@ -2,8 +2,8 @@ apiVersion: v2
 name: tracelens
 description: TraceLens Team with independent Web and Worker deployments, tenant subscriptions, shared PostgreSQL and optional Prometheus integration.
 type: application
-version: 2.7.0
-appVersion: "2.7.0"
+version: 2.8.0
+appVersion: "2.8.0"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/GuoyuanSen/tracelens
 sources:

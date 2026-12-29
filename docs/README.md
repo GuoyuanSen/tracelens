@@ -4,6 +4,7 @@
 
 | 你要做什么 | 入口与指南 |
 | --- | --- |
+| 安全运营 Agent 编排与管理 | [操作指南](orchestration.md) |
 | 跨平台事件关联 | [操作指南](correlations.md) |
 | 安全运营知识库 | [操作指南](runbooks.md) |
 | 云与容器安全治理 | [操作指南](cloud.md) |

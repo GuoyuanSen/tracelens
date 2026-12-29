@@ -29,6 +29,7 @@ from .access import Access
 from .cloud import Cloud
 from .runbooks import Runbooks
 from .correlations import Correlations
+from .orchestration import Orchestration
 from .rollouts import Rollouts
 from .chain import Chain
 from .value import Value
@@ -72,6 +73,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/runbooks.css': ('runbooks.css','text/css; charset=utf-8'),
          '/correlations.js': ('correlations.js','text/javascript; charset=utf-8'),
          '/correlations.css': ('correlations.css','text/css; charset=utf-8'),
+         '/orchestration.js': ('orchestration.js','text/javascript; charset=utf-8'),
+         '/orchestration.css': ('orchestration.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
          '/rollouts.css': ('rollouts.css','text/css; charset=utf-8'),
          '/governance.js': ('governance.js','text/javascript; charset=utf-8'),
@@ -174,6 +177,7 @@ class Application:
         self.vulns.store.active_order = active_order
         self.governance = Governance(self)
         self.rollouts = Rollouts(self)
+        self.orchestration = Orchestration(self)
         self.correlations = Correlations(self)
         self.runbooks = Runbooks(self)
         self.cloud = Cloud(self)
@@ -236,6 +240,8 @@ class Application:
             return self.runbooks.dashboard()
         if path=='/api/correlations':
             return self.correlations.dashboard()
+        if path=='/api/orchestration':
+            return self.orchestration.dashboard()
         if path=='/api/rollouts':
             return self.rollouts.dashboard()
         if path=='/api/governance':
@@ -353,6 +359,8 @@ class Application:
             return self.runbooks.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/correlations/') and path.count('/')==3:
             return self.correlations.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/orchestration/') and path.count('/')==3:
+            return self.orchestration.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/rollouts/') and path.count('/')==3:
             return self.rollouts.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/governance/') and path.count('/')==3:

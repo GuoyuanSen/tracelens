@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v2.8.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.8.0) · 安全运营 Agent 编排与管理
+
+- 选择工作区已有的调查快照和分析角色，复用模板或调整执行次序。
+- 固定引用依据，记录每个 Agent 的输入范围、分析结果和证据缺口，支持暂停、继续与取消。
+- 最后由独立复核角色检查依据；报告可脱敏导出，保留逐步回放。
+
+[使用指南](docs/orchestration.md) · [升级步骤](docs/deployment.md)
+
 ## [v2.7.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v2.7.0) · 跨平台事件关联
 
 - 按资产身份、已有指标和时间顺序归并多平台证据，展示匹配与冲突原因。

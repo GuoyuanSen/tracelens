@@ -125,6 +125,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/correlations/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/orchestration' or path.startswith('/api/orchestration/'):
+        if (method,path)==('GET','/api/orchestration'):
+            return set()
+        if method=='POST' and path in ('/api/orchestration/create', '/api/orchestration/start', '/api/orchestration/next', '/api/orchestration/pause', '/api/orchestration/resume', '/api/orchestration/cancel'):
+            return {'investigate','automate'}
+        if method=='POST' and path in ('/api/orchestration/export',):
+            return {'export'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/rollouts' or path.startswith('/api/rollouts/'):
         if (method,path)==('GET','/api/rollouts'):
             return set()
