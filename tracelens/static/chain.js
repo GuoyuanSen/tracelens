@@ -45,7 +45,7 @@ export function createChain({state,api,modal}){
       }else (select||target.querySelector('.sec-card h2'))?.focus({preventScroll:true});
       return;
     }
-    target.innerHTML=`<div class="page-heading"><div><h1>攻击链与资产画像</h1>
+    target.innerHTML=`<div class="page-heading"><div><h1>资产画像与攻击链</h1>
       <p class="subtitle">按当前工作区已索引的告警还原行为。相邻时间无法证明攻击成功或因果关系。</p></div>
       <div class="actions">${eid?'<a class="button" href="#chain">全部资产</a>':''}<a class="button" href="#incidents">事件中心</a></div></div>
       <div class="ic-layout"><section class="sec-stack"><div class="panel sec-card"><h2>资产 · ${d.total}</h2>

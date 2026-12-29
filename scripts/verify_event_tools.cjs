@@ -168,7 +168,18 @@ async function verify(page,base){
   await visible('[data-action=chain-page][data-page="1"]');
   await click('[data-action=ic-dismiss]');
   assert.deepEqual(await state(),before);
-  const storage=()=>page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+  // Moving between tools changes the recent navigation list. It must only hold
+  // literal feature routes, never questions, identifiers, records or model tickets.
+  async function storage(){
+    const {local,session,recent}=await page.evaluate(()=>{
+      const session={...sessionStorage},key='tracelens.ui.navigation.v1.recent';
+      const recent=JSON.parse(session[key]||'[]');
+      delete session[key];
+      return {local:{...localStorage},session,recent};
+    });
+    assert.ok(recent.every(k=>['incidents','chain','remedy','copilot','cases'].includes(k)),JSON.stringify(recent));
+    return JSON.stringify([local,session]);
+  }
   const originalStorage=await storage();
   await click(tool('copilot'));
   await ask('核查外连 A');

@@ -47,7 +47,7 @@ export function createCopilot({state,api,modal,closeModal,accessKey}){
   function draw(view,focus=false){
     const {context,embedded,target,turns}=view;
     const reset=`<button type="button" class="button small" data-action="copilot-reset">${embedded?'清空本事件对话':'清空上下文'}</button>`;
-    target.innerHTML=`${embedded?'':`<div class="page-heading"><div><h1>AI Security Copilot</h1>
+    target.innerHTML=`${embedded?'':`<div class="page-heading"><div><h1>调查助手</h1>
       <p class="subtitle">仅查当前平台已索引的事件。输入 IP 或域名可切换目标，追问沿用选中事件。</p></div>${reset}</div>`}
       <div class="sec-stack"><section class="sec-card panel">
       <div class="op-row"><p>${context?`${embedded?'仅核查本事件':'当前事件 · '+esc(context.title)} · ${esc(context.assets.join('、'))}`:'未指定目标时按事件队列选择第一起。可从事件详情指定上下文。'}</p>${embedded?reset:''}</div>

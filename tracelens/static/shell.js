@@ -250,10 +250,10 @@ export function createShell({state,api,modal,closeModal,toast}){
     if(changed)revealCurrent();
   }
   function rememberCase(c,snap,tab){activeCase=`#case/${c.id}/${tab}/${snap.id}`}
-  async function restore(version){
+  async function restore(version,{scroll=true}={}){
     if(version!==state.routeVersion)return;
     const y=positions.get(location.hash||'#home')||0;
-    requestAnimationFrame(()=>{if(version===state.routeVersion)window.scrollTo(0,y)});
+    if(scroll)requestAnimationFrame(()=>{if(version===state.routeVersion)window.scrollTo(0,y)});
     if(context!==userContext(state))sync(...location.hash.slice(1).split('/'));
     await loading;
     if(version!==state.routeVersion||!current||current.path==='home'||$('main').querySelector('.callout.error'))return;
@@ -263,7 +263,7 @@ export function createShell({state,api,modal,closeModal,toast}){
     }
   }
 
-  toggle.onclick=()=>{setCompact(!compact);paint();revealCurrent()};
+  toggle.onclick=()=>{if(menu){setCompact(!compact);paint();revealCurrent()}};
   function showGroup(button,open){
     const key=button.dataset.group;
     if(compact)setCompact(false);
@@ -276,23 +276,7 @@ export function createShell({state,api,modal,closeModal,toast}){
     if(open)reveal(heading.nextElementSibling);
     reveal(heading);
   }
-  // The graph route requires an object. Never guess one from a past investigation.
-  function graphTarget(e){
-    if(!e.target.closest('a[href="#graph"]')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return false;
-    e.preventDefault();
-    modal('查询关系图谱',`<form id="tl-graph" class="tl-start">
-      <label class="field">调查对象<input name="target" required maxlength="254" autocomplete="off" placeholder="IP、完整域名或文件哈希"></label>
-      <div class="op-row"><small>仅查询最近 24 小时的本地证据</small><button type="submit" class="button primary">查询图谱</button></div></form>`);
-    $('tl-graph').onsubmit=event=>{
-      event.preventDefault();event.stopPropagation();
-      const target=event.currentTarget.elements.target.value.trim();
-      if(!target)return;
-      closeModal();location.hash='graph/'+encodeURIComponent(target);
-    };
-    return true;
-  }
   top.onclick=e=>{
-    if(graphTarget(e))return;
     const button=e.target.closest('[data-group]');
     if(button)showGroup(button,button.ariaExpanded!=='true');
     if(e.target.id==='tl-clear'){
@@ -428,7 +412,7 @@ export function createShell({state,api,modal,closeModal,toast}){
       if(e.key==='Enter')results.querySelector('.chosen')?.click();
       if(e.key==='ArrowUp'||e.key==='ArrowDown')choose(at+(e.key==='ArrowDown'?1:-1));
     };
-    results.onclick=e=>{if(e.target.closest('a')&&!graphTarget(e))closeModal()};
+    results.onclick=e=>{if(e.target.closest('a'))closeModal()};
     paintResults();
     const [archive,work]=await Promise.allSettled([api('/api/workspace/library'),api('/api/desk')]);
     if(serial!==state.routeVersion||!input.isConnected||!$('dialog').open||owner!==userContext(state))return;
@@ -470,7 +454,7 @@ export function createShell({state,api,modal,closeModal,toast}){
         <div class="tl-group">${menu.features.has('sources')?'<a href="#sources">连接记录 ↗</a>':''}${menu.features.has('mcp')?'<a href="#mcp">MCP 审计 ↗</a>':''}<a href="#desk/audit">协作审计 ↗</a><a href="#playbooks/runs">执行日志 ↗</a></div>
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>批量调整 · ${{'status-investigating':'调查中','status-closed':'已归档','status-monitoring':'持续观察'}[x.action]||'状态'} · ${x.count} 份</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v2.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v2.0.1/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>

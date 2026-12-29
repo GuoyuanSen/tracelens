@@ -73,6 +73,24 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
       await press(shortcut);await wait('#tl-query:focus');
       await el('#tl-query').fill(word);
     }
+    // A bookmark can change while the initial session request is still pending.
+    const pending=await browser.newPage();
+    pending.on('pageerror',e=>errors.push(e.message));
+    try{
+      let unblock,arrived;
+      const release=new Promise(resolve=>{unblock=resolve});
+      const loading=new Promise(resolve=>{arrived=resolve});
+      await pending.route('**/api/bootstrap',async r=>{arrived();await release;await r.continue()},{times:1});
+      await pending.goto(base+'/#home',{waitUntil:'commit'});
+      await loading;
+      await pending.evaluate(()=>new Promise(resolve=>{
+        addEventListener('hashchange',()=>resolve(),{once:true});
+        location.hash='graph';
+      }));
+      unblock();
+      await pending.locator('#gr-query').waitFor({timeout:8000});
+      assert.equal(new URL(pending.url()).hash,'#graph');
+    }finally{await pending.close()}
     await go('home');
     assert.deepEqual(await el('#primary .tl-category').evaluateAll(rows=>rows.map(a=>a.dataset.label)),
       ['工作台','常用收藏','最近访问','事件中心','调查中心','资产与风险','威胁情报','自动化','团队协作','运营分析','系统管理']);
@@ -103,6 +121,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await click('#tl-pin');await go('home');
     await click('.tl-demos [data-action=ic-demo]');
     await ready('incidents','#ic-detail');
+    await page.waitForFunction(()=>document.querySelector('#tl-group-recent a')?.hash==='#incidents');
     assert.ok(prompts[0].includes('演练')&&prompts[0].includes('额度'));
     await go('cases','cases','#lib-grid tbody');
     await click('[data-action=lib-columns]');
@@ -126,7 +145,11 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await el('#tl-results').waitFor({state:'detached'});
     await click(group('intel'));
     await click('#tl-group-intel a[href="#graph"]');
-    await el('#tl-graph input').fill('192.0.2.10');await press('Enter');
+    await ready('graph','#gr-query');
+    assert.equal(new URL(page.url()).hash,'#graph');
+    assert.equal(await count('dialog[open]'),0);
+    await el('#gr-query [name=target]').fill('192.0.2.10');
+    await click('#gr-query button[type=submit]');
     await ready('graph','#gr-plane');
     await go('about');await layout();
     await click(group('recent'));

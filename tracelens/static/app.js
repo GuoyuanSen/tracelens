@@ -226,7 +226,7 @@ async function route() {
     renderOverview();
     if(state.config.ready) await loadOverview(version);
   } catch(error){if(version===state.routeVersion)$('#main').innerHTML=heading('WORKSPACE','暂时无法加载','请检查连接后重试。')+`<div class="callout error">${esc(error.message)}</div><div class="actions"><button class="button" data-action="refresh">重新加载</button><a class="button" href="#system">检查配置</a><a href="#home">返回工作台</a></div>`;}
-  finally{if(page!=='incidents')shell.restore(version)}
+  finally{shell.restore(version,{scroll:page!=='incidents'})}
 }
 function renderOverview() {
   if(state.config.offline&&state.config.mode!=='demo'){
@@ -238,7 +238,7 @@ function renderOverview() {
     $('#main').innerHTML=welcome();
     return;
   }
-  $('#main').innerHTML=heading('SECURITY INVESTIGATIONS','调查总览',
+  $('#main').innerHTML=heading('SECURITY INVESTIGATIONS','告警总览',
     state.config.mode==='demo'?'以下为合成日志，演练过程不会连接真实 TDP。':'按时间和严重程度筛选告警主机。',`
     <button class="button" data-action="new">${icon('search')} 单次调查</button>
     <a class="button" href="#incidents">${icon('alert')} 智能事件中心</a><a class="button primary" href="#collab">${icon('agent')} 协同调查</a>`)+`
@@ -591,7 +591,6 @@ window.addEventListener('focus',()=>{
 window.addEventListener('pageshow',e=>{
   if(e.persisted&&!state.tenant&&/^#(incidents|copilot|chain)\b/.test(location.hash))location.reload();
 });
-window.addEventListener('hashchange',()=>{closeModal();route();});
 try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
   state.session=bootstrap.session;state.org_id=bootstrap.org_id;
   state.account=bootstrap.account;state.identity=bootstrap.identity;state.version=bootstrap.version;
@@ -616,6 +615,8 @@ try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
     $('.avatar').title=state.account;
   }
   setConfig(bootstrap.config);
+  // The first route reads the latest hash once identity and permissions are ready.
+  window.addEventListener('hashchange',()=>{closeModal();route();});
   await route();} catch(error){$('#main').innerHTML=empty('工作台启动失败',error.message);}
 
 function refButtons(refs) {return refs.map(ref=>`<button class="ref" data-action="evidence" data-ref="${esc(ref)}">${esc(ref)} ↗</button>`).join(' ');}
