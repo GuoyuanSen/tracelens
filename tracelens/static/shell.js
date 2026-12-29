@@ -8,7 +8,7 @@ const teamKey=prefsKey+'.team';
 
 // All navigation surfaces use the same list. Only literal feature paths from this
 // list may be pinned or remembered, never a URL from the address bar or an API.
-function navigation(state){
+export function navigation(state){
   const team=!!state.account,admin=team&&state.identity.admin;
   const audit=state.identity.roles.includes('auditor');
   const can=k=>!team||state.permissions.includes(k);
@@ -28,7 +28,7 @@ function navigation(state){
     entries(shortcuts);
     if(items.length)groups.push({key,title,direct,nested,items});
   }
-  group('home','工作台',[['home','工作台']]);
+  group('home','工作台',[['home','工作台'],['hub','运营概览']]);
   group('alert','事件中心',[['incidents','智能事件中心'],investigate&&['overview','告警总览'],['remedy','处置验证']]);
   group('cases','调查中心',[['cases','调查档案'],['copilot','调查助手'],investigate&&['agent','自主调查'],investigate&&['collab','协同调查']]);
   group('monitor','资产与风险',[['chain','资产画像与攻击链'],['correlations','跨平台关联'],['assets','资产治理'],['access','身份风险与权限治理'],['cloud','云与容器治理']],[],[
@@ -149,9 +149,11 @@ export function createShell({state,api,modal,closeModal,toast}){
     return `<button type="button" data-favorite="${item.path}" aria-pressed="${on}" aria-label="${label}" title="${label}">${icon('star')}</button>`;
   }
   function row(item,shortcut=false){
-    const active=!shortcut&&!compact&&expanded===item.key&&selected===item.path&&(!item.branch||branch===item.branch.id);
-    return `<div class="tl-nav-row"><a href="#${item.path}" ${shortcut?'':`data-nav="${item.path}"`} ${active?'class="active" aria-current="page"':''}>
-      ${shortcut?icon(item.key):''}${item.name}</a>${favoriteButton(item)}</div>`;
+    const hub=item.path==='hub',fixed=hub&&!shortcut;
+    const active=!shortcut&&selected===item.path&&(fixed||(!compact&&expanded===item.key&&(!item.branch||branch===item.branch.id)));
+    return `<div class="tl-nav-row${fixed?' hub-nav':''}"><a href="#${item.path}" ${shortcut?'':`data-nav="${item.path}"`} ${active?'class="active" aria-current="page"':''}
+      ${fixed?`aria-label="${item.name}" data-label="${item.name}"`:''}>
+      ${hub?icon('overview'):shortcut?icon(item.key):''}<span>${item.name}</span></a>${favoriteButton(item)}</div>`;
   }
   function groupButton(key,title,open,count=''){
     const active=current?.key===key;
@@ -179,6 +181,7 @@ export function createShell({state,api,modal,closeModal,toast}){
     toggle.innerHTML=icon('sidebar')+`<span>${label}</span>`;
     top.innerHTML=`<a data-nav="home" href="#home" class="tl-category${selected==='home'?' active':''}" aria-label="工作台" data-label="工作台"
         ${selected==='home'?'aria-current="page"':''}>${icon('home')}<span>工作台</span></a>
+      ${row(menu.features.get('hub'))}
       ${collection('favorites','常用收藏',favorites,'点击功能旁的星标即可收藏')}
       ${collection('recent','最近访问',recent,'暂无访问记录')}
       <div class="tl-separator"></div>`+
@@ -190,7 +193,9 @@ export function createShell({state,api,modal,closeModal,toast}){
   }
   function narrowNav(actions){
     const group=menu.groups.find(g=>g.key===current?.key);
-    top.innerHTML=menu.groups.slice(0,-1).map(g=>`<a data-nav="${g.items[0].path}" href="#${g.items[0].path}" ${group===g?'class="active" aria-current="page"':''}>${g.title}</a>`).join('');
+    const tab=(path,title,active)=>`<a data-nav="${path}" href="#${path}" ${active?'class="active" aria-current="page"':''}>${title}</a>`;
+    top.innerHTML=menu.groups.slice(0,-1).map(g=>g.key==='home'?
+      g.items.map(i=>tab(i.path,i.name,selected===i.path)).join(''):tab(g.items[0].path,g.title,group===g)).join('');
     sub.hidden=!group||group.key==='home'||location.hash.startsWith('#case/');
     sub.innerHTML=sub.hidden?'':`<div class="tl-sub">${group.items.map(i=>`<a href="#${i.path}" ${i.path===selected?'class="active" aria-current="page"':''}>${i.name}</a>`).join('')}${actions}</div>`;
     const link=sub.querySelector('.active');
@@ -548,10 +553,10 @@ export function createShell({state,api,modal,closeModal,toast}){
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>
       <div class="actions">${badge('v'+state.version,'green')}${badge(state.account?'Team 私有部署':'Local 本地运行','outline')}</div>
-      <h2>面向企业安全团队的多 Agent 威胁调查与运营平台</h2>
-      <p>核对网络、DNS、终端与威胁情报，在同一份证据上调查、协作和复盘。</p>
+      <h2>AI 驱动的企业安全运营与风险治理平台</h2>
+      <p>从运营概览查看优先事项，核对告警与资产证据，跟进漏洞整改、复测和例外审批。</p>
       <p>TraceLens 为独立的非官方项目，未获得 ThreatBook 官方背书。支持与已授权的 ThreatBook TDP 环境对接，产品名称仅用于说明兼容性。</p>
-      <div class="actions"><a href="#system" class="button primary">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/tree/v2.0.0/docs">使用文档 ↗</a></div></section>`;
+      <div class="actions"><a href="#hub" class="button primary">运营概览</a><a href="#system" class="button">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/tree/v2.0.0/docs">使用文档 ↗</a></div></section>`;
   }
   async function launch(target='',mode='single'){
     if(!menu?.investigate)throw new Error('当前账号没有发起调查的权限。');

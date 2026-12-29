@@ -1,0 +1,103 @@
+/* A permanent workspace link, including when the desktop rail is collapsed. */
+@media(min-width:991px){
+  .tl-rail #primary .hub-nav a{font-size:14px;gap:12px;min-height:38px}
+  #primary .hub-nav .icon{width:19px;height:19px}
+  #primary .hub-nav a.active::before{content:none}
+  .tl-compact #primary .hub-nav a{justify-content:center;padding-inline:0}
+  .tl-compact #primary .hub-nav button{display:none}
+}
+@media(min-width:991px) and (max-height:820px){
+  .tl-rail #primary .hub-nav a{min-height:33px}
+}
+.tl-pitch .tl-demos .button{padding-inline:clamp(10px,1vw,18px)}
+.tl-pitch .tl-demos .button:focus-visible{outline-color:#72e9d5}
+
+#hub-board{--hub-gap:clamp(12px,1.2vw,22px);--hub-pad:clamp(14px,1.35vw,24px);
+  --hub-row:70px;font-size:13px;color:var(--text);overflow-wrap:anywhere}
+#hub-board :is(h1,h2,h3,strong){color:var(--ink)}
+#hub-board .subtitle .icon{width:14px;height:14px}
+#hub-board .panel-header{min-height:54px;padding:12px var(--hub-pad)}
+#hub-board :is(h2,h3){display:flex;align-items:center;gap:9px;font-size:16px}
+#hub-board :is(h2,h3) .icon{color:var(--accent);width:19px;height:19px}
+#hub-board [data-state=attention]{--hub-color:var(--warn)}
+#hub-board [data-state=normal]{--hub-color:var(--accent)}
+#hub-board [data-state=unknown]{--hub-color:var(--muted)}
+.hub-top,#hub-groups{display:grid;gap:var(--hub-gap)}
+.hub-top{grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr)}
+#hub-actions,.hub-summary{display:flex;flex-direction:column}
+.hub-queue{flex:1;max-height:calc(4 * var(--hub-row));overflow:auto;scrollbar-width:thin;
+  scrollbar-color:var(--border) transparent;border-radius:0 0 var(--corner) var(--corner)}
+.hub-action,.hub-metric{display:grid;align-items:center;gap:14px;padding:11px var(--hub-pad);min-height:var(--hub-row);color:var(--text)}
+.hub-action{grid-template-columns:72px minmax(0,1fr) auto 16px}
+.hub-action .badge{justify-content:center}
+.hub-action+.hub-action,.hub-metric+.hub-metric{border-top:1px solid var(--edge)}
+.hub-action>.icon,.hub-metric>.icon{color:var(--muted);width:15px;height:15px}
+.hub-copy{display:grid;gap:3px;min-width:0;text-wrap:pretty}
+.hub-copy strong{font-size:14px}
+.hub-value{font-size:21px;font-weight:620;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
+#hub-board :is(a.hub-action,a.hub-metric):is(:hover,:focus-visible){background:var(--above);outline-offset:-3px}
+#hub-board :is(a.hub-action,a.hub-metric):is(:hover,:focus-visible) :is(strong,.icon){color:var(--accent)}
+.hub-empty{min-height:calc(3 * var(--hub-row));padding:24px 14px;display:grid;place-content:center;
+  justify-items:center;text-align:center;color:var(--muted);gap:5px}
+.hub-empty .icon{width:27px;height:27px;margin-bottom:6px}
+.hub-empty strong{font-size:15px}
+
+.hub-chart{flex:1;display:flex;align-items:center;justify-content:space-evenly;gap:6%;
+  padding:20px 7%;min-height:calc(3 * var(--hub-row))}
+.hub-ring{position:relative;display:grid;place-content:center;text-align:center;width:46%;max-width:177px;aspect-ratio:1}
+.hub-ring svg{position:absolute;inset:0;transform:rotate(-90deg);width:100%;stroke:var(--edge)}
+.hub-ring circle[data-state]{stroke:var(--hub-color)}
+.hub-ring strong{font-size:clamp(26px,2.2vw,38px);line-height:1.3}
+.hub-chart dl{flex:1;max-width:210px;margin:0}
+.hub-chart dl>div,.hub-chart dt,.hub-state{display:flex;align-items:center;gap:8px}
+.hub-chart dl>div{justify-content:space-between;min-height:42px}
+.hub-chart dl>div+div{border-top:1px solid var(--edge)}
+.hub-chart dt::before,.hub-state::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hub-color)}
+.hub-chart dd{font-size:17px;color:var(--ink);font-weight:600;margin:0}
+
+.hub-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 12px}
+#hub-board .hub-tools h2{font-size:18px}
+#hub-count{font-weight:400}
+#hub-filter{display:flex;padding:3px;background:var(--panel);border:1px solid var(--edge);border-radius:9px}
+#hub-filter label{cursor:pointer;position:relative;padding:4px 15px;border-radius:6px;line-height:21px}
+#hub-filter input{position:absolute;width:1px;height:1px;opacity:0}
+#hub-filter label:hover{background:var(--above)}
+#hub-filter label:has(:checked){background:var(--positive-fill);color:var(--accent);font-weight:620}
+#hub-filter label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#hub-groups{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+#hub-board #hub-investigate .icon{color:var(--blue)}
+#hub-board #hub-operate .icon{color:var(--violet)}
+.hub-metric{grid-template-columns:minmax(0,1fr) auto 15px;gap:9px;min-height:calc(var(--hub-row) - 4px);padding-block:8px}
+.hub-metric:has(+.hub-blank){border-radius:0 0 var(--corner) var(--corner)}
+.hub-reading{display:grid;gap:2px;justify-items:end}
+.hub-value small{font-weight:400;margin-left:4px}
+.hub-state{color:var(--hub-color);font-size:12px;gap:5px}
+.hub-state::before{width:5px;height:5px}
+.hub-blank{padding:26px 12px;text-align:center;color:var(--muted)}
+.hub-gaps{margin-top:var(--hub-gap);color:var(--muted)}
+.hub-gaps summary{padding:13px var(--hub-pad);color:var(--text)}
+.hub-gaps summary:hover{color:var(--accent)}
+.hub-gaps ul{margin:0 var(--hub-pad) 15px;padding-left:18px;line-height:1.85}
+
+@media(min-width:991px) and (max-height:820px){
+  #main:has(#hub-board){padding-top:16px}
+  #hub-board{--hub-row:60px}
+  #hub-board .page-heading{margin-bottom:12px}
+  #hub-board .panel-header{min-height:46px;padding-block:9px}
+  .hub-action,.hub-metric{padding-block:7px}
+  .hub-chart{padding-block:12px}
+  .hub-ring{max-width:150px}
+  .hub-tools{margin:15px 0 10px}
+}
+@media(max-width:1150px){
+  .hub-action,.hub-metric{gap:7px;padding-inline:12px}
+  .hub-chart{padding-inline:5%}
+}
+@media(max-width:820px){
+  .hub-top,#hub-groups{grid-template-columns:minmax(0,1fr)}
+  .hub-chart,.hub-empty{min-height:0}
+  .hub-ring{max-width:130px}
+  .hub-action{grid-template-columns:minmax(0,1fr) auto 15px}
+  .hub-action .badge{justify-self:start;grid-column:1/-1}
+  #hub-filter label{padding-inline:12px}
+}

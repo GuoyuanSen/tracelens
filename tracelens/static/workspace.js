@@ -18,7 +18,8 @@ const empty=title=>`<div class="tl-empty">${icon('archive')}<h3>${title}</h3></d
 
 function demos(automate,hero=false){
   return `<div class="actions tl-demos">
-    <button type="button" class="button ${hero?'primary':'small'}" data-action="ic-demo">${icon('alert')} 体验 2.0 合成事件</button>
+    ${hero?link('hub',icon('overview')+' 运营概览','primary'):''}
+    <button type="button" class="button ${hero?'':'small'}" data-action="ic-demo">${icon('alert')} 体验合成事件</button>
     ${automate?btn('demo',icon('desk')+' 体验离线调查','',hero?'':'small'):''}</div>`;
 }
 export function welcome(can){
@@ -27,16 +28,16 @@ export function welcome(can){
     <section class="empty panel"><h2>尚未连接数据源</h2><p>在工作台查看可用的演练和连接选项。</p>${link('home','返回工作台','primary')}</section>`;
   return `<div class="tl-startpage"><section class="tl-welcome">
     <div class="tl-pitch"><div class="tl-kicker">${icon('shield')} TRACELENS　/　威胁透镜</div>
-      <h1>威胁调查工作台</h1>
-      <p>用 2.0 合成事件查看告警归并、资产画像与攻击链。<br>也可以从离线调查开始，核对证据并完成人工复核。</p>
+      <h1>安全运营工作台</h1>
+      <p>AI 驱动的企业安全运营与风险治理平台<br>从运营概览查看优先事项，跟进事件调查与风险整改。</p>
       ${demos(true,true)}
       <div class="tl-note">${icon('check')} 两种演练均使用合成数据，无需连接 TDP 或配置模型</div>
     </div><img class="tl-scene" src="/scene.svg" alt="DNS 解析、进程外连和拦截三条证据汇合到同一份调查"></section>
     <section><div class="op-row tl-section"><h2>专项演练</h2><a href="#market">浏览模板市场 →</a></div>
     <div class="tl-scenarios">${[
-      ['co-demo','agent','协同调查','多角色复核','核对解析、外连和拦截时间，查看支持与反对证据。'],
-      ['tl-trial','playbooks','剧本编排','流程回放','跟随分支核查异常外连，定位调查过程中的证据缺口。'],
-      ['tl-demo','desk','人工复核','审批演练','提交核查意见，尝试退回补证，完成后导出调查报告。']
+      ['co-demo','agent','协同调查','多角色复核','核对解析、外连和拦截时间，比对各方证据。'],
+      ['tl-trial','playbooks','剧本编排','流程回放','沿剧本分支核查异常外连，定位证据缺口。'],
+      ['tl-demo','desk','人工复核','审批演练','提交核查意见，尝试退回补证或审批通过。']
     ].map(([act,i,title,label,desc])=>`<button class="panel tl-scene-card" data-action="${act}"><span class="op-row"><span class="tl-tile">${icon(i)}</span>${icon('arrow')}</span>
        <strong>${title}</strong><span>${desc}</span><small>${label}　↗</small></button>`).join('')}</div></section>
     <div class="tl-guides">${can('configure')?`<a href="#settings">${icon('sources')} 连接数据源</a>`:''}
@@ -134,7 +135,7 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     const unread=d.notices.filter(n=>!n.seen).length;
     const actions=audit?[['identity/audit','安全审计'],['desk/audit','操作审计'],['ops/team','协作统计']]:d.admin?[['identity/members','企业管理'],['system','系统检查'],['identity/audit','安全审计'],['ops','运营分析']]:
       d.lead?[['desk/board','团队看板'],['ops/team','团队效率']]:[...(can('investigate')?[['overview','告警总览']]:[]),...(can('automate')?[['market','模板市场']]:[])];
-    const subtitle=audit?'核对授权范围内的办理意见和事件记录':d.lead?'跟进团队积压、临期任务和协作进度':'核查证据、办理任务，继续最近的调查';
+    const subtitle=audit?'核对授权范围内的办理意见和事件记录':d.lead?'跟进团队积压、临期任务和协作进度':'核查事件证据，办理协作任务，跟进风险整改';
     const queue=`<div class="tl-grid"><section class="panel tl-queue">
         <div class="op-row"><h2>工作队列</h2><small>${w.active} 项未完成</small></div>
         <input type="search" placeholder="搜索任务、成员或编号" id="tl-keyword" aria-label="搜索任务" value="${esc(term)}">
@@ -142,9 +143,9 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
         <section id="tl-detail" class="panel tl-detail"></section></div>`;
     const inbox=`<section class="panel tl-inbox-empty"><span class="tl-tile">${icon('check')}</span><div><h2>暂无待办任务</h2>
         <p class="subtitle">可从档案继续调查，或查看当前平台的任务进度。</p></div>${link('desk/board','查看任务看板')}</section>`;
-    $('main').innerHTML=`<div class="page-heading"><div><h1>${audit?'审计工作台':d.lead?'团队工作台':'调查工作台'}</h1>
+    $('main').innerHTML=`<div class="page-heading"><div><h1>${audit?'审计工作台':d.lead?'团队工作台':'安全运营工作台'}</h1>
       <p class="subtitle">${state.org?esc(state.org)+'　/　':''}${esc(role(d))}　/　${subtitle}</p></div><div class="actions">
-      ${btn('reload',icon('refresh')+' 刷新')}${link('desk/notices','通知'+(unread?' · '+unread:''))}
+      ${link('hub',icon('overview')+' 运营概览')}${btn('reload',icon('refresh')+' 刷新')}${link('desk/notices','通知'+(unread?' · '+unread:''))}
       ${audit?link('desk/audit','审计记录','primary'):can('investigate')?btn('launch',icon('plus')+' 发起调查','','primary'):link('identity','账号与安全')}</div></div>
       ${!state.config.ready?`<div class="callout actions">${state.config.offline?'当前已离线，仍可使用留存证据。':'尚未连接 TDP，可以先用合成案例体验。'} ${can('configure')?link('settings','配置连接'):''} ${!audit&&can('investigate')?link('fusion/import','导入证据'):''}</div>`:''}
       <div class="tl-strip"><div class="actions">${link('incidents','智能事件中心','small ghost')}${actions.map(([key,t])=>link(key,t,'small ghost')).join('')}
