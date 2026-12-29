@@ -27,14 +27,23 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+  <button type="button" id="tl-check">正在确认当前账号…</button>
   <a class="tl-skip" href="#main">跳到工作区</a>
   <header class="tl-header">
     <div class="tl-top">
-      <a class="tl-brand" href="#home" aria-label="TraceLens 威胁透镜工作台"><img src="/favicon.svg" width="39" height="39" alt=""><span>TraceLens</span></a>
-      <nav id="primary" aria-label="主导航"></nav>
+      <div class="tl-rail">
+        <a class="tl-brand" href="#home" aria-label="TraceLens 威胁透镜工作台"><img src="/favicon.svg" width="39" height="39" alt=""><span>TraceLens</span></a>
+        <nav id="primary" aria-label="主导航"></nav>
+        <button type="button" id="tl-collapse" aria-controls="primary" aria-expanded="true" aria-label="收起导航"></button>
+      </div>
+      <div class="tl-location">
+        <span id="tl-crumb"></span>
+        <button type="button" id="tl-pin" hidden></button>
+        <div id="tl-context"></div>
+      </div>
       <div class="tl-right">
         <button id="tl-tenant" type="button" data-action="iam-switch" hidden></button>
-        <button id="quick-find" data-action="tl-find" aria-label="全局搜索"></button>
+        <button id="quick-find" data-action="tl-find" aria-label="全局搜索" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog"></button>
         <a id="connection-badge" href="#sources">未配置连接</a>
         <button class="exit-demo" data-action="live-mode" hidden>退出演练</button>
         <button class="tl-icon" data-action="tl-theme" id="tl-theme" aria-label="切换主题"></button>
@@ -45,6 +54,7 @@
     </div>
     <div id="secondary" hidden></div>
   </header>
+  <div id="tl-nav-tip" aria-hidden="true" hidden></div>
   <main id="main" tabindex="-1"><div class="loading"><span class="spinner"></span>正在打开工作台…</div></main>
   <footer><span><a href="#about">TraceLens · 威胁透镜</a>　<span id="app-version"></span></span><span class="local-mark">Local · 本地工作区</span></footer>
   <div id="toast" role="status" class="toast" hidden></div>
