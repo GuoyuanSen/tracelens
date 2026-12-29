@@ -15,8 +15,9 @@ const note=`<label class="field">判断依据或操作原因<textarea name="note
 const concise=t=>new Date(t*1000).toLocaleTimeString('zh-CN',{hour12:false});
 const recent=t=>new Date(t*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 
-export function createIncidents({state,api,modal,closeModal,toast,route,setConfig}){
+export function createIncidents({state,api,modal,toolModal,closeModal,toast,route,setConfig,chain,copilot,verifyAccess}){
   let board,detail,segment='active',q='',page=1,tab='summary',ticket,selection,seq=0,windowData;
+  let position,drawer,opener,rendered=false,popup=0;
   const can=k=>!state.account||state.permissions.includes(k);
   const call=(k,b={})=>api('/api/incidents/'+k,{...b,scope:board.scope});
   const linkTo=id=>'#incidents/'+id;
@@ -101,19 +102,28 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
     return t.history.map(e=>`<div class="ic-row"><div><strong>${esc(e.action)}　·　${esc(e.actor)}</strong>
         <small>${esc(e.note)}${e.other?' · 关联事件 '+esc(e.other.slice(0,10)):''}</small></div><time>${stamp(e.at)}</time></div>`).join('');
   }
+  function actions(t,first){
+    const open=['open','working'].includes(t.state),write=can('investigate');
+    return `<div class="actions ic-actions">
+      <a class="button primary small" href="#remedy/${t.id}">${icon('shield')}处置验证</a>
+      ${write?btn('review','人工研判'):''}
+      <button type="button" class="button small" data-action="ic-tool" data-key="copilot" aria-haspopup="dialog">${icon('agent')}调查助手</button>
+      <button type="button" class="button small" data-action="ic-tool" data-key="chain" aria-haspopup="dialog">${icon('monitor')}资产画像</button>
+      <details class="tl-extra ic-more"><summary class="button ghost small">更多 ▾</summary><div class="panel">
+        ${anchor(first,'来源档案')}
+        ${write?`<a class="ic-link" href="#collab/new/${esc(first.case)}/${esc(first.snapshot)}">协同调查 ↗</a>
+          ${can('model')&&state.config.ai_ready&&!state.config.offline&&state.config.mode!=='demo'?btn('preview','模型复核','','ghost small'):''}
+          ${open?btn('merge','合并','','ghost small')+(t.count>1?btn('split','拆分','','ghost small'):''):''}
+          ${!t.protected&&t.state==='open'&&t.assessment.signals.length===1&&!t.muted?btn('mute','设置静默','','ghost small'):''}`:''}
+      </div></details></div>`;
+  }
   function panel(){
     const t=detail;
     if(!t)return '<div class="ic-blank"><h2>当前筛选下没有事件</h2><p>可以在全部事件中查找已静默或已处理的记录。</p>'+btn('all','查看全部')+'</div>';
-    const first=t.alerts[0].origins[0],open=['open','working'].includes(t.state);
     return `<div class="ic-head"><div class="op-row"><div class="actions">
        ${status(t)}<code>INC-${t.id.slice(0,10).toUpperCase()}</code>${badge(t.muted?'静默中':board.states[t.state],'outline')}
-       ${t.manual?badge('人工分组','blue'):''}</div>${can('investigate')?btn('review','人工研判','','primary small'):''}</div>
-       <h2>${esc(t.title)}</h2><p>${t.count} 条独立告警　/　${t.bursts} 组信号　/　${t.assets.length} 个资产标识</p>
-       <div class="actions"><a class="button small" href="#copilot/${t.id}">调查助手</a><a class="button small" href="#chain/${t.id}">资产画像</a><a class="button small" href="#remedy/${t.id}">处置验证</a>${anchor(first,'来源档案')}
-       ${can('investigate')?`<a class="ic-link" href="#collab/new/${esc(first.case)}/${esc(first.snapshot)}">协同调查 ↗</a>
-        ${open?btn('merge','合并')+(t.count>1?btn('split','拆分'):''):''}
-        ${!t.protected&&t.state==='open'&&t.assessment.signals.length===1&&!t.muted?btn('mute','设置静默'):''}
-        ${can('model')&&state.config.ai_ready&&state.config.mode!=='demo'?btn('preview','模型复核'):''}`:''}</div></div>
+       ${t.manual?badge('人工分组','blue'):''}</div><p>${t.count} 条独立告警　/　${t.bursts} 组信号　/　${t.assets.length} 个资产标识</p></div>
+       <h2>${esc(t.title)}</h2>${actions(t,t.alerts[0].origins[0])}</div>
        <div class="ic-tabs">${Object.entries({summary:'研判摘要',timeline:'证据时间线',similar:'相似案例',log:'操作记录'}).map(([k,name])=>`<button type="button" class="${k===tab?'selected':''}" data-action="ic-tab" data-key="${k}" aria-pressed="${tab===k}">${name}</button>`).join('')}</div>
        <div class="ic-content">${({summary,timeline,similar,log})[tab](t)}</div>`;
   }
@@ -131,25 +141,104 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
         <p>从本地快照识别重复记录，按资产、节点和时间关联相同线索，再自动给出复核优先级。每条判断都能追溯到原始记录。</p>
         ${can('investigate')?`<div class="actions">${btn('demo','体验合成事件','','primary')}
          <a class="button" href="#${state.config.ready?'overview':'settings'}">${state.config.ready?'查看告警主机':'配置连接'}</a></div>`:''}</div>`}`;
+    rendered=true;
     if($('ic-segment'))$('ic-segment').onchange=event=>{segment=event.target.value;page=1;reset()};
+  }
+  function dismiss(){
+    if(!drawer)return;
+    chain.destroy();copilot.destroy();
+    drawer.close();drawer.remove();drawer=null;
+    opener?.focus({preventScroll:true});opener=null;
+  }
+  function createDrawer(trigger){
+    opener=trigger;
+    drawer=document.createElement('dialog');
+    drawer.id='ic-tools';
+    drawer.setAttribute('aria-labelledby','ic-tool-title');
+    drawer.innerHTML=`<div class="ic-tool-head"><div class="op-row">
+      <span>INC-${detail.id.slice(0,10).toUpperCase()}</span><div class="actions">
+      <a class="ic-link">在独立页打开 ↗</a><button class="close-button" type="button" aria-label="关闭事件工具" data-action="ic-dismiss">×</button></div></div>
+      <h2 id="ic-tool-title">${esc(detail.title)}</h2>
+      <div class="ic-tabs">${btn('tool',icon('agent')+' 调查助手','copilot')}${btn('tool',icon('monitor')+' 资产画像','chain')}</div></div>
+      <div role="alert" class="ic-tool-error"></div><div class="ic-tool-body"></div>`;
+    drawer.oncancel=e=>{e.preventDefault();dismiss()};
+    drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)dismiss()};
+    $('main').append(drawer);
+    drawer.showModal();
+  }
+  async function openTool(trigger,key){
+    if(!drawer)createDrawer(trigger);
+    chain.destroy();copilot.destroy();
+    drawer.querySelector('a').href=`#${key}/${detail.id}`;
+    for(const b of drawer.querySelectorAll('.ic-tool-head [data-action=ic-tool]')){
+      b.setAttribute('aria-pressed',b.dataset.key===key);
+      b.classList.toggle('selected',b.dataset.key===key);
+      if(b.dataset.key===key)b.focus({preventScroll:true});
+    }
+    // A fresh mount point also invalidates callbacks from a previous visit to this tool.
+    const target=document.createElement('div');
+    target.className='ic-tool-body';
+    target.innerHTML='<div class="loading" role="status">正在加载…</div>';
+    drawer.querySelector('.ic-tool-body').replaceWith(target);
+    try{
+      if(!await verifyAccess()||!target.isConnected)return;
+      await (key==='chain'?chain:copilot).embed(target,detail);
+    }catch(e){
+      if(target.isConnected)target.innerHTML=`<p class="ic-banner" role="alert">${esc(e.message)}</p>${btn('refresh','刷新事件')}`;
+    }
+  }
+  function leave(){
+    if(rendered){
+      const list=document.querySelector('.ic-list .ic-scroll');
+      const expanded=[...document.querySelectorAll('#ic-detail .ic-content details')].map(d=>d.open);
+      position={id:detail?.id,rev:detail?.rev,tab,expanded,y:window.scrollY,top:list?.scrollTop||0};
+    }
+    rendered=false;dismiss();ticket=selection=detail=null;popup++;
+  }
+  function clear(){
+    rendered=false;leave();
+    board=position=null;segment='active';page=1;q='';seq++;
   }
   async function show(id){
     const request=++seq,v=state.routeVersion;
+    const stale=()=>request!==seq||v!==state.routeVersion;
     let next=await api('/api/incidents');
-    if(request!==seq||v!==state.routeVersion)return;
-    if(!board||board.scope!==next.scope){segment='active';page=1;q=''}
-    if(segment!=='active'||q||page!==1)next=await api('/api/incidents/query',{scope:next.scope,view:segment,q,page});
-    if(request!==seq||v!==state.routeVersion)return;
+    if(stale())return;
+    if(board?.scope!==next.scope){position=null;segment='active';page=1;q=''}
+    copilot.observe(next.scope,next.items);
+    if(segment!=='active'||q||page!==1){
+      next=await api('/api/incidents/query',{scope:next.scope,view:segment,q,page});
+      if(stale())return;
+      copilot.observe(next.scope,next.items);
+    }
     board=next;
-    const selected=id||board.items[0]?.id;
-    const item=selected?await call('detail',{id:selected}):null;
-    if(request!==seq||v!==state.routeVersion)return;
-    detail=item;tab='summary';render();
-    if(id&&matchMedia('(max-width:810px)').matches)requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      if(v===state.routeVersion)$('ic-detail')?.scrollIntoView({block:'start'});
-    }));
+    const selected=id||position?.id||board.items[0]?.id;
+    let item=null;
+    if(selected){
+      try{item=await call('detail',{id:selected})}
+      catch(e){
+        if(stale())return;
+        if(e.status!==404)throw e;
+        copilot.forget(selected);position=null;
+        if(id||selected===board.items[0]?.id)throw e;
+        if(board.items.length)item=await call('detail',{id:board.items[0].id});
+      }
+    }
+    if(stale())return;
+    if(item)copilot.observe(board.scope,[item]);
+    const prior=position,same=item&&prior?.id===item.id&&prior.rev===item.rev;
+    detail=item;tab=same?prior.tab:'summary';render();
+    if(same)document.querySelectorAll('#ic-detail .ic-content details').forEach((d,i)=>d.open=!!prior.expanded[i]);
+    const list=document.querySelector('.ic-list .ic-scroll');
+    if(list&&prior)list.scrollTop=prior.top;
+    requestAnimationFrame(()=>{
+      if(stale())return;
+      if(!same&&id&&matchMedia('(max-width:810px)').matches)$('ic-detail')?.scrollIntoView({block:'start'});
+      else window.scrollTo(0,same?prior.y:Math.min(prior?.y||0,$('ic-detail')?.offsetTop||0));
+    });
   }
   async function reset(id=''){
+    rendered=false;position=null;
     const hash='#incidents'+(id?'/'+id:'');
     if(location.hash===hash)await route();else location.hash=hash;
   }
@@ -180,7 +269,11 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
     else toast('已同步 '+report.results.length+' 份调查快照，已保留每条来源。');
   }
   async function click(b){
-    const name=b.dataset.action.slice(3),key=b.dataset.key,t=detail;
+    const name=b.dataset.action.slice(3),key=b.dataset.key,t=detail,request=++popup;
+    const canOpen=()=>request===popup&&b.isConnected&&detail===t&&!$('dialog').open&&!drawer;
+    b.closest('.ic-more')?.querySelector('summary').focus({preventScroll:true});
+    if(name==='tool')return openTool(b,key);
+    if(name==='dismiss')return dismiss();
     if(name==='refresh')return route();
     if(name==='all'){page=1;q='';segment='all';return reset()}
     if(name==='prev'||name==='next'){page+=name==='prev'?-1:1;return reset()}
@@ -216,9 +309,10 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
     if(name==='raw'){
       const [id,i]=key.split('-'),item=t.alerts.find(r=>r.id===id),o=item.origins[Number(i)];
       const data=await call('evidence',{id:t.id,alert:id,snapshot:o.snapshot,ref:o.ref});
-      modal('原始告警 · '+item.ref,`<p>${anchor(o,'快照引用 '+o.ref)} · ${stamp(item.at)}</p>
+      if(!canOpen())return;
+      toolModal('原始告警 · '+item.ref,`<p>${anchor(o,'快照引用 '+o.ref)} · ${stamp(item.at)}</p>
         <p class="ic-hint">记录摘要 SHA-256　${id}</p>
-        <pre class="ic-raw">${esc(JSON.stringify(data.record.raw,null,2))}</pre>`);return;
+        <pre class="ic-raw">${esc(JSON.stringify(data.record.raw,null,2))}</pre>`,b);return;
     }
     if(name==='review'){
       form('review','记录人工研判',`<p>${esc(t.title)}　/　当前为${board.states[t.state]}。只记录事件状态，不改写设备策略或来源档案。</p>
@@ -239,10 +333,13 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
         <label class="field">静默期限（1–30 天）<input type="number" name="days" required min="1" max="30" value="1"></label>${note}`,'启用静默');return;
     }
     if(name==='preview'){
-      ticket=await call('preview',{id:t.id,rev:t.rev});
+      const preview=await call('preview',{id:t.id,rev:t.rev});
+      if(!canOpen())return;
+      ticket=preview;
       form('ai','复核待发送内容',`<p>接收地址　${esc(ticket.endpoint)}　/　${esc(ticket.model)}</p><p>仅发送下方脱敏摘要，最多 100 条。按模型额度计量，输出需人工核实。</p>
         <pre class="ic-raw">${esc(JSON.stringify(ticket.packet,null,2))}</pre>
         <label class="ic-check"><input type="checkbox" name="consent" required>已核对接收方和数据范围，同意本次发送</label>`,'调用一次模型');
+      $('dialog').addEventListener('close',()=>{if(ticket===preview)ticket=null},{once:true});
     }
   }
   async function submit(form,v){
@@ -257,6 +354,9 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
       if(name==='split')body.alerts=fields.getAll('alerts');
       if(name==='ai')body.approval={consent:v.consent==='on',digest:ticket.digest,ticket:ticket.ticket};
       const saved=await call(name,body);
+      if(!form.isConnected||!$('dialog').open)return;
+      copilot.forget(body.id);
+      if(body.other)copilot.forget(body.other);
       closeModal();segment=name==='mute'?'muted':'all';page=1;q='';
       await reset(saved.id);toast('事件已更新。');
     }catch(e){
@@ -264,5 +364,16 @@ export function createIncidents({state,api,modal,closeModal,toast,route,setConfi
       if(hint)hint.textContent=e.message;else toast(e.message,true);
     }
   }
-  return {show,click,submit};
+  document.addEventListener('click',e=>{
+    const more=document.querySelector('.ic-more[open]');
+    if(more&&!more.contains(e.target))more.open=false;
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    const more=document.querySelector('.ic-more[open]');
+    if(more&&!drawer&&!$('dialog').open){
+      e.preventDefault();more.open=false;more.querySelector('summary').focus({preventScroll:true});
+    }
+  });
+  return {show,click,submit,leave,clear};
 }

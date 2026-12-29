@@ -38,11 +38,11 @@ const market=createMarket({state,api,modal,closeModal,toast,route});
 const ops=createOperations({state,api,modal,toast,route});
 const desk=createDesk({state,api,modal,closeModal,toast,route});
 const identity=createIdentity({state,api,route,modal,closeModal,toast});
-const incidents=createIncidents({state,api,modal,closeModal,toast,route,setConfig});
 const remedy=createRemedy({state,api,modal,closeModal,toast,route});
-const chain=createChain({state,api,modal,closeModal,toast,route});
+const chain=createChain({state,api,modal:toolModal});
 const value=createValue({state,api,modal,closeModal,toast,route});
-const copilot=createCopilot({state,api,modal,closeModal,toast,route});
+const copilot=createCopilot({state,api,modal:toolModal,closeModal,accessKey});
+const incidents=createIncidents({state,api,modal,toolModal,closeModal,toast,route,setConfig,chain,copilot,verifyAccess});
 const mssp=createMssp({state,api,modal,closeModal,toast,route});
 const autonomy=createAutonomy({state,api,modal,closeModal,toast,route});
 const shell=createShell({state,api,modal,closeModal,toast,route});
@@ -77,12 +77,17 @@ async function api(path, body) {
     const response=await fetch(path,{method:read?'GET':'POST',headers:{'Content-Type':'application/json','X-TraceLens-Token':state.token,'X-TraceLens-Activity':Date.now()-lastInput<15000?'1':'0'},
       body:JSON.stringify(body),signal:controller.signal});
     if(response.status===401){
+      clearEventData();
       if(state.account||path==='/api/bootstrap')location.replace('/login?error=session');
       throw new Error('登录状态失效，请重新登录。');
     }
     if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('服务未返回有效数据，请检查代理或工作台服务。');
     const data=await response.json();
-    if(!response.ok)throw new Error(data.error||'本次操作未完成，请检查连接和权限。');
+    if(!response.ok){
+      if(response.status===403&&state.account&&/^\/api\/(incidents|copilot|chain)\b/.test(path))await verifyAccess();
+      throw Object.assign(new Error(data.error||'本次操作未完成，请检查连接和权限。'),{status:response.status});
+    }
+    if(path==='/auth/logout'||path==='/api/tenants/switch'||path==='/api/mssp/open')clearEventData();
     return data;
   }catch(e){
     if(e.name==='AbortError'||e instanceof TypeError){
@@ -96,9 +101,40 @@ async function action(button, fn) {
   if(button?.disabled) return;
   const original=button ? [...button.childNodes] : [];
   if(button){button.disabled=true;button.textContent='处理中…';}
-  try {await fn();} catch(error){toast(error.message,true);} finally {if(button?.isConnected){button.disabled=false;if(button.textContent==='处理中…')button.replaceChildren(...original);}}
+  try {await fn();} catch(error){
+    const alert=$('#ic-tools[open] .ic-tool-error');
+    if(alert&&button?.closest('#ic-tools,#dialog'))alert.textContent=error.message;
+    else toast(error.message,true);
+  } finally {if(button?.isConnected){button.disabled=false;if(button.textContent==='处理中…')button.replaceChildren(...original);}}
+}
+function accessKey(user=state){
+  const {mode,tdp_url,instance,offline}=user.config;
+  return JSON.stringify([user.account,user.tenant,user.org_id,user.session,user.identity?.actor,
+    [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
+}
+function clearEventData(){
+  incidents.clear();copilot.clear();chain.destroy();
+}
+async function verifyAccess(){
+  if(!state.account)return true;
+  const version=state.routeVersion,session=await api('/api/bootstrap');
+  if(version!==state.routeVersion)return false;
+  if(accessKey()===accessKey(session))return true;
+  clearEventData();
+  location.reload();
+  return false;
+}
+function toolModal(title,body,trigger){
+  const dialog=$('#dialog');
+  if(dialog.open)return false;
+  modal(title,body);
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open&&trigger.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+  return true;
 }
 function setConfig(config) {
+  if(accessKey()!==accessKey({...state,config}))clearEventData();
   if(state.config.mode!==config.mode||state.config.tdp_url!==config.tdp_url){
     shell.reset();Object.assign(state,{page:1,range:null,keyword:'',severity:'',seed:'',case:null});
   }
@@ -117,6 +153,7 @@ function heading(eyebrow,title,subtitle,buttons='') {
 function modal(title,body,footer='') {$('#dialog').classList.remove('evidence-drawer');$ ('#dialog-content').innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="close-button" data-action="close" aria-label="关闭">×</button></div><div class="dialog-body">${body}</div>${footer?`<div class="dialog-footer">${footer}</div>`:''}`;if(!$('#dialog').open)$('#dialog').showModal();const field=$('input:not([type=checkbox])',$('#dialog'));if(field)field.focus();}
 function closeModal() {$('#dialog').close();}
 async function route() {
+  incidents.leave();chain.destroy();copilot.destroy();
   workspace.destroy();
   market.destroy();
   ops.destroy();
@@ -136,6 +173,7 @@ async function route() {
   shell.sync(page,id);
   $('#main').innerHTML=busy('正在加载…');
   try {
+    if(['incidents','chain','copilot'].includes(page)&&!await verifyAccess())return;
     if(!page||page==='home')return await workspace.show();
     if(page==='remedy')return await remedy.show(id,tab,snapshotId);
     if(page==='chain')return await chain.show(id,tab,snapshotId);
@@ -188,7 +226,7 @@ async function route() {
     renderOverview();
     if(state.config.ready) await loadOverview(version);
   } catch(error){if(version===state.routeVersion)$('#main').innerHTML=heading('WORKSPACE','暂时无法加载','请检查连接后重试。')+`<div class="callout error">${esc(error.message)}</div><div class="actions"><button class="button" data-action="refresh">重新加载</button><a class="button" href="#system">检查配置</a><a href="#home">返回工作台</a></div>`;}
-  finally{shell.restore(version)}
+  finally{if(page!=='incidents')shell.restore(version)}
 }
 function renderOverview() {
   if(state.config.offline&&state.config.mode!=='demo'){
@@ -380,6 +418,8 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
   const name=button.dataset.action;
   if(button.closest('.tl-extra'))button.closest('.tl-extra').open=false;
+  if(button.closest('#ic-tools'))$('.ic-tool-error').textContent='';
+  if(name==='ic-tool'||name==='ic-dismiss')return action(null,()=>incidents.click(button));
   if(name.startsWith('remedy-'))return action(button,()=>remedy.click(button));
   if(name.startsWith('chain-'))return action(button,()=>chain.click(button));
   if(name.startsWith('value-'))return action(button,()=>value.click(button));
@@ -476,6 +516,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('submit',event=>{
   event.preventDefault();const form=event.target,button=form.querySelector('button[type="submit"]');
   const values=Object.fromEntries(new FormData(form));
+  if(form.closest('#ic-tools'))$('.ic-tool-error').textContent='';
   action(button,async()=>{
     if(form.id.startsWith('remedy-'))return remedy.submit(form,values);
     if(form.id.startsWith('chain-'))return chain.submit(form,values);
@@ -543,8 +584,16 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('.graph-node')){event.preventDefault();peerModal(event.target.dataset.peer);}});
 window.addEventListener('beforeunload',e=>{if(noteDrafts.size){e.preventDefault();e.returnValue=''}});
+window.addEventListener('pagehide',clearEventData);
+window.addEventListener('focus',()=>{
+  if(state.account&&/^#(incidents|copilot|chain)\b/.test(location.hash))verifyAccess().catch(e=>toast(e.message,true));
+});
+window.addEventListener('pageshow',e=>{
+  if(e.persisted&&!state.tenant&&/^#(incidents|copilot|chain)\b/.test(location.hash))location.reload();
+});
 window.addEventListener('hashchange',()=>{closeModal();route();});
 try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
+  state.session=bootstrap.session;state.org_id=bootstrap.org_id;
   state.account=bootstrap.account;state.identity=bootstrap.identity;state.version=bootstrap.version;
   $('#app-version').textContent='v'+bootstrap.version;
   if(state.account) {
@@ -554,7 +603,7 @@ try {const bootstrap=await api('/api/bootstrap');state.token=bootstrap.token;
       control.hidden=false;
       control.textContent=bootstrap.organization+' ▾';
       control.title='切换租户 · '+state.tenant;
-      const notify=()=>location.replace('/');
+      const notify=()=>{clearEventData();location.replace('/')};
       window.addEventListener('storage',e=>{if(e.key==='tracelens.tenant.changed')notify()});
       window.addEventListener('pageshow',e=>{if(e.persisted)notify()});
     }
