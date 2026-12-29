@@ -22,6 +22,11 @@
 .dk-opinion p,.dk-audit p{margin:5px 0}
 .dk-note,.dk-hint{color:var(--muted);font-size:12px;line-height:1.8}
 .dk-note{margin:15px 0 9px}
+.dk-located{outline:2px solid var(--teal-edge);outline-offset:4px;border-radius:var(--corner)}
+.dk-result{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--inset);padding:12px 14px;border-radius:8px;font-size:13px;color:var(--text);line-height:1.6}
+.dk-result:focus{outline:none}
+.sec-line>.dk-result{flex-basis:100%}
+.dk-result+#pb-exec{margin-top:16px}
 .dk-audit{padding:20px 22px 4px}
 .dk-audit>div{grid-template-columns:12px 1fr auto;align-items:baseline;font-size:13px;position:relative;gap:10px;padding-bottom:22px;overflow-wrap:anywhere}
 .dk-audit i{width:9px;height:9px;border-radius:50%;border:2px solid var(--border);background:var(--panel);z-index:1}

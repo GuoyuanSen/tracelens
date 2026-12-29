@@ -1,4 +1,5 @@
-import {esc,icon,badge,stamp,localInput} from './ui.js';
+import {esc,icon,badge,stamp} from './ui.js';
+import {queryForm,queryValues} from './fusion.js';
 
 const kinds={domain:'域名',ip:'IP',host:'终端',file:'文件',process:'进程',case:'档案',review:'复查',alert:'告警',intel:'情报'};
 const colors={domain:'#54ead4',ip:'#74bfff',host:'#a8b6ff',file:'#dba6ff',process:'#80dfbc',case:'#abbcd1',review:'#8bdfe6',alert:'#ff8094',intel:'#ffc079'};
@@ -13,7 +14,36 @@ const btn=(name,title,key='')=>`<button type="button" class="button small" data-
 const risk=n=>['malicious','suspicious','high','conflict'].includes(n.risk);
 const shade=n=>risk(n)?n.risk==='conflict'||n.risk==='suspicious'?'#ffc074':'#ff8999':colors[n.kind];
 const url=(page,v,g)=>`#${page}/${encodeURIComponent(v)}/${g.time_from}/${g.time_to}`;
-const time=s=>localInput(s)+':'+String(new Date(s*1000).getSeconds()).padStart(2,'0');
+
+function header(scope,graph){
+  const label=scope.startsWith('demo:')?'合成演练':scope.startsWith('local:')?'本机离线库':scope;
+  return `<div class="page-heading"><div><h1>关系图谱</h1>
+    <p class="subtitle">${esc(label)} · 仅查询本地留存证据，按本机时区显示，最长 31 天</p></div>
+    <div class="actions"><a class="button small" href="${graph?url('fusion',graph.target,graph):'#fusion'}">${icon('clock')} 统一时间线</a>
+      <a href="#exchange" class="button small">${icon('exchange')} 情报交换</a></div></div>
+    ${queryForm(graph,true)}`;
+}
+
+function startPage(data,state){
+  const demo=data.scope.startsWith('demo:');
+  const canLoad=!state.identity.roles.includes('auditor')&&(!state.account||state.permissions.includes('investigate'));
+  const sample=canLoad&&(demo||!state.config.locked?.includes('mode'));
+  const nodes=[['monitor','财务终端','192.0.2.10'],['globe','查询域名','c2-demo.example.com'],['sources','解析地址','203.0.113.40']];
+  return `<div class="gr-start"><section class="panel">
+    <div class="panel-header"><h2>从一个对象开始</h2>${icon('agent')}</div>
+    <div class="panel-body">
+      <h3>选择调查范围</h3><p>输入 IP、完整域名或文件哈希。默认查询最近 24 小时，可按告警时间调整。</p>
+      <h3>沿连线核对证据</h3><p>先看直接关联，双击节点展开两跳。点击连线查看来源和时间，虚线关系仍需核实。</p>
+      <div class="actions"><a href="#cases">查看调查档案 ↗</a>${canLoad?'<a href="#fusion/import">导入本地日志 ↗</a>':''}</div>
+    </div></section>
+    <section class="panel"><div class="panel-header"><h2>财务终端的异常外连</h2>${badge('合成演练','blue')}</div>
+      <div class="panel-body"><div class="gr-sample">${nodes.map(([symbol,label,value])=>`<div>
+        <span>${icon(symbol)}</span><strong>${label}</strong><small>${value}</small></div>`).join('')}</div>
+      <p>核对进程外连与 DNS 拦截的先后顺序。载入合成档案、日志和情报，不连接真实平台。</p>
+      ${sample?`<button type="button" class="button small" data-action="fx-demo" data-id="graph">${icon('agent')} ${demo?'载入演练图谱':'进入合成演练'}</button>`:
+        `<small>${canLoad?'当前工作区已锁定平台模式。':'载入演练案例需要调查权限。'}</small>`}
+      </div></section></div>`;
+}
 
 function download(blob,ext) {
   const a=document.createElement('a');
@@ -192,22 +222,22 @@ export function createGraphUI({api,state,route,toast}){
     if(cy.zoom()>1.4){cy.zoom(1.4);cy.center(cy.elements(':visible'));}
   }
   async function show(id,start,end,hops){
-    if(!id){location.hash='fusion';return;}
     const version=state.routeVersion;
     const data=await api('/api/telemetry');
+    if(version!==state.routeVersion)return;
+    if((state.config.mode==='demo')!==data.scope.startsWith('demo:'))throw new Error('平台已切换，请刷新后重新进入。');
+    const target=decodeURIComponent(id||'').trim();
+    if(!target){
+      g=null;scope=data.scope;depth=1;focus='';
+      $('#main').innerHTML=header(scope)+startPage(data,state);
+      return;
+    }
     const now=Math.floor(Date.now()/1000);
-    const next=await api('/api/graph',{scope:data.scope,target:decodeURIComponent(id),
+    const next=await api('/api/graph',{scope:data.scope,target,
       time_from:start?Number(start):now-86400,time_to:end?Number(end):now,hops:Number(hops||1)});
     if(version!==state.routeVersion)return;
     g=next;scope=data.scope;depth=Number(hops||1);focus='';
-    $('#main').innerHTML=`<div class="page-heading"><div><h1>证据关联</h1><p class="subtitle">${esc(scope.startsWith('demo:')?'合成演练':scope)} · 仅本地留存记录</p></div>
-      <div class="actions"><a class="button" href="${url('fusion',g.target,g)}">${icon('clock')} 统一时间线</a>
-        <a href="#exchange" class="button">${icon('exchange')} 情报交换</a></div></div>
-      <form id="gr-query" class="panel fx-search">
-        <label class="field">调查对象<input name="target" required value="${esc(g.target)}"></label>
-        <label class="field">开始时间<input name="start" type="datetime-local" required step="1" value="${time(g.time_from)}"></label>
-        <label class="field">结束时间<input name="end" type="datetime-local" required step="1" value="${time(g.time_to)}"></label>
-        <button class="button primary" type="submit">${icon('search')} 查询图谱</button></form>
+    $('#main').innerHTML=header(scope,g)+`
       <div class="gr-layout"><section class="panel"><div class="gr-toolbar">
         <h2>${icon('agent')} 关系图谱</h2>
         <select id="gr-depth" aria-label="查询范围"><option value="1">一跳关联</option><option value="2">两跳展开</option></select>
@@ -246,9 +276,7 @@ export function createGraphUI({api,state,route,toast}){
     observer.observe($('#gr-plane'));
   }
   function submit(v){
-    const start=Date.parse(v.start)/1000,end=Date.parse(v.end)/1000;
-    if(end<=start||end-start>2678400)throw new Error('请选择不超过 31 天的有效范围。');
-    const hash=url('graph',v.target.trim(),{time_from:start,time_to:end})+'/'+depth;
+    const q=queryValues(v),hash=url('graph',q.target,q)+'/'+depth;
     if(hash===location.hash)return route();
     location.hash=hash;
   }

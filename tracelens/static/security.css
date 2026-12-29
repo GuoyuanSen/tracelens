@@ -14,3 +14,6 @@
 .sec-metrics strong{display:block;font-size:25px;font-variant-numeric:tabular-nums}
 .sec-metrics .sec-card{gap:5px;padding:16px}
 .sec-card .ic-banner{color:var(--warn);margin:6px 0}
+.sec-guide{gap:12px}
+.sec-guide p{color:var(--text)}
+.sec-guide .actions:last-child{margin-top:4px}

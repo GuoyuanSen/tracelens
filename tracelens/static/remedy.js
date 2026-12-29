@@ -1,4 +1,5 @@
 import {esc,stamp,badge} from './ui.js';
+import {bindTasks,checkWorkspace} from './desk.js';
 
 const button=(action,title,id='')=>`<button type="button" class="button small" data-action="remedy-${action}" data-id="${id}">${title}</button>`;
 const history=(c,labels)=>`<div class="sec-line"><div><b>${labels[c.state]}</b> · ${c.auto?'定时':'手动'} · 命中 ${c.count} 条
@@ -17,7 +18,7 @@ export function createRemedy({api,state,modal,closeModal,route,toast}){
     return `<article class="panel sec-card">
       <div class="sec-line"><div><h2>${esc(t.asset.ip)}　${badge(data.labels[t.state],['persistent','recurrent','gap'].includes(t.state)?'orange':'blue')}</h2>
       <p>${esc(t.goal)} · ${esc(t.owner)} · 截止 ${stamp(t.deadline)} ${t.state==='assigned'&&t.deadline*1000<Date.now()?'（逾期）':''}</p></div>
-      <div class="actions"><a href="#incidents/${t.eid}">处置前 ${t.asset.before.length} 条 ↗</a><a href="#desk/task/${t.job}">${t.state==='assigned'?'办理回执':'协作审计'} ↗</a></div></div>
+      <div class="actions"><a href="#incidents/${t.eid}">处置前 ${t.asset.before.length} 条 ↗</a><a href="#desk/task/${t.job}">${t.state==='assigned'&&t.owner===data.actor&&!data.readonly?'办理回执':'协作审计'} ↗</a></div></div>
       ${t.receipt?`<p>实际完成 ${stamp(t.performed)}　回执 · ${esc(t.receipt)}</p>`:''}
       ${t.review?`<p>复核意见 · ${esc(t.review)}　验证截至 ${stamp(t.verified_until)}</p>`:''}
       ${t.due?`<p>每 ${t.interval/3600} 小时复查 · 下次 ${stamp(t.due)}</p>`:''}
@@ -37,12 +38,15 @@ export function createRemedy({api,state,modal,closeModal,route,toast}){
     const board=await api('/api/incidents');
     const next=await api('/api/remedy/query',{scope:board.scope,eid:event});
     if(version!==state.routeVersion)return;
+    checkWorkspace(state,board.scope,next.actor);
     scope=board.scope;eid=event;data=next;
     document.getElementById('main').innerHTML=`<div class="page-heading"><div><h1>处置验证</h1>
       <p class="subtitle">仅查询告警。验证结论受可见范围和采集质量限制，关闭后可继续观察。</p></div>
       <div class="actions"><a class="button" href="#${eid?'remedy':'incidents'}">${eid?'全部处置':'从事件发起'}</a>
       ${eid&&can('investigate')&&!data.readonly&&data.assets.length?button('assign','按资产分派'):''}</div></div>
       <div class="sec-stack">${data.items.map(task).join('')||`<div class="panel empty">${eid&&!data.assets.length?'无可识别资产，请核对采集节点和通信角色。':'暂无处置任务。请从事件详情选择资产，并指定责任人。'}</div>`}</div>`;
+    bindTasks(state,scope,data.actor,data.items.map(t=>({job:t.job,run:t.id,remedy:true,event:eid&&t.eid,
+      next:t.state==='ready'&&can('investigate')&&!data.readonly?'核对实际完成时间和回执，确认后可发起只读复查。':'请核对本轮处置状态和复查记录。'})));
   }
   async function click(btn){
     const k=btn.dataset.action.slice(7),t=data.items.find(x=>x.id===btn.dataset.id);

@@ -16,13 +16,22 @@ const deviceKey=r=>r.source+'/'+r.device_id;
 const sourceTag=r=>`<span class="fx-src fx-${r.source}">${sources[r.source]}</span>`;
 const navLink=(value,t)=>`<a class="ip" href="${url(value,t.time_from,t.time_to)}">${esc(value)}</a>`;
 
-function queryForm(t) {
-  const end=t?.time_to||Math.floor(Date.now()/1000), start=t?.time_from||end-86400;
-  return `<form id="fx-search" class="panel fx-search">
+export function queryForm(t,graph=false) {
+  const end=t?.time_to??Math.floor(Date.now()/1000), start=t?.time_from??end-86400;
+  return `<form id="${graph?'gr-query':'fx-search'}" class="panel fx-search">
     <label class="field">调查对象<input required name="target" maxlength="254" value="${esc(t?.target)}" placeholder="IP、完整域名或文件哈希"></label>
     <label class="field">开始时间<input required type="datetime-local" step="1" name="start" value="${timeInput(start)}"></label>
     <label class="field">结束时间<input required type="datetime-local" step="1" name="end" value="${timeInput(end)}"></label>
-    <button type="submit" class="button primary">${icon('search')} 查询本地证据</button></form>`;
+    <button type="submit" class="button primary">${icon('search')} ${graph?'查询图谱':'查询本地证据'}</button></form>`;
+}
+
+export function queryValues(v){
+  const start=Math.floor(Date.parse(v.start)/1000),end=Math.floor(Date.parse(v.end)/1000);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end-start>31*86400||end>Date.now()/1000+86400)
+    throw new Error('请选择有效时间范围，最长 31 天。');
+  const target=v.target.trim();
+  if(!target||/[\s/%?#]/.test(target))throw new Error('请输入单个 IP、完整域名或文件哈希。');
+  return {target,time_from:start,time_to:end};
 }
 
 function importForm(source,scope) {
@@ -188,9 +197,17 @@ export function createFusionUI({state,api,setConfig,modal,closeModal,toast,route
     if(name==='import')return openImport(id);
     if(name==='close')return closeModal();
     if(name==='demo'){
-      if(state.config.mode!=='demo')setConfig(await api('/api/mode',{mode:'demo'}));
+      const version=state.routeVersion;
+      if(state.account&&!state.permissions.includes('investigate'))throw new Error('载入演练案例需要调查权限。');
+      if(state.config.mode!=='demo'){
+        if(!confirm('将切换到合成演练，暂停当前平台调度。演练库会保存合成日志和情报，首次载入可能新增一份档案，计入 Team 额度。确认继续？'))return;
+        setConfig(await api('/api/mode',{mode:'demo'}));
+        if(version!==state.routeVersion)return;
+        if(state.config.mode!=='demo')throw new Error('当前工作区无法进入合成演练。');
+      }
       const reply=await api('/api/telemetry/example',{});
-      return navigate(url(reply.target));
+      if(version!==state.routeVersion)return;
+      return navigate(id==='graph'?'#graph/'+encodeURIComponent(reply.target):url(reply.target));
     }
     if(name==='sample'){
       const f=byId('fx-import'), now=Math.floor(Date.now()/1000)-60;
@@ -238,11 +255,8 @@ export function createFusionUI({state,api,setConfig,modal,closeModal,toast,route
     const version=state.routeVersion;
     try{
       if(form.id==='fx-search'){
-        const start=Math.floor(Date.parse(v.start)/1000), end=Math.floor(Date.parse(v.end)/1000);
-        if(end<=start||end-start>31*86400||end>Date.now()/1000+86400)throw new Error('请选择有效时间范围，最长 31 天。');
-        const value=v.target.trim();
-        if(!value||/[\s/%?#]/.test(value))throw new Error('请输入单个 IP、完整域名或文件哈希。');
-        return navigate(url(value,start,end));
+        const q=queryValues(v);
+        return navigate(url(q.target,q.time_from,q.time_to));
       }
       if(form.id==='fx-fetch'){
         const gateway=gateways.find(g=>g.id===v.source);
