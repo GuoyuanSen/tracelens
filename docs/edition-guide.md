@@ -2,6 +2,8 @@
 
 只在自己的电脑上整理证据或练习调查，选 **Local**。需要多人分别登录、分派任务和独立审批，选 **Team**。已经收到团队站点地址的成员，直接在浏览器中登录即可。已有 2.x 工作区请先看[升级指南](upgrade-v3.md)。
 
+如果旧版 Local ZIP 启动时提示找不到 `tracelens.identity`，请下载 v3.1.1 或更新的完整 Local 压缩包，解压到新目录并保留原有数据目录。
+
 ## 选择安装包
 
 在 [TraceLens 发布页](https://github.com/GuoyuanSen/tracelens/releases)找到 **v3.1.1**，展开 Assets，根据下表选择文件。下载后将文件的 SHA-256 与发布页上的摘要比对，不一致时停止安装。需要 ZIP 时，认准文件名中的 Local 或 Team。GitHub 自动生成的 Source code 压缩包是完整仓库快照。
