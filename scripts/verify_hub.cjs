@@ -241,7 +241,21 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1', 0), Handler
     await el('#cgv-rows tbody tr').first().waitFor();
     await click(homeLink);
     await layout('home');
-    const workspace = await response('workspace', () => click('.tl-demos [data-action=tl-demo]'));
+    // The initial workspace read can finish before the asynchronous human
+    // step is created. Wait for this run in the workbench's own refresh stream.
+    const runId = page.waitForResponse(base + '/api/playbooks/debug').then(async res => {
+      assert.ok(res.ok());
+      return (await res.json()).id;
+    });
+    const ready = page.waitForResponse(async res => {
+      if (res.url() !== base + '/api/workspace' || !res.ok()) return false;
+      const data = await res.json();
+      if (!(data.active > 0)) return false;
+      const id = await runId;
+      return data.desk.jobs.some(job => job.run === id);
+    }, {timeout: 20000});
+    await click('.tl-demos [data-action=tl-demo]');
+    const workspace = await (await ready).json();
     assert.ok(workspace.active > 0 && workspace.cases.length >= 4);
     await el('#tl-detail .tl-insight').waitFor();
     modeChange = undefined;
