@@ -1,0 +1,113 @@
+/* The companion has its own top layer, including when a record preview is modal. */
+#tl-advisor {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;
+  padding:0 11px;height:36px;white-space:nowrap;border-radius:9px;cursor:pointer;
+  background:var(--positive-fill);color:var(--accent);border:1px solid var(--teal-edge);
+  font:inherit;font-size:13px;font-weight:620;
+}
+#tl-advisor:hover {background:var(--above)}
+#tl-advisor .icon,.cai-open .icon {width:16px;height:16px}
+#cai-dialog {
+  --cai-pad:clamp(16px,3vw,26px);
+  position:fixed;inset:0 0 0 auto;margin:0;padding:0;
+  width:min(100vw,610px);max-width:100vw;height:100dvh;max-height:100dvh;
+  border:0;border-left:1px solid var(--edge);border-radius:0;box-sizing:border-box;
+  color:var(--text);background:var(--panel);box-shadow:-15px 0 76px rgb(2 10 25 / 24%);
+  font-size:14px;line-height:1.62;overflow:hidden;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+#cai-dialog[open] {display:flex;flex-direction:column}
+#cai-dialog::backdrop {background:rgb(3 13 29 / 48%);backdrop-filter:blur(2px)}
+#cai-dialog :is(fieldset,dd,h2,h3,h4,p,dl,pre) {margin:0}
+#cai-dialog fieldset {
+  padding:0;border:none;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;
+}
+#cai-dialog [hidden],#cai-dialog :is(.cai-progress,.cai-error,.cai-checks):empty {display:none}
+#cai-dialog :is(h2,h3,h4) {line-height:1.5;letter-spacing:0;color:var(--ink)}
+#cai-dialog h2 {display:flex;align-items:center;gap:10px;font-size:18px;margin-right:auto}
+#cai-dialog h2 .icon {color:var(--accent);width:22px;height:22px}
+#cai-dialog h3 {font-size:16px}
+#cai-dialog h4 {font-size:14px}
+#cai-dialog small,#cai-dialog header span,.cai-label {font-size:12px;font-weight:450;color:var(--muted)}
+#cai-dialog h4 small {margin-left:9px}
+#cai-dialog .icon {flex:none}
+#cai-dialog :is(button,select,summary) {cursor:pointer}
+#cai-dialog :is(button,select,input):disabled {cursor:default}
+#cai-dialog :is(button,a,select,summary,input):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.cai-line,#cai-dialog form,.cai-pick,.cai-owner,.cai-notice,.cai-step h4 {display:flex;align-items:center;gap:10px}
+.cai-line {justify-content:space-between}
+#cai-dialog header {padding:14px var(--cai-pad);border-bottom:1px solid var(--edge)}
+.cai-context {padding:12px var(--cai-pad) 15px;background:var(--inset);border-bottom:1px solid var(--edge)}
+.cai-label .badge {margin-left:6px}
+#cai-dialog .cai-context h3 {margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cai-error,.cai-progress {font-size:13px;padding:12px var(--cai-pad);background:var(--above);color:var(--muted)}
+.cai-error {background:var(--danger-fill);color:var(--critical)}
+.cai-body {padding:20px var(--cai-pad);min-height:0;overflow:auto;overscroll-behavior:contain;flex:1}
+#cai-dialog :is(input:not([type=checkbox]),select) {min-width:0;min-height:38px;font-size:14px}
+#cai-dialog form input {flex:1;width:0}
+#cai-dialog form select {width:112px}
+#cai-dialog form .button {flex:none;min-height:38px}
+.cai-results {margin-top:15px}
+.cai-pick {
+  width:100%;padding:14px 6px;justify-content:space-between;text-align:left;
+  background:none;border:0;border-bottom:1px solid var(--edge);font:inherit;color:var(--ink);
+}
+.cai-pick small {display:block;margin-top:3px}
+.cai-pick .icon {color:var(--muted);width:16px}
+.cai-empty {text-align:center;padding-block:48px;color:var(--muted)}
+.cai-answer,.cai-confirm,.cai-suggestion {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.cai-answer .badge {flex:none}
+.cai-conclusion {color:var(--ink);font-size:15px}
+.cai-owner,.cai-notice {font-size:13px;color:var(--muted)}
+#cai-dialog .cai-owner .icon,#cai-dialog .cai-notice .icon {width:16px}
+.cai-refs {display:grid;gap:6px}
+.cai-ref {
+  display:flex;align-items:center;gap:10px;border-radius:7px;padding:8px 11px;
+  background:var(--inset);border:1px solid var(--edge);color:var(--text);font-size:13px;
+}
+.cai-ref b {color:var(--accent);font-size:12px;min-width:30px}
+.cai-ref span {margin-right:auto}
+.cai-ref .icon {color:var(--accent);width:15px}
+.cai-ref:hover,.cai-pick:hover {background:var(--above);border-color:var(--teal-edge);color:var(--accent)}
+.cai-checks {display:grid;gap:10px;font-size:13px}
+.cai-checks>div {display:grid;grid-template-columns:76px 1fr;gap:8px}
+.cai-checks dt {font-weight:540;color:var(--warn)}
+.cai-step,.cai-suggestion {background:var(--desk-row);padding:14px 16px;border-left:3px solid var(--accent);border-radius:4px 9px 9px 4px}
+#cai-dialog .cai-step h4 {color:var(--accent);gap:6px;margin-bottom:4px}
+.cai-model,#cai-dialog .cai-notice,.cai-history {border-top:1px solid var(--edge);margin-top:18px;padding-top:16px}
+.cai-model label {display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;font-size:13px}
+.cai-model select {flex:1;width:100%;text-overflow:ellipsis}
+.cai-model button {flex:none}
+.cai-model small {display:block;margin-top:6px}
+.cai-history summary {font-size:13px;color:var(--accent)}
+.cai-history article {margin-top:18px;padding-top:16px;border-top:1px dashed var(--edge)}
+.cai-confirm {gap:12px;font-size:13px}
+.cai-confirm pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--inset);color:var(--text);border-radius:8px;padding:12px;font-size:12px}
+.cai-confirm .check {color:var(--ink);font-size:14px}
+.cai-confirm .actions {justify-content:flex-end}
+.cai-footer {padding:14px var(--cai-pad) max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--panel)}
+.cai-chips {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.cai-chips button {background:var(--inset);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px}
+.cai-chips button:hover {color:var(--accent);border-color:var(--teal-edge)}
+@media (max-width:1150px){
+  #tl-advisor {width:36px;padding:0}
+  #tl-advisor span {display:none}
+}
+@media (max-width:540px){
+  #cai-dialog header {padding-block:10px}
+  .cai-context {padding-block:8px}
+  .cai-body {padding-block:16px}
+  .cai-ref {display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:1px 6px}
+  .cai-ref small {grid-column:2}
+  .cai-ref .icon {grid-area:1/3}
+  .cai-model .cai-line {flex-wrap:wrap}
+  .cai-model label {width:100%}
+  .cai-chips {flex-wrap:nowrap;overflow:auto;padding:3px}
+  .cai-chips button {white-space:nowrap}
+  #cai-dialog form {gap:6px}
+  #cai-dialog form select {width:98px}
+  .cai-footer {padding-top:10px}
+}
+@media (max-height:500px){
+  #cai-dialog :is(.cai-chips,.cai-context h3) {display:none}
+  #cai-dialog :is(header,.cai-context,.cai-footer) {padding-block:5px}
+}
