@@ -61,7 +61,12 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
    await click('#vl-preview button[type=submit]');
    await show('#vl-import');
    assert.ok(await el('#vl-import button[type=submit]').isEnabled(),await el('#dialog').innerText());
+   // Each import closes the dialog before it reloads the inventory. A toast
+   // from the previous import may still be present during that request.
+   const previous=await el('.vl-head').elementHandle();
    await click('#vl-import button[type=submit]');
+   await page.waitForFunction(old=>!old.isConnected,previous);
+   await previous.dispose();
    await el('#dialog').waitFor({state:'hidden'});
    await show('#toast');
  }
