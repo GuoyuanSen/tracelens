@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.9.0) · 交付加固、压测与备份恢复
+
+- 强化 SQLite 冷备份校验，限制解压容量、重复条目和覆盖风险。出错时保留原数据。
+- 提供可复现的本机合成压测、冷备恢复和升级回退命令。结果包含样本规模、尾部耗时和持久化写入核对。
+- 发布方可使用自有发行身份为桌面应用签名并检查分发条件。本版没有启用 Windows 发行签名，Mac 使用临时签名，未经 Apple 公证。
+
+[使用说明](docs/reliability.md)
+
 ## [v3.8.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.8.0) · 风险趋势与治理成效
 
 - 按 7、30 或 90 天周期查看趋势，核对样本、分母、对照期间和排除项，支持按资产追溯。

@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/signing-guide.md',
     'tracelens/identity.py','tracelens/oidc.py','tracelens/cluster_state.py',
     'tracelens/context_ai.py','tracelens/static/context_ai.js','tracelens/static/context_ai.css','docs/context_ai.md',
     'docs/context-311.png',
@@ -27,6 +28,7 @@ COMMON = [
     'tracelens/readiness.py','tracelens/static/readiness.js','tracelens/static/readiness.css',
     'docs/readiness.md','docs/governance-scale.md','docs/watch-resilience.md',
     'docs/desktop-acceptance.md',
+    'docs/reliability.md','scripts/reliability.py',
     'tracelens/orchestration.py','tracelens/orchestration_source.py','tracelens/orchestration_steps.py',
     'tracelens/static/orchestration.js','tracelens/static/orchestration.css','docs/orchestration.md',
     'docs/orchestration-steps.md','docs/orchestration-source.md',

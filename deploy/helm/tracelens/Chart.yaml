@@ -2,8 +2,8 @@ apiVersion: v2
 name: tracelens
 description: TraceLens Team for enterprise security operations and risk governance, with independent Web and Worker deployments and PostgreSQL.
 type: application
-version: 3.8.0
-appVersion: "3.8.0"
+version: 3.9.0
+appVersion: "3.9.0"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/GuoyuanSen/tracelens
 sources:

@@ -1,4 +1,4 @@
-# TraceLens 3.8 选型与安装
+# TraceLens 3.9 选型与安装
 
 只在自己的电脑上整理证据或练习调查，选 **Local**。需要多人分别登录、分派任务和独立审批，选 **Team**。已经收到团队站点地址的成员，直接在浏览器中登录即可。已有 2.x 工作区请先看[升级指南](upgrade-v3.md)。
 
@@ -6,15 +6,15 @@
 
 ## 选择安装包
 
-在 [TraceLens 发布页](https://github.com/GuoyuanSen/tracelens/releases)找到 **v3.8.0**，展开 Assets，根据下表选择文件。下载后将文件的 SHA-256 与发布页上的摘要比对，不一致时停止安装。需要 ZIP 时，认准文件名中的 Local 或 Team。GitHub 自动生成的 Source code 压缩包是完整仓库快照。
+在 [TraceLens 发布页](https://github.com/GuoyuanSen/tracelens/releases)找到 **v3.9.0**，展开 Assets，根据下表选择文件。下载后将文件的 SHA-256 与发布页上的摘要比对，不一致时停止安装。需要 ZIP 时，认准文件名中的 Local 或 Team。GitHub 自动生成的 Source code 压缩包是完整仓库快照。
 
 | 使用环境 | 文件名 | 如何启动 |
 | --- | --- | --- |
-| Windows x64 个人电脑 | `TraceLens-Windows-x64-v3.8.0-Setup.exe` | 运行安装向导，从开始菜单打开 TraceLens |
-| Apple 芯片 Mac（ARM64，M 系列） | `TraceLens-macOS-arm64-v3.8.0.dmg` | 打开 DMG，将 TraceLens 拖入“应用程序”，从那里启动 |
-| Intel Mac（x64） | `TraceLens-macOS-x64-v3.8.0.dmg` | 打开对应的 Intel DMG，同样从“应用程序”启动 |
-| Windows、macOS 或 Linux 上自行运行 Local | `TraceLens-Local-v3.8.0.zip` | 先装 Python 3.9+，解压后分别使用 `start.bat`、`start.command` 或 `python3 run.py` |
-| 由管理员部署 Team | `TraceLens-Team-v3.8.0.zip` | 解压到部署主机，按下表选择部署方式，配置 HTTPS、身份与持久化存储 |
+| Windows x64 个人电脑 | `TraceLens-Windows-x64-v3.9.0-Setup.exe` | 运行安装向导，从开始菜单打开 TraceLens |
+| Apple 芯片 Mac（ARM64，M 系列） | `TraceLens-macOS-arm64-v3.9.0.dmg` | 打开 DMG，将 TraceLens 拖入“应用程序”，从那里启动 |
+| Intel Mac（x64） | `TraceLens-macOS-x64-v3.9.0.dmg` | 打开对应的 Intel DMG，同样从“应用程序”启动 |
+| Windows、macOS 或 Linux 上自行运行 Local | `TraceLens-Local-v3.9.0.zip` | 先装 Python 3.9+，解压后分别使用 `start.bat`、`start.command` 或 `python3 run.py` |
+| 由管理员部署 Team | `TraceLens-Team-v3.9.0.zip` | 解压到部署主机，按下表选择部署方式，配置 HTTPS、身份与持久化存储 |
 
 在 Mac 的“关于本机”里查看芯片或处理器。三种桌面包都内置 Python。Windows 安装包未使用发行证书签名，macOS 应用采用临时签名、未经 Apple 公证。请遵守组织的软件安装策略，遇到策略拦截时交由管理员核对。
 
@@ -44,3 +44,7 @@
 有调查权限时，先在测试工作区用[合成事件](product.md#首次使用)核对 **工作台 → 运营概览 → 业务页面**。运营概览只汇总当前可见的已有记录，不会触发同步。需要接入组织数据时，再按[数据源指南](fusion.md)确认授权范围。外部模型、只读连接、定时任务及 [MCP 客户端](mcp.md)各有独立配置，启用前应核对接收方和允许传出的内容。
 
 [返回手册](README.md) · [产品操作指南](product.md) · [2.x 升级与回退](upgrade-v3.md)
+
+## 发布方检查
+
+[冷备恢复、升级与压测](reliability.md) · [使用组织的桌面发行证书](signing-guide.md)

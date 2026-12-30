@@ -1,14 +1,14 @@
-![TraceLens 3.8 · 威胁透镜｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
+![TraceLens 3.9 · 威胁透镜｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
 
-# TraceLens 3.8 · 威胁透镜
+# TraceLens 3.9 · 威胁透镜
 
 **AI 驱动的企业安全运营与风险治理平台**
 
 接班后，先看分配给自己的工作和最快到期的事项。打开一张工单，可以核对回执、确认缺少的证据，把补证任务交给有权限的同事。调查、审批、整改和复发记录保留各自的依据与时间线。
 
-[下载 v3.8.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.8.0) · [工作台与待办](#角色化工作台与统一待办) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [升级指南](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md) · [后续规划](docs/roadmap.md)
+[下载 v3.9.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.9.0) · [工作台与待办](#角色化工作台与统一待办) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [升级指南](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md) · [后续规划](docs/roadmap.md)
 
-> **本版更新 · [风险趋势与治理成效](docs/outcomes.md)**　对照六个等长期间的治理数据，从统计结果回查原工单，并区分已确认复发和证据不足。
+> **本版更新 · [交付加固、压测与备份恢复](docs/reliability.md)**　用临时数据库验证并发请求、重启后写入、升级和回退。备份恢复前检查文件边界和数据库完整性。
 
 ## 下载安装
 
@@ -16,13 +16,13 @@
 
 | 下载 | 适用环境 | 开始使用 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v3.8.0/TraceLens-Windows-x64-v3.8.0-Setup.exe) | 64 位 Windows | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v3.8.0/TraceLens-macOS-arm64-v3.8.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖到“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v3.8.0/TraceLens-macOS-x64-v3.8.0.dmg) | Intel Mac | 打开 DMG，将应用拖到“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.8.0/TraceLens-Local-v3.8.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后双击 `start.bat`、`start.command`，或运行 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.8.0/TraceLens-Team-v3.8.0.zip) | 团队协作、内网或多租户环境 | 按[部署指南](docs/deployment.md)配置身份、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v3.9.0/TraceLens-Windows-x64-v3.9.0-Setup.exe) | 64 位 Windows | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v3.9.0/TraceLens-macOS-arm64-v3.9.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖到“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v3.9.0/TraceLens-macOS-x64-v3.9.0.dmg) | Intel Mac | 打开 DMG，将应用拖到“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.9.0/TraceLens-Local-v3.9.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后双击 `start.bat`、`start.command`，或运行 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.9.0/TraceLens-Team-v3.9.0.zip) | 团队协作、内网或多租户环境 | 按[部署指南](docs/deployment.md)配置身份、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.8.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.9.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
 
 ## 角色化工作台与统一待办
 
@@ -95,7 +95,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 [部署选型](docs/edition-guide.md) · [OIDC 与权限](docs/identity.md) · [租户隔离](docs/tenants.md) · [集群部署](docs/cluster.md) · [Kubernetes](docs/kubernetes.md) · [运行诊断](docs/readiness.md)
 
-**从旧版升级** 时，先停写并[备份](docs/backup.md)，保留现有数据目录和 MCP 配置。SQLite 启动时自动初始化。PostgreSQL 先执行 3.8.0 初始化任务，再更新同版 Web 和 Worker。恢复调度前先在隔离工作区验证读写和授权。[升级与回退清单](docs/upgrade-v3.md)
+**从旧版升级** 时，先停写并[备份](docs/backup.md)，保留现有数据目录和 MCP 配置。SQLite 启动时自动初始化。PostgreSQL 先执行 3.9.0 初始化任务，再更新同版 Web 和 Worker。恢复调度前先在隔离工作区验证读写和授权。[升级与回退清单](docs/upgrade-v3.md)
 
 ## 数据和操作边界
 

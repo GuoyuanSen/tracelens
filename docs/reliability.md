@@ -64,7 +64,7 @@ python3 -IB desktop/check_distribution.py dist/TraceLens.app --team-id "$PUBLIC_
 
 1. 不提供 `--team-id` 时明确返回 `skipped`，不会启动平台工具。非 macOS 主机或缺少工具也明确跳过。默认跳过时退出 0，加 `--require` 则退出 1。指定身份后若签名缺失、为临时签名、团队不符、程序包不符或检查失败，退出 1。
 2. 先用系统 `codesign` 递归验证签名、应用标识、Developer ID Application 证书类型和团队。默认 `--phase preflight` 调用 `syspolicy_check notary-submission` 做提交前检查。完成独立公证流程后，用 `--phase distribution` 对最终交付的应用副本运行系统分发策略检查。
-3. `passed` 只表示所选本机检查通过。`submitted` 始终为假，`notarization` 始终为 `not_verified`。必须由发行人员单独核实对应制品的正式公证结果。Windows 签名和安装包发布流程保持原样。
+3. `passed` 只表示所选本机检查通过。`submitted` 始终为假，`notarization` 始终为 `not_verified`。必须由发行人员单独核实对应制品的正式公证结果。Windows 与 macOS 可在获授权的专用构建机上按[发布方签名指南](signing-guide.md)选择性签名。默认构建不读取私有证书。
 
 ## 源码回归
 
