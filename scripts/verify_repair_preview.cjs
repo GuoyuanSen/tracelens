@@ -129,6 +129,8 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await full.scrollIntoViewIfNeeded();
     const atDetail=await position();
     await full.click();await see('.rp-log');
+    // Apply this route's initial positioning before setting the origin of the return trip.
+    await settle();
     const related=el('#rp-board a[href^="#vulns/detail/"]');
     await related.evaluate(a=>a.scrollIntoView({block:'start'}));
     const y=await page.evaluate(()=>scrollY);
