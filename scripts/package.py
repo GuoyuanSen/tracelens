@@ -43,6 +43,7 @@ COMMON = [
     'tracelens/static/access.js','tracelens/static/access.css','docs/access.md',
     'docs/access-risk.md','docs/access-inputs.md',
     'docs/asset-governance.png',
+    'tracelens/ownership.py','tracelens/static/ownership.js','tracelens/static/ownership.css','docs/ownership.md',
     'tracelens/assets.py','tracelens/asset_inventory.py','tracelens/asset_rating.py',
     'tracelens/static/assets.js','tracelens/static/assets.css','docs/assets.md',
     'docs/asset-rating.md','docs/asset-inputs.md',

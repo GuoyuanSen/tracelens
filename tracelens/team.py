@@ -125,6 +125,7 @@ class Team:
         length=int(env.get('CONTENT_LENGTH') or 0)
         if not 0<length<=(1048576 if path in ('/api/intel/import','/api/telemetry/import','/api/exchange/import',
                 '/api/quality/preview','/api/quality/import','/api/quality/retry',
+                '/api/ownership/columns','/api/ownership/preview','/api/ownership/import',
                 '/api/vulns/preview','/api/vulns/import','/api/vulns/intel') else 65536):
             raise AppError('请求大小不合法。',413)
         body=json.loads(env['wsgi.input'].read(length))

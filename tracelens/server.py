@@ -25,6 +25,7 @@ from .governance import Governance
 from .integrations import Integrations
 from .changes import Changes
 from .assets import Assets
+from .ownership import Ownership
 from .access import Access
 from .cloud import Cloud
 from .quality import Quality
@@ -70,6 +71,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/integrations.css': ('integrations.css','text/css; charset=utf-8'),
          '/changes.js': ('changes.js','text/javascript; charset=utf-8'),
          '/changes.css': ('changes.css','text/css; charset=utf-8'),
+         '/ownership.js': ('ownership.js','text/javascript; charset=utf-8'),
+         '/ownership.css': ('ownership.css','text/css; charset=utf-8'),
          '/assets.js': ('assets.js','text/javascript; charset=utf-8'),
          '/assets.css': ('assets.css','text/css; charset=utf-8'),
          '/access.js': ('access.js','text/javascript; charset=utf-8'),
@@ -208,6 +211,7 @@ class Application:
         self.quality = Quality(self)
         self.access = Access(self)
         self.assets = Assets(self)
+        self.ownership = Ownership(self)
         self.changes = Changes(self)
         self.integrations = Integrations(self)
         self.inbox = Inbox(self)
@@ -261,6 +265,8 @@ class Application:
             return self.integrations.dashboard()
         if path=='/api/changes':
             return self.changes.dashboard()
+        if path=='/api/ownership':
+            return self.ownership.dashboard()
         if path=='/api/assets':
             return self.assets.dashboard()
         if path=='/api/access':
@@ -392,6 +398,8 @@ class Application:
             return self.integrations.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/changes/') and path.count('/')==3:
             return self.changes.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/ownership/') and path.count('/')==3:
+            return self.ownership.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/assets/') and path.count('/')==3:
             return self.assets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/access/') and path.count('/')==3:
@@ -715,6 +723,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
             limit=1048576 if urlsplit(self.path).path in ('/api/intel/import','/api/telemetry/import','/api/exchange/import',
                 '/api/quality/preview','/api/quality/import','/api/quality/retry',
+                '/api/ownership/columns','/api/ownership/preview','/api/ownership/import',
                 '/api/vulns/preview','/api/vulns/import','/api/vulns/intel') else 65536
             if not 0 < length <= limit:
                 raise AppError('请求大小不合法。', 413)

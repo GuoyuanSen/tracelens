@@ -91,6 +91,13 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/changes/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/ownership' or path.startswith('/api/ownership/'):
+        if (method,path)==('GET','/api/ownership'):
+            return set()
+        if method=='POST' and path in ('/api/ownership/columns','/api/ownership/preview','/api/ownership/import',
+                                      '/api/ownership/confirm','/api/ownership/revoke'):
+            return {'investigate'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/assets' or path.startswith('/api/assets/'):
         if (method,path)==('GET','/api/assets'):
             return set()

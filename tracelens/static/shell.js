@@ -35,7 +35,7 @@ export function navigation(state){
   ]);
   group('alert','事件中心',[['incidents','智能事件中心'],investigate&&['overview','告警总览'],['remedy','处置验证']]);
   group('cases','调查中心',[['cases','调查档案'],['copilot','调查助手'],investigate&&['agent','自主调查'],investigate&&['collab','协同调查']]);
-  group('monitor','资产与风险',[['assets','资产治理'],['vulns','漏洞管理中心'],['repairs','整改工单'],
+  group('monitor','资产与风险',[['assets','资产治理'],['ownership','CMDB 与责任映射'],['vulns','漏洞管理中心'],['repairs','整改工单'],
     ['chain','资产画像与攻击链'],['correlations','跨平台关联'],['access','身份风险与权限治理'],['cloud','云与容器治理']],[],[
     ['risk','漏洞与例外',[['vulns/triage','AI 漏洞研判'],['recurrences','复发检测'],['exceptions','风险接受与例外']]],
     ['repair','整改与变更',[['vulns/plans','AI 修复中心'],['rollouts','自动化整改'],['integrations','集成中心'],['changes','变更观察']]]
@@ -67,6 +67,7 @@ const aliases={
   desk:'协作任务 工单流转','desk/mine':'我的待办 个人协作 待办理','desk/issued':'我发起的任务 跟进',
   'desk/review':'协作审批 审核','desk/notices':'站内通知 消息 提醒 未读 已读',
   incidents:'安全事件 告警 incident',overview:'报警 alert',cases:'案例 案件 历史调查 case ip 域名',
+  ownership:'CMDB 组织 人员 负责人 归属 资产映射',
   copilot:'调查问答 AI',assets:'资产清单 终端 主机 ip',chain:'攻击路径 资产调查',
   vulns:'漏洞台账 cve 漏洞报告',repairs:'修复 工单 复测 ticket',exceptions:'豁免 风险接受',
   integrations:'外部编号 jira 绑定',access:'权限 身份账号',cloud:'容器 kubernetes k8s',
@@ -725,7 +726,7 @@ export function createShell({state,api,modal,closeModal,toast}){
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>${{'status-investigating':'批量调整 · 调查中','status-closed':'批量调整 · 已归档','status-monitoring':'批量调整 · 持续观察',
           vuln_sync:'同步漏洞情报',vuln_intel:'导入漏洞情报',vuln_demo:'载入演练情报'}[x.action]||'状态调整'} · ${x.count} 条</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.3.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.4.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>

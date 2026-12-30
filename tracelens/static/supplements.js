@@ -19,7 +19,7 @@ const summary=r=>`<div class="hand-line"><strong>${esc(r.reason_text)}</strong><
 
 // Only retain routable object IDs and fixed list names. Never use link text,
 // query parameters, search results or an externally supplied return address.
-const modules={repairs:'整改工单',vulns:'漏洞',assets:'资产',access:'身份风险',cloud:'云资源',
+const modules={repairs:'整改工单',vulns:'漏洞',assets:'资产',ownership:'资产责任',access:'身份风险',cloud:'云资源',
   exceptions:'风险例外',recurrences:'复发记录',changes:'变更观察',integrations:'集成记录',
   correlations:'跨平台关联',runbooks:'运营知识',orchestration:'Agent 编排',rollouts:'模拟计划'};
 const lists={incidents:'事件列表',cases:'调查档案',desk:'协作中心',chain:'资产画像',remedy:'处置验证',

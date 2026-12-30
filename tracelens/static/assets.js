@@ -159,7 +159,7 @@ export function createAssets({state,api,modal,closeModal,toast,route}){
     return `<div class="agv-head agv-line"><div><div class="actions"><h1>${detail?'资产详情':'资产治理'}</h1>
       ${board.demo?badge('合成演练','orange'):''}${manage()?'':badge('只读','outline')}</div>
       <p>${detail?'治理安排和复核意见仅保存在当前账号，不会通知负责人或执行修复。':'汇总当前工作区的台账和已有报告，不探测资产或执行修复。'}</p></div>
-      <div class="actions">${detail?back:'<a class="button small" href="#vulns">漏洞管理中心</a>'}${refresh}${tools}</div></div>`;
+      <div class="actions">${detail?back:'<a class="button small" href="#vulns">漏洞管理中心</a>'}${!detail||validId(item?.id)?`<a class="button small" href="#ownership${detail?'/detail/'+item.id:''}">${detail?'核对资产责任':'CMDB 与责任映射'}</a>`:''}${refresh}${tools}</div></div>`;
   }
   function empty(){
     const hint=!manage()?'有调查权限的成员导入台账或报告后，可在这里核对资产。':board.demo?

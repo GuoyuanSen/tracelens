@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.4.0) · CMDB 与资产责任映射
+
+- 导入 CMDB 快照前预览字段、增量和冲突。标识不足、重名或多个候选人时保留人工核对。
+- 用当前资产编号和稳定标识定位原始证据，确认或撤销责任记录，跟踪变更原因和版本。
+- 重复提交不重复计入，遇到新版本要求重新核对。责任映射不授予账号权限，也不直接改变工单。
+
+[使用说明](docs/ownership.md)
+
 ## [v3.3.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.3.0) · 数据源接入与同步质量
 
 - 数据源与同步质量入口展示当前来源、最近状态及处理范围，未授权和无数据分开提示。

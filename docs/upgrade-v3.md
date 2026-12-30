@@ -1,4 +1,4 @@
-# 从旧版本升级到 v3.3.0
+# 从旧版本升级到 v3.4.0
 
 3.1 新增共享补证记录。请同时备份个人和协作数据，PostgreSQL 升级后检查 `inc_supplements` 是否完成初始化。
 
@@ -43,7 +43,7 @@ PostgreSQL 请按[数据库运维说明](tenants.md#运维与安全边界)做一
 | 部署 | 更新顺序 |
 | --- | --- |
 | [标准 Team](deployment.md) | 保留单实例，更新应用、网关与 Compose 文件。核对卷名及挂载后，在原项目配置下用 `docker compose up -d --build --wait` 重建。SQLite 自动初始化，逐个核对原账号工作区和共享协作库 |
-| [PostgreSQL 单实例](tenants.md) | 继续同时指定 `compose.yaml` 与 `compose.postgres.yaml`。先确认原数据库健康，使用 **v3.3.0** 的 `initialize` 任务完成初始化，成功后启动同版应用和网关 |
+| [PostgreSQL 单实例](tenants.md) | 继续同时指定 `compose.yaml` 与 `compose.postgres.yaml`。先确认原数据库健康，使用 **v3.4.0** 的 `initialize` 任务完成初始化，成功后启动同版应用和网关 |
 | [Compose 集群](cluster.md) | 继续使用 `compose.cluster.yaml` 及原有覆盖文件。新版 `initialize` 成功后，部署同版 Web 与 Worker，核对心跳、维护标记、积压和待核实请求 |
 | [Kubernetes](kubernetes.md#3-扩缩容与升级) | 沿用命名空间、发布名、配置和 Secret。使用配套 Chart 与镜像，先确认初始化 Job 成功。若由 DBA 单独初始化，核对所用镜像与部署版本一致。检查 Web 和 Worker 的版本与就绪状态 |
 

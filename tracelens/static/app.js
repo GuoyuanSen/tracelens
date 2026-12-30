@@ -1,5 +1,6 @@
 import {createIntegrations} from './integrations.js';
 import {createChanges} from './changes.js';
+import {createOwnership} from './ownership.js';
 import {createAssets} from './assets.js';
 import {createAccess} from './access.js';
 import {createQuality} from './quality.js';
@@ -64,6 +65,7 @@ const scopedScreens=[
   ['integrations','ix',createIntegrations],
   ['changes','chg',createChanges],
   ['assets','agv',createAssets],
+  ['ownership','owv',createOwnership],
   ['access','iav',createAccess],
   ['cloud','cgv',createCloud],
   ['quality','sqv',createQuality],
