@@ -206,7 +206,13 @@ with TemporaryDirectory() as root, patch('socket.socket.connect',side_effect=Ass
       identity:{...boot.identity,team:true,actor:'example',admin:false,roles:['analyst']}};
     await page.route('**/api/bootstrap',r=>r.fulfill({json:profile}));
     await go('#incidents');await page.reload();
-    await see('#tl-tenant');await click('.ic-list '+link(incident));await see('#ic-detail');await trail('#incidents');
+    await see('#tl-tenant');
+    // The old list already has an #ic-detail. Wait for the requested record's render.
+    await see('.ic-list '+link(incident));
+    const loaded=page.waitForResponse(base+'/api/incidents/detail');
+    await click('.ic-list '+link(incident));
+    await (await loaded).finished();
+    await see('#ic-detail '+link(incident+'/full'));await trail('#incidents');
     // Exercise a module-owned button switching view without a normal anchor.
     await page.evaluate(()=>{
       const button=document.createElement('button');
@@ -217,7 +223,8 @@ with TemporaryDirectory() as root, patch('socket.socket.connect',side_effect=Ass
     await click('#fixture-full');
     await el('#fixture-full').waitFor({state:'detached'});
     assert.equal(hash(),incident+'/full');await trail('#incidents');
-    await page.goBack();await see('#ic-detail');await trail('#incidents');
+    await see('#ic-detail.ic-full');
+    await page.goBack();await see('#ic-detail '+link(incident+'/full'));await trail('#incidents');
     profile.permissions=[];
     await Promise.all([page.waitForEvent('load'),page.evaluate(()=>window.dispatchEvent(new Event('focus')))]);
     await see('#ic-detail');await trail();
