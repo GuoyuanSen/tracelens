@@ -155,4 +155,8 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
      assert.equal(code,0,'Synthetic backend shutdown failed: '+(signal||code));
    }finally{clearTimeout(watchdog)}
  }
-})();
+})().then(()=>{
+  // Assertions, browser close and the backend exit have all completed. Playwright's
+  // pending transport timers should not hold this standalone test runner open.
+  process.exit(process.exitCode||0);
+},error=>{console.error(error);process.exit(1)});
