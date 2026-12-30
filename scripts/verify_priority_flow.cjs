@@ -164,6 +164,10 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
    await click(dest);
    await see('#vl-drawer #vl-panel');
    assert.match(await el('#vl-drawer').innerText(),/CVE-2099-0001/);
+   await page.keyboard.press('Escape');
+   await click('#tl-notices');
+   await see('#primary a[data-nav="desk/notices"][aria-current=page]');
+   assert.equal(new URL(page.url()).hash,'#desk/notices');
    assert.deepEqual(errors,[]);
    console.log('Role retention, two overdue orders, inbox return, evidence handoff, unchanged SLA, exact search OK');
  }catch(e){

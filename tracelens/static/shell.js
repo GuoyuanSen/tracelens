@@ -45,7 +45,7 @@ export function navigation(state){
   group('playbooks','自动化',[automate&&['playbooks','剧本中心'],['autonomy','自主安全运营'],['orchestration','Agent 编排'],automate&&['market','模板市场'],
     ['playbooks/runs','执行中心'],automate&&['playbooks/triggers','自动触发'],automate&&['watch','持续值守']],
     [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本']]);
-  group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','站内通知'],['desk/audit','操作审计']],
+  group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','通知中心'],['desk/audit','操作审计']],
     [['desk/mine','我的协作任务'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
   group('ops','运营分析',[['ops','流程统计'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心']],
     [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
@@ -65,7 +65,7 @@ const aliases={
   'inbox/soon':'临期 快到期 即将逾期','inbox/team':'团队队列 团队任务 负责人',
   'inbox/repairs':'待整改 工单 修复','inbox/evidence':'待补充证据 补充材料 回执',
   desk:'协作任务 工单流转','desk/mine':'我的待办 个人协作 待办理','desk/issued':'我发起的任务 跟进',
-  'desk/review':'协作审批 审核','desk/notices':'消息 提醒',
+  'desk/review':'协作审批 审核','desk/notices':'站内通知 消息 提醒 未读 已读',
   incidents:'安全事件 告警 incident',overview:'报警 alert',cases:'案例 案件 历史调查 case ip 域名',
   copilot:'调查问答 AI',assets:'资产清单 终端 主机 ip',chain:'攻击路径 资产调查',
   vulns:'漏洞台账 cve 漏洞报告',repairs:'修复 工单 复测 ticket',exceptions:'豁免 风险接受',
@@ -186,6 +186,8 @@ export function createShell({state,api,modal,closeModal,toast}){
   }catch{applyTheme('dark')}
   $('quick-find').innerHTML=icon('search')+'<span>搜索功能、任务或编号</span><kbd>'+(navigator.platform.includes('Mac')?'⌘':'Ctrl')+' K</kbd>';
   $('system-link').innerHTML=icon('settings');
+  const notices=$('tl-notices');
+  if(notices)notices.innerHTML=icon('bell');
   document.querySelector('.tl-skip').onclick=e=>{e.preventDefault();$('main').focus()};
 
   function save(){
@@ -317,6 +319,10 @@ export function createShell({state,api,modal,closeModal,toast}){
     tip.hidden=true;
     document.body.classList.toggle('tl-compact',desktop.matches&&compact);
     $('system-link').classList.toggle('active',current?.key==='settings');
+    if(notices){
+      notices.hidden=!menu.features.has('desk/notices');
+      notices.classList.toggle('active',selected==='desk/notices');
+    }
     const actions=current?.key==='cases'&&current.path!=='cases'&&menu.investigate?
       `<button class="tl-link" data-action="tl-launch">${icon('plus')} 发起调查</button>`:
       activeCase&&current?.key==='intel'?`<a class="tl-back" href="${esc(activeCase)}">← 返回调查</a>`:'';

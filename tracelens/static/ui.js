@@ -46,6 +46,7 @@ const shapes = {
   globe:'M12 2a10 10 0 1 0 .01 0 M2 12h20 M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',
   clock:'M12 2a10 10 0 1 0 .01 0 M12 6v6l4 2',
   stop:'M5 5h14v14H5z',
+  bell:'M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8M10 20a2.5 2.5 0 0 0 4 0',
   refresh:'M21 5v6h-6M3 19v-6h6 M20 10A8 8 0 0 0 5 7M4 14a8 8 0 0 0 15 3',
 };
 export function icon(name) {
