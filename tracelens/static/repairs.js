@@ -1,5 +1,6 @@
 import {esc, stamp, badge, icon} from './ui.js';
 import {checkWorkspace} from './desk.js';
+import {checkViews,savedViews} from './library.js';
 
 const $=id=>document.getElementById(id);
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
@@ -16,7 +17,12 @@ const maxLength=key=>key==='cve'?128:key==='source'?160:256;
 const optional=k=>k==='node'||k==='ip';
 const ended=o=>['closed','cancelled'].includes(o.state);
 const awaiting=o=>['submitted','failed','inconclusive','verified'].includes(o.state);
+const columns={goal:'整改目标 / 漏洞',priority:'优先级',asset:'资产 / 组件',assignee:'办理人',state:'状态',due:'SLA / 截止时间',created:'发起时间'};
+const initial=()=>({columns:['priority','asset','assignee','state','due'],pin:'goal',actions:false,view:'',sort:'due',desc:false});
 const sorts={due:'未结优先，按截止时间升序',priority:'优先级从高到低',recent:'最近发起'};
+const sortOption=f=>f.sort==='created'&&f.desc?'recent':f.sort+(f.desc?'-desc':'');
+const compare=new Intl.Collator('zh-CN',{numeric:true});
+const sortValue=(o,k)=>k==='asset'?o.baseline.asset_name||o.baseline.asset_id:k==='state'?states[o.state]:o[k];
 const byDue=(a,b)=>Number(ended(a))-Number(ended(b))||(ended(a)?b.closed-a.closed:a.due-b.due);
 const queueRoutes=['#repairs','#repairs/active','#repairs/overdue'];
 const inTrip=hash=>queueRoutes.includes(hash)||/^#(?:repairs\/detail|vulns\/detail|desk\/task)\/[a-f0-9]{32}$/.test(hash);
@@ -138,7 +144,7 @@ async function parseReport(form){
 
 export function createRepairs({state,api,modal,closeModal,toast,route}){
   let board,order,vuln,filters,page,size,version,epoch=0,saving=false,loadedAt;
-  let hash,context,results,queue,returnPoint,origin;
+  let hash,context,results,queue,returnPoint,origin,views;
   function current(n){
     if(n!==epoch||version!==state.routeVersion||hash!==location.hash)return false;
     if(context===workspace(state))return true;
@@ -151,7 +157,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   const post=(key,body)=>api('/api/repairs/'+key,{...body,scope:board.scope});
   const activeFor=vid=>board.items.find(o=>o.vid===vid&&!ended(o));
   const candidates=action=>board.members.filter(name=>action!=='move'||name!==order.assignee);
-  const reset=()=>{filters={};page=1};
+  const reset=()=>{filters=initial();page=1};
   const mount=body=>{$('rp-board').innerHTML=body};
   function heading(title,sub,tools=''){
     const detail=title==='工单详情';
@@ -175,14 +181,16 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     }).join('')}</section>`;
   }
   function toolbar(count){
-    const f=filters;
+    const f=filters,order=sortOption(f);
+    const choices={...sorts};
+    if(!Object.hasOwn(choices,order))choices[order]=columns[f.sort]+(f.desc?' ↓':' ↑');
     const people=[...new Set(board.items.map(o=>o.assignee))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     const select=(key,title,items)=>`<select name="${key}" aria-label="${title}">${option('',title,f[key])}${items}</select>`;
     const drill=f.metric==='rate'?'已关闭':metrics.find(m=>m[0]===f.metric)?.[1];
     return `<div class="rp-line rp-title"><div class="actions"><h2>我发起的工单</h2>
       <small role="status">共 ${count} 单</small>${drill?button('clear',esc(drill)+' ×','rp-chip','aria-label="清除指标筛选"'):''}</div>
       <div class="actions"><small>统计于 ${esc(stamp(board.now))}</small>
-        <select id="rp-sort" name="sort" aria-label="工单排序" form="rp-filter">${options(sorts,f.sort)}</select></div></div>
+        <select id="rp-sort" name="sort" aria-label="工单排序" form="rp-filter">${options(choices,order)}</select></div>${views.toolbar()}</div>
       <form id="rp-filter" autocomplete="off">
         <label class="rp-search">${icon('search')}<input type="search" name="q" maxlength="160" value="${esc(f.q)}"
           placeholder="目标、单号、漏洞、组件或资产" aria-label="搜索工单"></label>
@@ -193,16 +201,21 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
         ${submitButton('筛选','primary small')}${button('reset','重置','ghost')}
       </form>`;
   }
-  function row(o){
+  function row(o,layout){
     const v=o.baseline,href=detailLink(o.id);
-    return `<tr data-id="${esc(o.id)}"><td>${priority(o.priority)}</td>
-      <td><a class="rp-goal" href="${href}">${clip(o.goal)}</a><small>${clip('#'+o.id.slice(0,8)+' · '+v.cve)}</small></td>
-      <td>${clip(v.asset_name||v.asset_id)}<small>${clip(v.component+' '+v.version)}</small></td>
-      <td>${clip(o.assignee)}<small>第 ${esc(o.round)} 轮</small></td>
-      <td>${status(o)}${o.stale?'<small class="rp-warn">依据已变更</small>':''}</td>
-      <td>${deadline(o)}</td><td><div class="actions rp-row-tools">
+    const cells=layout.cells(k=>{
+      if(k==='priority')return priority(o.priority);
+      if(k==='goal')return `<a class="rp-goal" href="${href}">${clip(o.goal)}</a><small>${clip('#'+o.id.slice(0,8)+' · '+v.cve)}</small>`;
+      if(k==='asset')return `${clip(v.asset_name||v.asset_id)}<small>${clip(v.component+' '+v.version)}</small>`;
+      if(k==='assignee')return `${clip(o.assignee)}<small>第 ${esc(o.round)} 轮</small>`;
+      if(k==='state')return `${status(o)}${o.stale?'<small class="rp-warn">依据已变更</small>':''}`;
+      if(k==='due')return deadline(o);
+      if(k==='created')return esc(stamp(o.created));
+      return `<div class="actions rp-row-tools">
         ${button('peek','快捷查看','',`aria-haspopup="dialog" aria-label="快捷查看 ${esc(o.goal)}"`)}
-        <a href="${href}" aria-label="查看工单 ${esc(o.id)}">详情</a></div></td></tr>`;
+        <a href="${href}" aria-label="查看工单 ${esc(o.id)}">详情</a></div>`;
+    });
+    return `<tr data-id="${o.id}">${cells}</tr>`;
   }
   function list(focus){
     origin=null;
@@ -214,10 +227,10 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
         (!f.q||[o.goal,'#'+o.id,o.assignee,v.cve,v.title,v.asset_id,v.asset_name,v.ip,v.component,v.version]
           .some(value=>value?.toLowerCase().includes(f.q.toLowerCase())));
     }).sort((a,b)=>{
-      if(f.sort==='recent')return b.created-a.created;
-      if(f.sort==='priority')return a.priority.localeCompare(b.priority)||byDue(a,b);
-      return byDue(a,b);
+      const diff=f.sort==='due'?byDue(a,b):compare.compare(sortValue(a,f.sort),sortValue(b,f.sort));
+      return diff*(f.desc?-1:1)||(f.sort==='priority'?byDue(a,b):0);
     });
+    const layout=views.layout();
     results=items;
     const pages=Math.max(1,Math.ceil(items.length/size));
     page=Math.min(page,pages);
@@ -229,18 +242,24 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       `<a class="button small" href="#desk/mine">${icon('desk')} 我的待办</a>
        <a class="button small ${editable()?'primary':''}" href="#vulns">${editable()?icon('plus')+' 从漏洞发起':'查看漏洞'}</a>`)+
       overview()+`<section class="panel rp-list" tabindex="-1">${toolbar(items.length)}
-       ${items.length?`<div class="table-wrap"><table class="rp-table" aria-label="我的工单">
-        <thead><tr><th>优先级</th><th>整改目标 / 漏洞</th><th>资产 / 组件</th><th>办理人</th><th>状态</th><th>SLA / 截止时间</th><th>操作</th></tr></thead>
-        <tbody>${items.slice(start,start+size).map(row).join('')}</tbody></table></div>
+       ${items.length?`<div class="table-wrap"><table class="rp-table sv-table" aria-label="我的工单">
+        <thead><tr>${layout.header}</tr></thead>
+        <tbody>${items.slice(start,start+size).map(o=>row(o,layout)).join('')}</tbody></table></div>
         <div class="rp-line rp-pager"><span>${start+1} – ${start+Math.min(size,items.length-start)} / ${items.length} 单</span>
         <div class="actions"><select id="rp-size" aria-label="每页工单数">${[10,20,50].map(k=>option(k,k+' 单 / 页',size)).join('')}</select>
           ${button('prev','上一页','',page===1?'disabled':'')}${page} / ${pages}${button('next','下一页','',page===pages?'disabled':'')}</div></div>`:
           `<div class="rp-empty">${empty}</div>`}</section>`);
+    views.bind();
     if(focus)$('rp-board').querySelector(focus)?.focus({preventScroll:true});
   }
   function filter(form,focus){
     const values=Object.fromEntries(new FormData(form));
-    filters={...values,q:values.q.trim(),metric:filters.metric};
+    const {sort,...fields}=values;
+    filters={...filters,...fields,q:values.q.trim()};
+    if(sort!==sortOption(filters)&&Object.hasOwn(sorts,sort)){
+      filters.sort=sort==='recent'?'created':sort;
+      filters.desc=sort==='recent';
+    }
     page=1;list(focus);
   }
   function person(action){
@@ -503,15 +522,20 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     if(name==='dismiss')return closeModal();
     if(saving)return;
     if(name==='refresh')return route();
+    if(views&&['save','columns','remove'].includes(name))return views.click(name);
+    if(name==='sort'&&Object.hasOwn(columns,key)){
+      filters.desc=filters.sort===key?!filters.desc:false;filters.sort=key;page=1;
+      return list(`[data-action="rp-sort"][data-key="${key}"]`);
+    }
     if(name==='peek')return preview(btn);
     if(name==='proof'&&order?.verification)return jump('.rp-proof');
     if(name==='retest'&&canRetest(order))return jump('#rp-verify');
     if(name==='reset'){reset();return list('#rp-filter input')}
     if(name==='clear'){delete filters.metric;page=1;return list('.rp-list')}
     if(name==='metric'){
-      const previous=filters.metric;
-      reset();
-      if(key!==previous)filters.metric=key;
+      const {metric,sort,desc,pin,actions,columns,view}=filters;
+      filters={sort,desc,pin,actions,columns,view};page=1;
+      if(key!==metric)filters.metric=key;
       return list(`.rp-metric[data-key="${key}"]`);
     }
     if(name==='prev'||name==='next'){
@@ -553,6 +577,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   async function submit(form,values){
     const n=epoch,action=form.id.slice(3);
     if(!board||!current(n)||!form.isConnected||saving)return;
+    if(views&&['save','columns'].includes(action))return views.submit(form,values);
     if(action==='filter')return filter(form,'#rp-filter input');
     const dialog=form.closest('dialog');
     const visible=()=>current(n)&&form.isConnected&&(!dialog||dialog.open);
@@ -599,7 +624,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     if(!$('rp-board'))return;
     if(filters&&queueRoutes.includes(hash)){
       const wrap=$('rp-board').querySelector('.table-wrap');
-      queue={hash,scope:board.scope,editable:editable(),filters,page,size,origin,top:window.scrollY,left:wrap?.scrollLeft||0};
+      queue={hash,scope:board.scope,viewKey:board.view_key,editable:editable(),filters,page,size,origin,top:window.scrollY,left:wrap?.scrollLeft||0};
     }else if(order&&next==='#vulns/detail/'+order.vid){
       returnPoint={hash,top:window.scrollY};
     }
@@ -629,7 +654,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const form=dialog?.querySelector('.rp-modal');
     if(form&&dialog.open)closeModal();
     form?.remove();$('rp-board')?.remove();
-    board=order=vuln=filters=results=origin=null;
+    board=order=vuln=filters=results=origin=views=null;
   }
   async function show(section,id){
     destroy();
@@ -638,7 +663,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     if(['new','detail'].includes(section)&&!validId(id))throw Error('请重新选择工单或漏洞记录。');
     const data=await api('/api/repairs');
     if(!current(n))return;
-    if(queue&&(queue.scope!==data.scope||data.actor!==state.identity.actor))queue=returnPoint=null;
+    if(queue&&(queue.viewKey!==data.view_key||queue.scope!==data.scope||data.actor!==state.identity.actor))queue=returnPoint=null;
     checkWorkspace(state,data.scope,data.actor);
     const scope=state.identity.scope;
     if(data.team!==!!state.account||data.items.some(o=>o.owner!==data.actor||!validId(o.id)||!validId(o.vid))||
@@ -646,6 +671,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       queue=returnPoint=null;
       throw Error('工作区已切换，请刷新后重新进入。');
     }
+    if(data.view_key)checkViews(state,data);
     board=data;loadedAt=performance.now();
     if(queue&&queue.editable!==editable())queue=returnPoint=null;
     if(section==='new'){
@@ -668,9 +694,16 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       if(point?.hash===hash)restore(point,n);
       return;
     }
+    views=savedViews({table:'repairs',labels:columns,primary:'goal',data,api,modal,closeModal,toast,
+      current:()=>current(n),settings:()=>({...filters,size}),apply:(values,replace)=>{
+        if(replace){reset();size=values.size||10}
+        const {size:ignored,...patch}=values;
+        filters={...filters,...patch};list('.rp-list');
+      }});
     size=10;reset();
     if(queue?.hash===hash){
       ({filters,page,size}=queue);
+      if(!data.views?.some(v=>v.name===filters.view))filters.view='';
       if(filters.assignee&&!data.items.some(o=>o.assignee===filters.assignee))filters.assignee='';
     }else{
       queue=null;

@@ -250,7 +250,7 @@ function heading(state,d,roles,recommended,choice,menu){
     <div><div class="actions"><h1>${audit?'审计工作台':d.lead?'团队工作台':'安全运营工作台'}</h1>${selector}</div>
       <p class="subtitle">${esc([state.org,who].filter(Boolean).join(' · '))}　/　<span id="wb-hint" role="status"></span></p></div>
     <div class="actions">${link('hub',icon('overview')+' 运营概览')}${btn('reload',icon('refresh')+' 刷新')}
-      ${link('desk/notices','通知'+(unread?' · '+unread:''))}
+      ${link('desk/notices','通知中心'+(unread?' · '+unread+' 未读':''))}
       ${audit?link('desk/audit','审计记录','primary'):menu.investigate?btn('launch',icon('plus')+' 发起调查','','primary'):
         d.team?link('identity','账号与安全'):''}</div></div>`;
 }
@@ -424,6 +424,9 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
           const next=await api('/api/desk');
           if(!active())return;
           if(next.actor!==d.actor||next.scope!==d.scope||!sameRights(d,next))return route();
+          const notices=root.querySelector('a[href="#desk/notices"]');
+          const unread=next.notices.filter(n=>!n.seen).length;
+          if(notices)notices.textContent='通知中心'+(unread?' · '+unread+' 未读':'');
           if(!$('dialog').open&&(next.jobs.length!==d.jobs.length||
               next.jobs.some((j,i)=>j.rev!==d.jobs[i].rev||j.id!==d.jobs[i].id||
                 JSON.stringify(j.actions)!==JSON.stringify(d.jobs[i].actions))))return route();
