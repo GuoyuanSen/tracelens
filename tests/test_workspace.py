@@ -74,9 +74,41 @@ class WorkspaceTests(unittest.TestCase):
     def test_view_survives_restart(self):
         self.save()
         app=Application(Storage(self.src))
-        self.assertEqual(self.listing(app)['views'][0]['settings'],VIEW)
+        expected=dict(VIEW,pin='',actions=False)
+        del expected['keyword']
+        self.assertEqual(self.listing(app)['views'][0]['settings'],expected)
+        with app.storage.connect() as db:
+            self.assertNotIn('keyword',json.loads(db.execute('SELECT doc FROM workspace_views').fetchone()[0]))
         app.post('/api/workspace/delete-view',dict(scope=DEMO_SOURCE,name='我的视图'))
         self.assertFalse(self.listing()['views'])
+
+    def test_legacy_filter_text_removed_without_losing_layout(self):
+        with self.app.storage.connect() as db:
+            db.execute('INSERT INTO workspace_views VALUES(?,?,?,?)',(DEMO_SOURCE,'旧视图',json.dumps(VIEW),1))
+        app=Application(Storage(self.src))
+        saved=self.listing(app)['views'][0]
+        self.assertEqual(saved['settings']['columns'],VIEW['columns'])
+        with app.storage.connect() as db:
+            self.assertNotIn('keyword',json.loads(db.execute('SELECT doc FROM workspace_views').fetchone()[0]))
+
+    def test_repair_preferences_are_separate_and_exclude_free_text(self):
+        board=self.app.get('/api/repairs')
+        args=dict(table='repairs',view_key=board['view_key'])
+        settings=dict(sort='priority',desc=True,size=50,columns=['priority','state'],pin='state',
+                      actions=True,sla='warning',state='assigned',metric='active',priority='P1')
+        self.save(settings=settings,**args)
+        self.assertEqual(self.app.get('/api/repairs')['views'][0]['settings'],settings)
+        self.assertFalse(self.listing()['views'])
+        for extra in [dict(q='free text'),dict(assignee='name'),dict(pin='due'),dict(columns=['state','state']),
+                      dict(actions=1),dict(priority='P6'),dict(metric='user'),dict(size=10.0)]:
+            with self.assertRaises(AppError):
+                self.save(settings=dict(settings,**extra),**args)
+        with self.assertRaises(AppError):
+            self.save(view_key=board['view_key'])
+        self.save()
+        self.app.post('/api/workspace/delete-view',dict(scope=DEMO_SOURCE,name='我的视图',**args))
+        self.assertFalse(self.app.get('/api/repairs')['views'])
+        self.assertEqual(len(self.listing()['views']),1)
 
     def test_platform_separation(self):
         self.save()
@@ -121,6 +153,88 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.app.get('/api/workspace/health')['logs'][0]['count'],1)
         with self.assertRaises(AppError):
             self.batch(rows)
+
+    def test_individual_results_guard_same_second_edits_replay_and_scope(self):
+        for ip in ('192.0.2.10','192.0.2.20','192.0.2.30','192.0.2.40'):
+            self.create(ip=ip)
+        self.batch([self.listing()['cases'][0]])
+        listing=self.listing()
+        skip,edit,other,ok=listing['cases']
+        with patch('tracelens.storage.time.time',return_value=edit['updated_at']):
+            self.app.storage.mutate(edit['id'],lambda c:c['notes'].append(dict(text='新说明',created_at=edit['updated_at'])))
+        self.app.storage.mutate(other['id'],lambda c:c.update(source='local://offline'))
+        args=dict(individual=True,view_key=listing['view_key'])
+        for items in ([ok,ok],[],[ok]*101):
+            with self.assertRaises(AppError):
+                self.batch(items,**args)
+        rows=[skip,edit,other,ok,dict(ok,id='0'*32)]
+        result=self.batch(rows,**args)
+        self.assertEqual(result['count'],1)
+        self.assertEqual([x['result'] for x in result['results']],['skipped','review','failed','updated','failed'])
+        self.assertEqual(result['results'][3]['revision'],next(r for r in self.listing()['cases'] if r['id']==ok['id'])['revision'])
+        self.assertEqual(self.batch(rows,**args)['count'],0)
+        for row in (other,edit):
+            self.assertEqual(self.app.storage.get(row['id'])['status'],'investigating')
+        self.assertEqual(len(self.app.storage.get(ok['id'])['notes']),1)
+        self.assertEqual(len(self.app.get('/api/workspace/health')['logs']),2)
+
+    def test_role_tenant_and_account_boundaries(self):
+        roster=self.root/'users'
+        roster.write_text('alice\nbob\n',encoding='utf8')
+        team=Team(self.root/'first','https://example.org',roster=roster,review_admins=['alice'])
+        second=Team(self.root/'second','https://example.org',roster=roster,review_admins=['alice'])
+        self.addCleanup(team.stop)
+        self.addCleanup(second.stop)
+        with patch('tracelens.watch.Watch.start'):
+            alice,bob,other=team.workspace('alice'),team.workspace('bob'),second.workspace('bob')
+        for app in (alice,bob,other):
+            app.post('/api/mode',dict(mode='demo'))
+        self.create(bob)
+        original=self.listing(bob)
+        self.save(bob,view_key=original['view_key'])
+        for app in (alice,other):
+            self.assertFalse(self.listing(app)['views'])
+            with self.assertRaises(AppError):
+                self.save(app,view_key=original['view_key'])
+        alice.post('/api/desk/configure',dict(scope=DEMO_SOURCE,member='bob',unit='',revision=0,roles=['analyst']))
+        self.assertFalse(self.listing(bob)['views'])
+        with self.assertRaises(AppError):
+            self.batch(original['cases'],bob,individual=True,view_key=original['view_key'])
+        self.save(bob)
+        with team.identity.connect() as db:
+            db.execute("UPDATE iam_users SET profile='read' WHERE name='bob'")
+        self.assertFalse(self.listing(bob)['views'])
+        with self.assertRaises(AppError) as error:
+            self.batch(self.listing(bob)['cases'],bob)
+        self.assertEqual(error.exception.status,403)
+
+    def test_seen_is_recipient_and_source_scoped_and_atomic(self):
+        with self.app.desk.connect(True) as db:
+            def event(scope,recipient):
+                return self.app.desk.event(db,scope,None,'notify',recipients=[recipient])
+            mine=event(DEMO_SOURCE,'local')
+            other=event(DEMO_SOURCE,'another')
+            different=event('local://offline','local')
+            extra=event(DEMO_SOURCE,'local')
+        def seen(**fields):
+            return self.app.post('/api/desk/seen',dict(scope=DEMO_SOURCE,**fields))
+        def flags():
+            return {n['seq']:n['seen'] for n in self.app.get('/api/desk')['notices']}
+        for ids in ([mine,other],[mine,different],[mine,mine],[],[mine,True],[mine,'2'],[2**63]):
+            with self.assertRaises(AppError):
+                seen(seqs=ids,seen=True)
+        for fields in (dict(seqs=[mine]),dict(seqs=[mine],seen=1),dict(seq=mine),dict(seen=False)):
+            with self.assertRaises(AppError):
+                seen(**fields)
+        self.assertEqual(flags(),{mine:False,extra:False})
+        self.assertEqual(seen(seqs=[mine],seen=True)['count'],1)
+        self.assertEqual(flags(),{mine:True,extra:False})
+        seen(seqs=[mine],seen=False)
+        self.assertFalse(flags()[mine])
+        seen()
+        self.assertTrue(all(flags().values()))
+        with self.app.desk.connect() as db:
+            self.assertEqual(db.execute('SELECT sum(seen) FROM desk.inbox').fetchone()[0],2)
 
     def test_current_snapshot_export_and_compatibility(self):
         c=self.create()

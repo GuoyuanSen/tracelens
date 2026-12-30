@@ -568,7 +568,7 @@ class Desk:
             events=[]
             notices=[]
             for seq,doc,seen,delivery in db.execute("""SELECT e.seq,e.doc,i.seen,i.delivery FROM desk.events e
-                    LEFT JOIN desk.inbox i ON i.seq=e.seq AND i.recipient=?
+                    LEFT JOIN desk.inbox i ON i.seq=e.seq AND i.scope=e.scope AND i.recipient=?
                     WHERE e.scope=? ORDER BY e.seq DESC""",(self.actor,scope_key(scope))):
                 v=json.loads(doc)
                 if seen is not None and len(notices)<100:
@@ -596,8 +596,23 @@ class Desk:
             if kind=='configure':
                 return self.configure(db,scope,b)
             if kind=='seen':
-                db.execute('UPDATE desk.inbox SET seen=1 WHERE scope=? AND recipient=?',(scope_key(scope),self.actor))
-                return {'ok':True}
+                self.info(db)
+                recipient=(scope_key(scope),self.actor)
+                if set(b)=={'scope'}:  # Legacy mark-all request.
+                    db.execute('UPDATE desk.inbox SET seen=1 WHERE scope=? AND recipient=?',recipient)
+                    return {'ok':True}
+                seqs=b.get('seqs')
+                if (set(b)!={'scope','seqs','seen'} or type(b.get('seen')) is not bool
+                        or not isinstance(seqs,list) or not 1<=len(seqs)<=100
+                        or any(type(i) is not int or not 0<i<2**53 for i in seqs) or len(set(seqs))!=len(seqs)):
+                    raise AppError('请选择 1–100 条不重复的站内通知。')
+                marks=','.join('?' for _ in seqs)
+                self.app.intel.check_scope(b)
+                changed=db.execute(f'''UPDATE desk.inbox SET seen=? WHERE scope=? AND recipient=?
+                    AND seq IN ({marks})''',(int(b['seen']),*recipient,*seqs))
+                if changed.rowcount!=len(seqs):
+                    raise AppError('通知不可用，请刷新后重新选择。',409)
+                return {'ok':True,'count':len(seqs)}
             if kind=='subscribe':
                 sig=self.channel()[2]
                 if b.get('enabled') is True:

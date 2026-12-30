@@ -368,7 +368,8 @@ class Repairs:
                 members = self._access(db, scope, True)
             else:
                 self.app.intel.check_scope({'scope': scope})
-            return dict(scope=scope, actor=who, team=bool(self.desk.team), members=members,
+            preferences = self.app.workspace.preferences(db, scope, 'repairs') if compact else {'actor': who}
+            return dict(scope=scope, **preferences, team=bool(self.desk.team), members=members,
                         defaults=dict(repair_sla.DEFAULTS), now=now, items=items,
                         stats=repair_sla.summary(items, now))
 

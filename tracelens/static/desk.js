@@ -126,15 +126,32 @@ function members(d){
     ${Object.entries(d.members).map(([name,p])=>`<div class="dk-member"><b>${esc(name)}</b><span>${esc(p.unit||'未分组')}</span>
       <span>${esc(roleText(d,name))}</span>${btn('roles','编辑权限',name)}</div>`).join('')}</div>`;
 }
-function notices(d){
-  const enabled=d.channel.configured&&!d.scope.startsWith('demo:');
-  return `<div class="panel"><div class="panel-header"><h2>站内通知</h2><div class="actions">
-    ${enabled?btn('subscribe',d.subscribed?'关闭外部提醒':'订阅外部提醒'):''}${btn('read','全部已读')}</div></div>
-    <div class="dk-hint">${d.scope.startsWith('demo:')?'演练仅保留站内通知。':enabled?'外部提醒仅发送协作状态。':'可先在值守中心配置企业微信、飞书或 Webhook 渠道。'}</div>
-    ${d.notices.map(n=>`<div class="dk-member"><span>${n.seen?'已读':badge('未读','green')}</span>
-      ${n.job?`<a href="#desk/task/${n.job}">${esc(d.actions[n.action])} ↗</a>`:esc(d.actions[n.action])}
-      <small>${({internal:'站内',pending:'待发送',attempted:'已尝试',delivered:'已送达',failed:'发送失败'})[n.delivery]}</small>
-      <small>${stamp(n.at)}</small></div>`).join('')||'<div class="empty">暂无通知</div>'}</div>`;
+const delivery={internal:'站内',pending:'待发送',attempted:'已尝试',delivered:'已送达',failed:'发送失败'};
+const unreadCount=d=>d.notices.filter(n=>!n.seen).length;
+const noticeType=(d,n)=>Object.hasOwn(d.actions,n.action)?d.actions[n.action]:'协作提醒';
+function notices(d,subscribe){
+  const enabled=subscribe&&d.channel?.configured&&!d.scope.startsWith('demo:');
+  return `<section class="panel dk-notices">
+    <div class="panel-header"><div class="actions"><h2>站内通知</h2><small>当前来源 · 最近 100 条</small></div>
+      <div class="actions">${enabled?btn('subscribe',d.subscribed?'关闭外部提醒':'订阅外部提醒'):''}
+        <span id="dk-read-control"></span></div></div>
+    <div class="dk-notice-filters">
+      <input type="search" id="dk-search" maxlength="160" autocomplete="off" aria-label="搜索通知" placeholder="搜索任务、编号或通知类型">
+      <select id="dk-seen" aria-label="阅读状态"><option value="">全部状态</option><option value="unread">未读</option><option value="read">已读</option></select>
+      <select id="dk-kind" aria-label="通知类型"></select>${btn('reset-notices','重置','','small ghost')}
+      <small role="status" id="dk-matches"></small>
+    </div><div id="dk-notice-list"></div></section>`;
+}
+function noticeRow(d,n,j){
+  const title=noticeType(d,n);
+  const main=j?`<a href="${jobLink(j)}"><strong>${esc(j.label)}</strong> ${icon('arrow')}</a>`:
+    '<span>暂无可定位的任务</span>';
+  return `<article class="dk-notice" data-seq="${esc(n.seq)}" data-seen="${!!n.seen}">
+    <span>${n.seen?badge('已读','outline'):badge('未读','blue')}</span>
+    <div><div class="actions"><b>${esc(title)}</b>${j?`<span class="dk-serial">TL-${j.id.slice(0,7).toUpperCase()}</span>${status(j)}`:''}</div>
+      ${main}</div>
+    <small>${esc(stamp(n.at))} · ${esc(delivery[n.delivery]||'站内')}</small>
+    ${btn('toggle-seen',n.seen?'标为未读':'标为已读',n.seq,'small ghost')}</article>`;
 }
 function metrics(d){
   const s=d.stats,rate=v=>s.total?(v*100/s.total).toFixed(1)+'%':'—';
@@ -251,7 +268,7 @@ function taskActions(d,j,origin){
 function detail(d,j,origin,back,brief=false){
   const events=d.events.filter(e=>e.job===j.id);
   const links=brief?`<a class="button small primary" href="${jobLink(j)}">完整详情 ${icon('arrow')}</a>`:
-    `<a class="button small" href="${back}">返回${back==='#desk/review'?'审批中心':back==='#desk/mine'?'我的待办':'列表'}</a>`;
+    `<a class="button small" href="${back}">返回${back==='#desk/review'?'审批中心':back==='#desk/mine'?'我的待办':back==='#desk/notices'?'通知中心':'列表'}</a>`;
   const label=j.exception||j.rollout?j.independent?(j.quorum>1?'独立会签':'独立审批'):'本人复核':'办理任务';
   const info=j.repair||j.remedy?{...d,actions:{...d.actions,submit:submitLabel(j)}}:d;
   const count=j.evidence.length;
@@ -269,6 +286,69 @@ function detail(d,j,origin,back,brief=false){
 
 export function createDesk({state,api,modal,closeModal,toast,route}){
   let data,page,timer,operation,origin,boardMode=true,trip,preview,access;
+  let noticeQuery,noticeMatches=[],marking=false,noticeVersion=0;
+  function drawNotices(){
+    const d=data,query=noticeQuery;
+    const jobs=new Map(d.jobs.filter(j=>key(j.id)).map(j=>[j.id,j]));
+    const kinds=new Map(d.notices.map(n=>[n.action,noticeType(d,n)]));
+    if(!kinds.has(query.kind))query.kind='';
+    $('dk-kind').innerHTML='<option value="">全部类型</option>'+[...kinds].map(([k,v])=>
+      `<option value="${esc(k)}" ${query.kind===k?'selected':''}>${esc(v)}</option>`).join('');
+    const term=query.q.trim().toLowerCase();
+    noticeMatches=d.notices.filter(n=>{
+      const j=jobs.get(n.job);
+      return (!query.seen||n.seen===(query.seen==='read'))&&(!query.kind||query.kind===n.action)&&
+        (!term||[noticeType(d,n),j?.label,j&&'TL-'+j.id].join(' ').toLowerCase().includes(term));
+    });
+    const unread=unreadCount(d);
+    $('dk-matches').textContent='匹配 '+noticeMatches.length+' 条 · 共 '+unread+' 条未读';
+    document.querySelector('#main .tab[href="#desk/notices"]').textContent='通知 '+unread;
+    const count=noticeMatches.filter(n=>!n.seen).length;
+    $('dk-read-control').innerHTML=`<button type="button" class="button small" data-action="dk-read" ${marking||!count?'disabled':''}>
+      标记筛选结果已读${count?' ('+count+')':''}</button>`;
+    $('dk-notice-list').innerHTML=noticeMatches.map(n=>noticeRow(d,n,jobs.get(n.job))).join('')||
+      `<div class="empty">${d.notices.length?'暂无匹配通知，请调整筛选条件。':'暂无站内通知。'}</div>`;
+  }
+  function bindNotices(saved){
+    const q=noticeQuery=saved?.notice||{q:'',kind:'',seen:''};
+    $('dk-search').value=q.q;
+    $('dk-seen').value=q.seen;
+    $('dk-search').oninput=e=>{q.q=e.target.value;drawNotices()};
+    $('dk-seen').onchange=e=>{q.seen=e.target.value;drawNotices()};
+    $('dk-kind').onchange=e=>{q.kind=e.target.value;drawNotices()};
+    drawNotices();
+    if(saved)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(noticeQuery!==q||page!=='notices'||access!==context(state))return;
+      window.scrollTo(0,saved.y);
+      const link=$('dk-notice-list').querySelector(`[data-seq="${saved.seq}"] a`);
+      (link||$('dk-search')).focus({preventScroll:true});
+    }));
+  }
+  async function markNotices(id){
+    if(page!=='notices'||marking)return;
+    const rows=id?noticeMatches.filter(n=>String(n.seq)===id):noticeMatches.filter(n=>!n.seen);
+    if(!rows.length||rows.some(n=>!Number.isSafeInteger(n.seq)))return;
+    const seqs=rows.map(n=>n.seq),seen=!id||!rows[0].seen,previous=data;
+    if(!id&&seqs.length>1&&!confirm('将筛选结果中的 '+seqs.length+' 条未读通知标为已读？'))return;
+    marking=true;noticeVersion++;
+    try{
+      const result=await send('seen',{seqs,seen});
+      if(previous!==data||access!==context(state))return;
+      if(!result.ok||result.count!==seqs.length)throw Error('未能核对通知状态，请刷新。');
+      for(const n of rows)n.seen=seen;
+      toast('已将 '+rows.length+' 条通知标为'+(seen?'已读':'未读'));
+    }catch(error){
+      if(previous!==data)return;
+      if(stale(error))return unavailable(changed);
+      throw error;
+    }finally{
+      if(previous===data){
+        marking=false;noticeVersion++;
+        drawNotices();
+        if(id)($('dk-notice-list').querySelector(`[data-id="${id}"]`)||$('dk-seen')).focus({preventScroll:true});
+      }
+    }
+  }
   const plainClick=e=>!e.defaultPrevented&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey;
   const changed='工作区已切换或权限已变化，请刷新后重新进入。';
   const stale=err=>[401,403,404].includes(err.status);
@@ -306,6 +386,10 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
   $('main').addEventListener('click',e=>{
     const link=e.target.closest('a[href^="#desk/task/"]');
     if(!link||!plainClick(e)||link.target)return;
+    if(page==='notices'&&link.closest('#dk-notice-list')){
+      trip={id:link.hash.split('/')[2],hash:'#desk/notices',scope:data.scope,access,y:scrollY,boardMode,
+        notice:{...noticeQuery},seq:link.closest('[data-seq]').dataset.seq};
+    }
     if(link.closest('#dk-results'))remember(link.hash.split('/')[2],link);
     const run=location.hash.match(/^#playbooks\/run\/([a-f0-9]{32})$/);
     const order=location.hash.match(/^#repairs\/detail\/([a-f0-9]{32})$/);
@@ -364,12 +448,19 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
   // Refresh on open and on return to the tab. A late reply must not reopen a
   // dismissed preview, replace another task or interrupt a valid edit.
   async function refresh(verifySession=false){
-    const previous=data,view=preview,version=state.routeVersion;
+    const previous=data,view=preview,version=state.routeVersion,reads=noticeVersion;
     const active=()=>previous===data&&view===preview&&version===state.routeVersion&&(!view||view.root.isConnected&&$('dialog').open);
     try{
       const fresh=await readDesk(verifySession);
       if(!active())return;
       if(access!==context(state)||fresh.scope!==data.scope)return unavailable(changed);
+      if(page==='notices'){
+        if(!marking&&reads===noticeVersion&&(JSON.stringify(data.notices)!==JSON.stringify(fresh.notices)||
+            data.jobs.length!==fresh.jobs.length||fresh.jobs.some((j,i)=>j.id!==data.jobs[i].id||j.rev!==data.jobs[i].rev))){
+          data.jobs=fresh.jobs;data.notices=fresh.notices;drawNotices();
+        }
+        return;
+      }
       const id=view?.id||location.hash.split('/')[2],j=task(id),next=fresh.jobs.find(x=>x.id===id);
       if(j&&!next)return unavailable('当前平台未找到该任务或已无权限。');
       if(j&&JSON.stringify(next.actions)!==JSON.stringify(j.actions)){
@@ -434,7 +525,7 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     const current=context(state);
     if(access!==current||trip&&trip.scope!==d.scope){trip=null;boardMode=true}
     access=current;
-    const unread=d.notices.filter(n=>!n.seen).length;
+    const unread=unreadCount(d);
     const tabs={mine:'我的待办 '+d.jobs.filter(mine).length,board:'团队看板',review:'审批中心',issued:'我发起的',
                  notices:'通知 '+unread,audit:'操作审计',metrics:'协作统计',...(d.admin?{members:'成员管理'}:{})};
     if(!d.team)tabs.board='任务看板';
@@ -447,21 +538,22 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     if(!matches(origin,state,d,j))origin=null;
     else if(origin.repair)origin.scope=d.scope;
     const readOnly=d.roles.includes('auditor')||(d.team&&!state.permissions.includes('automate'));
-    $('main').innerHTML=`<div class="page-heading"><div><h1>协作中心</h1><p class="subtitle">${esc(locationLabel(d))} ·
+    $('main').innerHTML=`<div class="page-heading"><div><h1>${page==='notices'?'通知中心':'协作中心'}</h1><p class="subtitle">${esc(locationLabel(d))} ·
       ${d.team?esc(d.actor)+' · '+esc(roleText(d,d.actor)):'Local · 个人审批'}</p></div>
       <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}
-      ${readOnly?'':`<a href="#playbooks/review" class="button small">编排人工任务</a>${btn('example','发起协作演练','','primary')}`}</div></div>
+      ${readOnly||page==='notices'?'':`<a href="#playbooks/review" class="button small">编排人工任务</a>${btn('example','发起协作演练','','primary')}`}</div></div>
       <div class="tabs mg-tabs">${Object.entries(tabs).map(([k,t])=>`<a href="${d.team&&k==='members'?'#identity/members':'#desk/'+k}" class="tab ${k===page?'active':''}">${esc(t)}</a>`).join('')}
       ${page==='task'?'<span class="tab active">任务详情</span>':''}</div>
       ${page==='task'?j?detail(d,j,origin,back):'<div class="empty">当前平台未找到该任务或已无权限。</div>':
-      page==='notices'?notices(d):page==='metrics'?metrics(d):page==='members'?members(d):
+      page==='notices'?notices(d,!readOnly&&(!d.team||state.permissions.includes('investigate'))):page==='metrics'?metrics(d):page==='members'?members(d):
       page==='audit'?`<section class="panel"><div class="panel-header"><h2>操作审计</h2><small>当前可见范围 · 最近 500 条</small></div>${timeline(d,d.events)}</section>`:list(d)}
       <div class="dk-note">仅显示当前平台授权范围内的任务。演练不会发送外部通知。${d.team&&!d.lead?' 分派给其他账号需要值班负责人权限。':''}</div>`;
-    if(saved)restore(saved);
+    if(page==='notices')bindNotices(saved);
+    else if(saved)restore(saved);
     else redraw();
     const poll=async()=>{
       if(v!==state.routeVersion||data!==d)return;
-      if(!document.hidden&&(preview||j||d.team))await refresh();
+      if(!document.hidden&&(preview||j||d.team||page==='notices'))await refresh(page==='notices');
       if(v===state.routeVersion&&data===d)timer=setTimeout(poll,10000);
     };
     timer=setTimeout(poll,10000);
@@ -469,7 +561,8 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
   function destroy(){
     clearTimeout(timer);
     if($('dialog').open&&$('dialog').querySelector('#dk-preview,#dk-act,#dk-demo,#dk-member'))closeModal();
-    preview=data=page=operation=null;
+    $('dk-preview')?.remove();
+    preview=data=page=operation=noticeQuery=null;noticeMatches=[];marking=false;noticeVersion++;
     if(trip&&location.hash!==trip.hash&&location.hash!=='#desk/task/'+trip.id)trip=null;
     if(origin&&location.hash!=='#desk/task/'+origin.job)origin=null;
   }
@@ -488,7 +581,9 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     if(action==='peek')return peek(b,id);
     if(action==='switch'){boardMode=!boardMode;b.textContent=boardMode?'列表视图':'看板视图';return redraw()}
     if(action==='example')return demo();
-    if(action==='read'){await send('seen');return route()}
+    if(action==='read')return markNotices();
+    if(action==='toggle-seen'&&id)return markNotices(id);
+    if(action==='reset-notices'&&page==='notices'){bindNotices();$('dk-search').focus();return}
     if(action==='subscribe'){
       const enabled=!data.subscribed;
       if(!confirm(enabled?'确认向 '+data.channel.host+' 发送协作状态提醒？不包含人员、任务内容和证据。':'关闭当前平台的协作提醒？'))return;
