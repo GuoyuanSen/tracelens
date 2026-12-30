@@ -23,9 +23,12 @@ const assetKey=r=>r.links?.asset?.key?'link:'+r.links.asset.key:
   r.asset_id?JSON.stringify([r.node,r.asset_id]):'row:'+r.id;
 const distinct=values=>[...new Set(values.filter(Boolean))];
 const order=Object.keys(priorities);
+const sorts={risk:'未结优先，按优先级排序',recent:'最近发现优先',first:'最早发现优先'};
 const sorted=rows=>[...rows].sort((a,b)=>Number(active(b))-Number(active(a))||
   order.indexOf(priority(a))-order.indexOf(priority(b))||
   Number(kev(b))-Number(kev(a))||b.last_seen-a.last_seen);
+const sortRows=(rows,sort)=>sort==='recent'?rows.sort((a,b)=>b.last_seen-a.last_seen):
+  sort==='first'?rows.sort((a,b)=>a.first_seen-b.first_seen):sorted(rows);
 const day=t=>t?new Date(t*1000).toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'}):'未知';
 const dateKey=t=>t?new Date(t*1000).toLocaleDateString('sv-SE'):'';
 const pr=r=>badge(label(priorities,priority(r)),({P1:'red',P2:'orange',P3:'blue',P4:'green'})[priority(r)]||'outline');
@@ -45,7 +48,7 @@ const bullets=items=>items?.length?`<ul>${items.map(t=>`<li>${esc(t)}</li>`).joi
 const warning=items=>items?.length?`<div class="vl-notice">${bullets(items)}</div>`:'';
 const errorSlot='<div role="alert" class="vl-error"></div>';
 const consent=text=>`<label class="check"><input name="consent" type="checkbox" required>${text}</label>`;
-const pane=(title,html)=>`<section class="vl-pane"><h3>${title}</h3>${html}</section>`;
+const pane=(title,html,cls='')=>`<section class="vl-pane${cls?' '+cls:''}"><h3>${title}</h3>${html}</section>`;
 const dataFormat='<small>选择已授权的本地文件或粘贴文本。请求体上限 1 MiB，较大的文件请分批导入。</small>';
 const fileInput=`<label class="field">选择文件<input type="file" name="file" accept=".csv,.json,text/csv,application/json"></label>
   <label class="field">粘贴内容<textarea rows="5" name="content" spellcheck="false" placeholder="CSV 或 JSON"></textarea></label>`;
@@ -146,10 +149,14 @@ function plan(review){
 }
 
 export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
-  let data,section,link,filters,view,page,size,selected,visible,drawer,detail,tab,opener,dialogOpener;
+  let data,section,link,filters,view,page,size,sort,selected,visible,drawer,recordView,detail,tab,opener,dialogOpener;
+  let context,hash,listHash,saved,full;
   let pendingImport,request,supplement,batch,controller,version,epoch=0,seq=0,refreshId=0;
   const submitting=new WeakSet();
-  const can=cap=>!state.account||(!state.identity?.roles?.includes('auditor')&&state.permissions?.includes(cap));
+  const workspace=()=>JSON.stringify([state.account,state.tenant,state.org_id,state.org,state.session,state.identity?.actor,
+    state.identity?.admin,state.identity?.lead,state.identity?.roles,state.permissions,state.config.mode,
+    state.config.tdp_url,state.config.instance,state.config.offline]);
+  const can=cap=>!state.identity?.roles?.includes('auditor')&&(!state.account||state.permissions?.includes(cap));
   const edit=()=>can('investigate');
   const managePlans=()=>edit()&&can('automate')&&(!state.account||state.identity?.admin||state.identity?.roles?.includes('lead'));
   const intel=()=>edit()&&can('configure')&&!data.demo;
@@ -159,10 +166,16 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   const sync=()=>intel()&&online()&&data.sync_enabled;
   const selectable=()=>edit()||can('export');
   const find=id=>data.items.find(r=>r.id===id);
-  const current=n=>n===epoch&&version===state.routeVersion;
+  function current(n){
+    if(n!==epoch||version!==state.routeVersion||hash!==location.hash)return false;
+    if(context===workspace())return true;
+    destroy();
+    toast('工作区已切换，请刷新后重新进入。',true);
+    return false;
+  }
   const post=(action,body)=>api('/api/vulns/'+action,{...body,scope:data.scope});
   const modalOpen=()=>$('dialog').open&&$('dialog').querySelector('.vl-modal');
-  const reset=()=>{filters={};page=1;selected=new Set()};
+  const reset=()=>{filters={};page=1;sort='risk';selected=new Set()};
   const filter=(key,value)=>{filters[key]=value;page=1;selected.clear()};
   const scopeRows=()=>data.items.filter(r=>!link||(link.type==='asset'?r.links?.asset?.key===link.id:events(r).some(e=>e.id===link.id)));
   const queuesForPage=()=>queues[section]||[];
@@ -283,7 +296,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
         <td>${items.filter(i=>i.status==='resolved').length}</td><td>${button('within','查看漏洞',key,'vl-text')}</td></tr>`).join('')}</tbody></table>`;
   }
   function render(focus){
-    const rows=scopeRows(),filtered=sorted(rows.filter(matches)),items=view==='assets'?assets(filtered):filtered;
+    const rows=scopeRows(),filtered=sortRows(rows.filter(matches),view==='assets'?'risk':sort),items=view==='assets'?assets(filtered):filtered;
     const pages=Math.max(1,Math.ceil(items.length/size));
     page=Math.max(1,Math.min(pages,page));
     visible=items.slice((page-1)*size,page*size);
@@ -293,7 +306,8 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${overview(rows)}<section class="panel vl-results" id="vl-results" tabindex="-1">
       ${toolbar(rows,filtered.length)}
       ${visible.length?`<div class="table-wrap">${view==='assets'?grouped():list()}</div>
-        <div class="vl-line vl-pager"><small>${view==='assets'?items.length+' 个资产分组':'按未结状态、优先级和最近发现排序'}</small>
+        <div class="vl-line vl-pager">${view==='assets'?`<small>${items.length} 个资产分组</small>`:
+          `<label class="actions">排序<select id="vl-sort">${choices(sorts,sort)}</select></label>`}
         <div class="actions"><select id="vl-size" aria-label="每页行数">${[10,20,50].map(n=>option(n,n+' 条 / 页',size)).join('')}</select>
         ${button('page','上一页',page-1,'button small',page<=1?'disabled':'')} ${page} / ${pages}
         ${button('page','下一页',page+1,'button small',page>=pages?'disabled':'')}</div></div>`:
@@ -315,9 +329,11 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
     $('vl-actions').innerHTML=actions();
   }
   function onChange(e){
+    if(!current(epoch))return;
     const el=e.target;
     if(el.matches('#vl-filter select'))applyFilters(el.form,`#vl-filter [name="${el.name}"]`);
     if(el.id==='vl-size'){size=Number(el.value);page=1;render('results')}
+    if(el.id==='vl-sort'){sort=el.value;page=1;render('#vl-sort')}
     if(el.id==='vl-all'||el.dataset.vlRow){
       const ids=el.id==='vl-all'?visible.map(r=>r.id):[el.dataset.vlRow];
       const next=new Set(selected);
@@ -343,20 +359,25 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   }
   function repairAction(r){
     if(r.repair_id)return `<a class="button primary small" href="#repairs/detail/${esc(r.repair_id)}">查看整改工单</a>`;
-    if(r.exception_id)return '';
-    if(!edit()||!['open','reviewing'].includes(r.status))
-      return r.last_repair_id?`<a class="button small" href="#repairs/detail/${esc(r.last_repair_id)}">查看上次工单</a>`:'';
-
-    if(!r.confirmed||!r.asset_id||!r.version||!r.component||priority(r)==='pending')return '';
-    return `<a class="button primary small" href="#repairs/new/${esc(r.id)}">发起整改</a>`;
+    const last=r.last_repair_id?`<a class="button small" href="#repairs/detail/${esc(r.last_repair_id)}">查看上次工单</a>`:'';
+    if(r.exception_id||!edit()||!['open','reviewing'].includes(r.status)||
+      !r.confirmed||!r.asset_id||!r.version||!r.component||priority(r)==='pending')return last;
+    return last+`<a class="button primary small" href="#repairs/new/${esc(r.id)}">发起整改</a>`;
   }
-  function overviewTab(r){
-    const i=r.intel||{},risk=r.risk||{};
-    return `${r.exception_id?pane('风险例外',`<p>${status(r)} · <a href="#exceptions/detail/${esc(r.exception_id)}">核对审批与有效期 ↗</a></p>`):r.repair_id?pane('工单跟进',`<p>${esc(r.owner||'未分配')} · ${status(r)}</p><small>当前工单管理责任人和治理状态，请在工单中查看回执与验证结果。</small>`):edit()?pane('跟进记录',`<form id="vl-update" autocomplete="off">
+  const historyName=h=>esc(Object.hasOwn(historyLabels,h.action)?historyLabels[h.action]:h.action);
+  function followup(r){
+    if(r.exception_id)return pane('风险例外',`<p>${status(r)} · <a href="#exceptions/detail/${esc(r.exception_id)}">核对审批与有效期 ↗</a></p>`,'vl-followup');
+    if(r.repair_id)return pane('相关工单',`<p>当前工单由 ${esc(r.owner||'未分配')} 跟进。请在工单中查看回执与验证结果，或变更责任人和治理状态。</p>`,'vl-followup');
+    if(!edit())return '';
+    return pane('跟进记录',`<form id="vl-update" autocomplete="off">
       ${field('status','治理状态',choices(Object.fromEntries(Object.entries(statuses).filter(([k])=>k===r.status||!['accepted','false_positive'].includes(k))),r.status))}
       <label class="field">责任人<input name="owner" value="${esc(r.owner)}" maxlength="120" placeholder="未分配"></label>
       <label class="field">操作说明<input name="note" maxlength="500" placeholder="变更状态时必填"></label>
-      ${submitButton('保存')}</form>`):''}
+      ${submitButton('保存')}</form>`,'vl-followup');
+  }
+  function overviewTab(r){
+    const i=r.intel||{},risk=r.risk||{},latest=detail.history?.[0];
+    return `${followup(r)}
       ${pane('优先级依据',`<div class="actions">${pr(r)} ${sev(r)} ${badge('置信度 · '+label(levels,risk.confidence),'outline')}
         ${badge(r.confirmed?'来源确认受影响':'来源未确认影响',r.confirmed?'blue':'orange')}</div>
         ${bullets(risk.reasons)||'<p>暂无明确判断依据</p>'}${warning(gaps(r))}`)}
@@ -365,7 +386,9 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${pane('公开情报',facts([['CISA KEV',i.kev===true?'已收录 · 已知被利用':i.kev===false?'未收录':'未知'],
         ['EPSS',i.epss==null?'未知':(i.epss*100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:5})+'%'],['报告 CVSS',r.cvss],['情报 CVSS',i.cvss],...Object.entries(sources).map(([k,label])=>[label+' 日期',i[k+'_updated']?stamp(i[k+'_updated']):'未知'])])+
         `<small>KEV 反映公开收录情况，不能证明该资产发生过利用。请结合情报更新时间和本地证据复核。</small>
-        <div class="actions">${(i.links||[]).map(l=>ref(l.url,l.label)).join('')}</div>`)}`;
+        <div class="actions">${(i.links||[]).map(l=>ref(l.url,l.label)).join('')}</div>`)}
+      ${latest?pane('最近操作',`<div class="vl-line"><span>${historyName(latest)} · ${esc(latest.actor)}</span>
+        <small>${esc(stamp(latest.at))}</small></div><p>${esc(latest.note)}</p>${button('history','查看操作记录','','vl-text')}`):''}`;
   }
   function modelUnavailable(){
     if(data.demo)return '合成演练不调用真实模型。';
@@ -400,7 +423,7 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${pane(`同编号记录 · ${related.length} 条`,`<small>逐条列出报告中的影响对象，未确认记录仍需单独核实。</small>
         <div class="vl-related">${sorted(related).map(a=>`<div class="vl-line"><div>${esc(assetName(a))} · ${esc(a.component)} ${esc(a.version)}
           <small>${esc(a.ip||a.asset_id)} · ${a.confirmed?'来源已确认':'待核实影响'}</small></div>${status(a)}
-          ${a.id===r.id?badge('当前记录','outline'):button('related','查看',a.id)}</div>`).join('')}</div>`)}`;
+          ${a.id===r.id?badge('当前记录','outline'):full?`<a href="${fullPath(a.id)}">查看详情 ↗</a>`:button('related','查看',a.id)}</div>`).join('')}</div>`)}`;
   }
   function eventsTab(r){
     return pane(`本地关联事件 · ${events(r).length}`,`<small>按同一工作区的资产身份关联。时间或身份关联不能证明漏洞已被利用。</small>${warning(r.links?.gaps)}
@@ -417,72 +440,117 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       ${modelForm(true)}`;
   }
   function historyTab(r){
-    const last=r.last_repair_id?`<p><a href="#repairs/detail/${esc(r.last_repair_id)}">查看上次整改工单 ↗</a></p>`:'';
-    return pane('操作记录',last+`<div class="vl-related">${[...(detail.history||[])].sort((a,b)=>b.at-a.at).map(h=>
-      `<article><small>${esc(stamp(h.at))} · ${esc(h.actor)}</small><strong>${esc(Object.hasOwn(historyLabels,h.action)?historyLabels[h.action]:h.action)}</strong><p>${esc(h.note)}</p></article>`).join('')||'<p>暂无操作记录</p>'}</div>`);
+    const order=r.repair_id||r.last_repair_id;
+    const related=order?`<p><a href="#repairs/detail/${esc(order)}">${r.repair_id?'查看当前整改工单':'查看上次整改工单'} ↗</a></p>`:'';
+    return pane('操作记录',related+`<div class="vl-related">${[...(detail.history||[])].sort((a,b)=>b.at-a.at).map(h=>
+      `<article><small>${esc(stamp(h.at))} · ${esc(h.actor)}</small><strong>${historyName(h)}</strong><p>${esc(h.note)}</p></article>`).join('')||'<p>暂无操作记录</p>'}</div>`);
+  }
+  const fullPath=id=>'#vulns/detail/'+encodeURIComponent(id)+'/full';
+  const back=()=>full?`<a class="button small vl-return" href="${esc(listHash)}">← 返回列表</a>`:
+    button('close','×','','vl-close','aria-label="关闭漏洞详情" title="关闭漏洞详情 (Esc)"');
+  function recordHead(r){
+    const title=esc(r.title||r.cve||'漏洞详情'),tag=full?'h1':'h2';
+    return `<header class="tl-record-head vl-drawer-top">
+      <div class="vl-line"><div class="actions">${pr(r)}${sev(r)}${status(r)}<b>${esc(r.cve||'无编号')}</b>
+        ${!edit()?badge('只读','outline'):data.demo?badge('合成演练','orange'):''}</div>
+        <div class="actions tl-record-actions">${full?'':`<a class="button small vl-expand" href="${fullPath(r.id)}">展开整页 ↗</a>`}${back()}</div></div>
+      <${tag} id="vl-caption" title="${title}">${title}</${tag}>
+      <div class="vl-line"><div class="tl-record-meta vl-summary">
+        <span>${esc([assetName(r),r.ip].filter(Boolean).join(' · '))}</span>
+        <span>${esc([r.component||'未知组件',r.version].filter(Boolean).join(' '))}</span>
+        <span>责任人 · ${esc(r.owner||'未分配')}</span></div>
+        <div class="actions tl-record-actions">${repairAction(r)}${governanceActions(r)}
+          ${managePlans()&&!r.exception_id&&!r.repair_id&&['open','reviewing'].includes(r.status)?`<a class="button small" href="#rollouts/new/${esc(r.id)}">生成修复方案</a>`:''}
+          ${can('export')?button('export-one',icon('download')+' 导出'):''}</div></div></header>`;
   }
   function drawTab(){
     const r=detail.item;
     const content={overview:overviewTab,ai:aiTab,assets:assetTab,events:eventsTab,plan:planTab,history:historyTab};
-    drawer.innerHTML=`<div class="vl-drawer-top"><div class="vl-line">
-      <div class="actions">${pr(r)}${status(r)}<b>${esc(r.cve||'无编号')}</b></div>
-      <div class="actions">${repairAction(r)}${governanceActions(r)}
-        ${managePlans()&&!r.exception_id&&!r.repair_id&&['open','reviewing'].includes(r.status)?`<a class="button small" href="#rollouts/new/${esc(r.id)}">生成修复方案</a>`:''}${can('export')?button('export-one',icon('download')+' 导出'):''}
-        ${button('close','×','','vl-close','aria-label="关闭漏洞详情"')}</div></div>
-      <h2 id="vl-caption" title="${esc(r.title)}">${esc(r.title||r.cve||'漏洞详情')}</h2>
-      <small>${esc([assetName(r),r.ip,r.component,r.version].filter(Boolean).join(' · '))}</small></div>
+    recordView.innerHTML=`${recordHead(r)}
       <div class="vl-tabs" role="tablist" aria-label="漏洞详情">${Object.entries(tabs).map(([k,v])=>
         button('tab',v,k,'vl-tab',`role="tab" id="vl-tab-${k}" aria-controls="vl-panel" aria-selected="${tab===k}" tabindex="${tab===k?0:-1}"`)).join('')}</div>
       <div id="vl-panel" tabindex="0" role="tabpanel" aria-labelledby="vl-tab-${tab}">${errorSlot}${content[tab](r)}</div>`;
-    $('vl-tab-'+tab).focus({preventScroll:true});
+    const active=$('vl-tab-'+tab),strip=active.parentElement;
+    active.focus({preventScroll:true});
+    strip.scrollLeft+=active.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-active.offsetWidth)/2;
+  }
+  function listPosition(trigger){
+    const {action,key}=trigger?.dataset||{};
+    const target=action?`[data-action="${action}"][data-key="${CSS.escape(key||'')}"]${trigger.matches('.vl-title')?'.vl-title':':not(.vl-title)'}`:'';
+    return {target,y:window.scrollY,left:$('vl-results')?.querySelector('.table-wrap')?.scrollLeft||0};
+  }
+  function restoreList(position){
+    const table=$('vl-results')?.querySelector('.table-wrap');
+    if(table)table.scrollLeft=position.left;
+    const trigger=position.target&&$('vl-board').querySelector(position.target);
+    (trigger||$('vl-results')||$('main')).focus({preventScroll:true});
+    window.scrollTo(0,position.y);
   }
   function dismiss(){
+    if(full){location.hash=listHash;return}
     seq++;
     if(drawer.open)drawer.close();
-    drawer.replaceChildren();
+    recordView.replaceChildren();
     detail=supplement=request=null;
-    if(location.hash.startsWith('#vulns/detail/'))history.replaceState(null,'','#vulns');
-    if(opener?.isConnected)opener.focus({preventScroll:true});
-    else $('vl-results')?.focus({preventScroll:true});
-  }
-  async function openDetail(id,next,trigger){
-    if(!find(id))throw Error('当前来源中未找到这条漏洞记录。');
-    if(!drawer.open){
-      opener=trigger;
-      drawer.showModal();
+    if(hash.startsWith('#vulns/detail/')){
+      hash=listHash;
+      history.replaceState(history.state,'',hash);
     }
+    restoreList(opener);
+    opener=null;
+  }
+  async function openDetail(id,next,trigger,draft){
     const n=epoch,seqNo=++seq;
     tab=next;
     detail=request=supplement=null;
-    drawer.innerHTML=`<div class="vl-drawer-top vl-line"><h2 id="vl-caption">漏洞详情</h2>${button('close','×','','vl-close','aria-label="关闭漏洞详情"')}</div>
-      <div class="loading"><span class="spinner"></span>正在读取本地记录…</div>${errorSlot}`;
-    drawer.querySelector('button').focus();
+    recordView.innerHTML=`<header class="tl-record-head vl-drawer-top vl-line"><h2 id="vl-caption">漏洞详情</h2>${back()}</header>
+      <div class="loading" role="status"><span class="spinner"></span>正在读取本地记录…</div>${errorSlot}`;
+    if(!full&&!drawer.open){
+      opener=listPosition(trigger);
+      drawer.showModal();
+    }
+    recordView.querySelector('button,a').focus({preventScroll:true});
     try{
+      if(!find(id))throw Error('当前来源中未找到这条漏洞记录。');
       const result=await post('detail',{id});
-      if(!current(n)||seqNo!==seq||!drawer.open)return;
-      detail=result;drawTab();
+      if(!current(n)||seqNo!==seq)return;
+      if(result.item?.id!==id)throw Error('返回的漏洞记录不匹配，请重新加载。');
+      detail=result;
+      const same=draft&&draft.id===id&&draft.rev===result.item.rev&&draft.basis===result.item.basis;
+      if(same&&model())supplement=draft.supplement;
+      drawTab();
+      if(same&&draft.fields&&$('vl-update')){
+        for(const [name,value] of draft.fields)$('vl-update').elements[name].value=value;
+      }
     }catch(error){
-      if(!current(n)||seqNo!==seq||!drawer.open)return;
-      drawer.querySelector('.loading').innerHTML=button('retry','重新加载',id);
-      drawer.querySelector('.vl-error').textContent=error.message;
+      if(!current(n)||seqNo!==seq)return;
+      recordView.querySelector('.loading').innerHTML=button('retry','重新加载',id);
+      recordView.querySelector('.vl-error').textContent=error.message;
     }
   }
   function switchTab(key){
+    if(!Object.hasOwn(tabs,key))return;
     tab=key;drawTab();
-    // Refresh audit entries appended after the detail response (export or model).
+    if(full)window.scrollTo(0,0);
+    // Export and model approvals may add history after the original detail response.
     if(tab==='history'&&detail.refreshHistory){
-      const opened=detail;
+      const n=epoch,panel=$('vl-panel'),opened=detail;
       post('detail',{id:opened.item.id}).then(result=>{
-        if(opened!==detail)return;
+        if(!current(n)||detail!==opened||!panel.isConnected)return;
+        if(result.item?.id!==opened.item.id)throw Error('返回的漏洞记录不匹配，请重新加载。');
         detail.history=result.history;
         detail.refreshHistory=false;
-        if(tab==='history')drawTab();
+        panel.innerHTML=errorSlot+historyTab(opened.item);
       }).catch(error=>{
-        if(opened===detail&&tab==='history')drawer.querySelector('.vl-error').textContent=error.message;
+        if(current(n)&&detail===opened&&panel.isConnected)panel.querySelector('.vl-error').textContent=error.message;
       });
     }
   }
   function onKey(e){
+    if(e.defaultPrevented||e.isComposing||$('dialog').open||!current(epoch))return;
+    if(full&&e.key==='Escape'&&!e.repeat){
+      e.preventDefault();dismiss();return;
+    }
     if(!e.target.matches('.vl-tab'))return;
     const keys=Object.keys(tabs),i=keys.indexOf(tab);
     const next={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:keys.length-1}[e.key];
@@ -636,9 +704,10 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
       if(name==='close')return dismiss();
       if(name==='cancel')return closePopup();
       if(name==='tab'&&detail)return switchTab(key);
+      if(name==='history'&&detail)return switchTab('history');
       if(name==='retry')return openDetail(key,tab);
       if(name==='detail'||name==='events'||name==='related')
-        return openDetail(key,name==='events'?'events':section==='triage'?'ai':section==='plans'?'plan':'overview',el);
+        return void openDetail(key,name==='events'?'events':section==='triage'?'ai':section==='plans'?'plan':'overview',el);
       if((name==='result'||name==='result-plan')&&batch?.some(r=>r.id===key)){
         const trigger=dialogOpener;
         closePopup();return openDetail(key,name==='result'?'ai':'plan',trigger);
@@ -700,10 +769,9 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
         if(!valid())return;
         closePopup();supplement={...result,focusRole:body.role};detail.refreshHistory=true;drawTab();
         if(tab==='plan')return $('vl-focus')?.scrollIntoView({block:'nearest'});
-        drawer.querySelector('.vl-agents')?.parentElement.nextElementSibling?.scrollIntoView({block:'nearest'});
+        recordView.querySelector('.vl-agents')?.parentElement.nextElementSibling?.scrollIntoView({block:'nearest'});
       }catch(error){
-        if(valid())closePopup();
-        throw error;
+        if(valid()){closePopup();toast(error.message,true)}
       }
     }
     if((action==='preview'||action==='remap')&&!data.demo){
@@ -753,64 +821,111 @@ export function createVulns({state,api,modal,closeModal,toast,route,setConfig}){
   function normalize(result){
     return {...result,items:[...new Map(result.items.map(r=>[r.id,r])).values()]};
   }
+  function reconcile(){
+    const rows=scopeRows();
+    if(filters.owner&&filters.owner!=='@'&&!rows.some(r=>'@'+r.owner===filters.owner))filters.owner='';
+    const ids=new Set(rows.filter(matches).map(r=>r.id));
+    selected=new Set(selectable()?[...selected].filter(id=>ids.has(id)):[]);
+  }
   async function reload(message,focus,id){
     const n=epoch,refresh=++refreshId,opened=detail;
     const result=await api('/api/vulns');
     if(!current(n)||refresh!==refreshId)return;
     if(result.scope!==data.scope||result.demo!==data.demo)return route();
-    data=normalize(result);selected.clear();
-    if(filters.owner&&filters.owner!=='@'&&!data.items.some(r=>'@'+r.owner===filters.owner))filters.owner='';
-    render(focus);
-    if(id&&drawer.open&&opened===detail)await openDetail(id,'overview');
-    toast(message);
+    data=normalize(result);
+    if(!full){reconcile();render(focus)}
+    if(opened!==detail)return;
+    if(id)await openDetail(id,tab);
+    if(current(n)&&refresh===refreshId&&(!id||detail?.item.id===id))toast(message);
   }
   async function run(el,task){
-    const n=epoch;
+    const n=epoch,opened=seq;
     if(!data||!current(n)||!el.isConnected)return;
     const dialog=el.closest('dialog');
-    const valid=()=>current(n)&&el.isConnected&&(!dialog||dialog.open);
-    const error=dialog?.querySelector('.vl-error');
+    const valid=()=>current(n)&&seq===opened&&el.isConnected&&(!dialog||dialog.open);
+    const error=(dialog||recordView)?.querySelector('.vl-error');
     if(error)error.textContent='';
     try{await task(valid)}
     catch(e){
-      if(!current(n)||(!valid()&&modalOpen()))return;
-      const slot=(modalOpen()&&$('dialog').querySelector('.vl-error'))||(drawer.open&&drawer.querySelector('.vl-error'));
-      if(slot){
-        slot.textContent=e.message;
-        slot.scrollIntoView({block:'nearest'});
+      if(!valid())return;
+      if(error){
+        error.textContent=e.message;
+        error.scrollIntoView({block:'nearest'});
       }else toast(e.message,true);
+    }
+  }
+  function remember(){
+    // Keep the list in memory only. Neither route carries filters or authorization tickets.
+    if(!full||!saved){
+      saved={context,scope:data.scope,demo:data.demo,listHash,section,filters,view,page,size,sort,selected,
+        position:opener||listPosition()};
+    }
+    if(!detail)return;
+    const {id,rev,basis}=detail.item;
+    saved.id=id;saved.tab=tab;
+    if(!full&&location.hash===fullPath(id)){
+      const form=$('vl-update');
+      saved.draft={id,rev,basis,supplement,fields:form&&!submitting.has(form)?new FormData(form):null};
     }
   }
   function destroy(){
     epoch++;controller?.abort();
+    if(data)remember();
+    if(saved&&saved.context!==workspace())saved=null;
+    if(saved?.draft&&location.hash!==fullPath(saved.id))delete saved.draft;
     if(modalOpen())closeModal();
     if(drawer?.open)drawer.close();
     $('vl-board')?.remove();drawer?.remove();
-    data=detail=link=selected=filters=pendingImport=request=supplement=batch=opener=dialogOpener=drawer=visible=null;
+    data=detail=link=selected=filters=pendingImport=request=supplement=batch=opener=dialogOpener=drawer=recordView=visible=null;
   }
-  async function show(part,id){
+  async function show(part,id,mode=location.hash.split('/')[3]){
     destroy();
     const n=epoch;
     version=state.routeVersion;
+    context=workspace();hash=location.hash;
+    full=part==='detail'&&mode==='full';
+    listHash=part==='detail'?'#vulns':hash;
     section=['triage','plans'].includes(part)?part:'home';
     if(part==='asset'||part==='event')link={type:part,id:decodeURIComponent(id||'')};
     view='list';size=10;reset();
+    const draft=saved?.draft;
+    if(draft)delete saved.draft;
     const result=await api('/api/vulns');
     if(!current(n))return;
     data=normalize(result);
-    $('main').innerHTML='<div class="vl-board" id="vl-board"></div><dialog id="vl-drawer" aria-labelledby="vl-caption"></dialog>';
-    drawer=$('vl-drawer');
+    const changed=saved&&(saved.scope!==data.scope||saved.demo!==data.demo||saved.context!==context);
+    if(changed||(!full&&saved?.listHash!==listHash))saved=null;
     controller=new AbortController();
     const options={signal:controller.signal};
-    drawer.addEventListener('cancel',e=>{e.preventDefault();dismiss()},options);
+    $('dialog').addEventListener('close',()=>{if(!$('dialog').open)clearPopup()},options);
+    if(full){
+      if(saved){listHash=saved.listHash;section=saved.section}
+      $('main').innerHTML='<div class="vl-board" id="vl-board"><article id="vl-page" class="vl-record" aria-labelledby="vl-caption"></article></div>';
+      recordView=$('vl-page');
+      document.addEventListener('keydown',onKey,options);
+      await openDetail(id,saved?.id===id?saved.tab:'overview',null,saved&&draft);
+      return;
+    }
+    if(saved){
+      ({filters,view,page,size,sort,selected}=saved);
+      reconcile();
+    }
+    $('main').innerHTML=`<div class="vl-board" id="vl-board"></div><dialog id="vl-drawer" aria-labelledby="vl-caption">
+      <div class="tl-peek vl-record"></div></dialog>`;
+    drawer=$('vl-drawer');
+    recordView=drawer.querySelector('.vl-record');
+    drawer.addEventListener('cancel',e=>{e.preventDefault();if(current(n))dismiss()},options);
     drawer.addEventListener('keydown',onKey,options);
     $('vl-board').addEventListener('change',onChange,options);
-    $('dialog').addEventListener('close',()=>{if(!$('dialog').open)clearPopup()},options);
     render();
-    if(part==='detail'){
-      try{await openDetail(id,'overview')}
-      catch(e){if(current(n))toast(e.message,true)}
-    }
+    if(part==='detail')return openDetail(id,'overview');
+    const position=saved?.position;
+    // The shell restores window scroll in the first frame after routing.
+    if(position||changed)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!current(n)||drawer.open||$('dialog').open)return;
+      if(position)restoreList(position);
+      else window.scrollTo(0,0);
+    }));
   }
   return {show,click,submit,destroy};
 }
