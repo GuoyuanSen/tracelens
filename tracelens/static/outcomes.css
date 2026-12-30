@@ -1,0 +1,97 @@
+#ocv-board{--ocv-pad:clamp(14px,1.35vw,24px);--ocv-gap:clamp(12px,1.1vw,20px);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ocv-gap);font-size:13px;color:var(--text);overflow-wrap:anywhere}
+#ocv-board[aria-busy]{opacity:.7;cursor:progress}
+#ocv-board .page-heading{margin-bottom:0;flex-wrap:wrap}
+#ocv-board :is(h1,h2,strong,b){color:var(--ink)}
+#ocv-board .panel-header{padding:10px var(--ocv-pad);min-height:50px}
+#ocv-board h2{display:flex;align-items:center;gap:8px;font-size:15px}
+#ocv-board h2 .icon,.ocv-metric .icon{color:var(--accent)}
+.ocv-toolbar,.ocv-team,.ocv-kicker,.ocv-counts,.ocv-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.ocv-toolbar label{display:flex;align-items:center;gap:9px}
+.ocv-toolbar select{width:auto;max-width:min(270px,60vw);min-height:34px;padding:5px 10px}
+.ocv-toolbar>span{color:var(--muted);font-size:12px}
+.ocv-empty,.ocv-team,.ocv-notes{padding:12px var(--ocv-pad)}
+.ocv-summary,.ocv-pair,.ocv-evidence{display:grid}
+.ocv-summary{grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden}
+.ocv-metric,.ocv-chip,.ocv-plot button,button.ocv-reason,.ocv-link{
+  background:none;border:0;color:var(--text);text-align:left;padding:0;min-width:0;overflow-wrap:anywhere}
+#ocv-board :is(.ocv-metric,.ocv-chip,.ocv-plot button,button.ocv-reason):is(:hover,:focus-visible){
+  background:var(--above);outline-offset:-3px}
+.ocv-metric{padding:14px var(--ocv-pad);display:grid;gap:3px;align-content:start}
+.ocv-metric+.ocv-metric,.ocv-chip+.ocv-chip{border-left:1px solid var(--edge)}
+.ocv-metric>span:first-child{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:550}
+.ocv-metric strong,.ocv-kicker strong{font-size:clamp(24px,2vw,34px);line-height:1.32}
+.ocv-metric>span:last-child{font-size:12px}
+.ocv-metric:first-child .icon,.ocv-chip:nth-child(2) strong{color:var(--warn)}
+.ocv-metric:last-child .icon{color:var(--blue)}
+.ocv-pair{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:var(--ocv-gap)}
+.ocv-key{font-size:12px}
+.ocv-key span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--blue)}
+.ocv-key span+span::before{background:var(--accent)}
+.ocv-trend{display:flex;flex-direction:column}
+.ocv-plot{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:12px var(--ocv-pad) 0}
+.ocv-plot button{display:grid;text-align:center;justify-items:center;align-items:end;gap:5px;padding:8px 1px;
+  grid-template-rows:auto 1fr auto;border-radius:7px}
+.ocv-plot button[aria-pressed=true]{background:var(--positive-fill);box-shadow:inset 0 0 0 1px var(--teal-edge)}
+.ocv-plot svg{width:100%;height:100%;min-height:82px;max-height:145px;border-bottom:1px solid var(--border);
+  background:repeating-linear-gradient(to top,transparent 0,transparent calc(50% - 1px),var(--edge) calc(50% - 1px),var(--edge) 50%)}
+.ocv-plot .ocv-blue{fill:var(--blue)}
+.ocv-plot .ocv-green{fill:var(--accent)}
+#ocv-board .ocv-plot b:first-child{color:var(--blue)}
+#ocv-board .ocv-plot b:last-child,#ocv-board .ocv-chip:first-child strong,.ocv-link,.ocv-selected{color:var(--accent)}
+.ocv-follow{background:linear-gradient(120deg,var(--desk-wash),transparent 90%),var(--panel)}
+.ocv-body{display:grid;gap:10px;padding:14px var(--ocv-pad)}
+.ocv-body progress{height:8px;width:100%;accent-color:var(--accent);border:0;border-radius:5px;overflow:hidden}
+.ocv-body progress::-webkit-progress-bar{background:var(--edge)}
+.ocv-body progress::-webkit-progress-value{background:var(--accent)}
+.ocv-counts{padding-top:10px;border-top:1px solid var(--edge);font-size:12px}
+.ocv-counts b{margin-left:3px}
+.ocv-evidence{grid-template-columns:repeat(6,minmax(0,1fr));padding:12px 0 0}
+.ocv-chip{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:5px var(--ocv-pad)}
+.ocv-chip strong{font-size:17px}
+.ocv-note{font-size:12px;color:var(--muted);padding:10px var(--ocv-pad) 12px}
+.ocv-blank{padding:20px 12px;text-align:center;color:var(--muted)}
+.ocv-body .ocv-blank{padding:3px;background:var(--inset);border-radius:6px}
+.ocv-lower{grid-template-columns:minmax(0,1.2fr) minmax(360px,1fr);align-items:start}
+.ocv-assets,.ocv-reasons{max-height:295px;overflow:auto}
+.ocv-assets :is(th,td){padding:10px 12px;font-size:12px}
+.ocv-assets th{position:sticky;top:0}
+.ocv-assets td:not(:first-child){white-space:nowrap}
+.ocv-link:hover{text-decoration:underline}
+.ocv-reason{display:grid;grid-template-columns:minmax(80px,1fr) minmax(100px,1.4fr) 36px 44px;gap:8px;
+  align-items:center;width:100%;padding:10px var(--ocv-pad);text-align:right;font-size:12px}
+.ocv-reason>:first-child{text-align:left}
+.ocv-reason>:nth-child(2){text-align:center}
+.ocv-reason:first-child{background:var(--inset)}
+.ocv-reason+button{border-top:1px solid var(--edge)}
+.ocv-series{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));color:var(--muted)}
+.ocv-selected{border-radius:5px;background:var(--positive-fill);font-weight:600}
+#ocv-records{scroll-margin-top:90px}
+#ocv-records article{display:grid;grid-template-columns:minmax(140px,1fr) 1fr 1fr minmax(145px,.8fr);align-items:center;
+  gap:12px;border-top:1px solid var(--edge);padding:12px var(--ocv-pad)}
+#ocv-records article>span{display:grid;gap:4px;justify-items:start;min-width:0}
+#ocv-records details small{display:block}
+.ocv-notes{color:var(--muted)}
+.ocv-notes summary{color:var(--text)}
+.ocv-notes ul{line-height:1.9;padding-left:20px;margin-bottom:0}
+#ocv-attribute{display:grid;gap:14px;overflow-wrap:anywhere}
+#ocv-attribute .actions{justify-content:flex-end}
+#ocv-attribute [role=alert]:empty{display:none}
+@media(max-width:1220px){
+  .ocv-lower{grid-template-columns:minmax(0,1fr)}
+  .ocv-chip{padding-inline:12px}
+  .ocv-summary .ocv-metric{padding-inline:12px}
+}
+@media(max-width:900px){
+  .ocv-pair{grid-template-columns:minmax(0,1fr)}
+  .ocv-evidence{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ocv-summary,#ocv-records article{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ocv-metric:nth-child(n+3){border-top:1px solid var(--edge)}
+  .ocv-plot svg{max-height:100px}
+}
+@media(max-width:530px){
+  .ocv-reason{grid-template-columns:1fr 1fr 32px 40px;padding-inline:9px;gap:5px}
+  .ocv-evidence{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ocv-plot{padding-inline:5px}
+  .ocv-plot button{font-size:11px}
+}
