@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'desktop/**'
+      - 'scripts/package.py'
+      - 'scripts/check_edition.py'
       - 'tracelens/__init__.py'
       - 'tracelens/storage.py'
       - '.github/workflows/desktop.yml'

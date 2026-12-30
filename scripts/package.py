@@ -1,11 +1,16 @@
 """Build the two offline source distributions from an explicit, secret-free file list."""
+import os
 from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'tracelens/identity.py','tracelens/oidc.py','tracelens/cluster_state.py',
     'docs/context-311.png',
     'docs/detail-context.md',
     'docs/workbench-310.png','docs/inbox-310.png','docs/search-310.png','docs/handoff-310.png',
@@ -136,11 +141,11 @@ OPERATIONS = [
 ]
 EDITIONS = {
     'Local': ['run.py', 'start.command', 'start.bat', '.env.example', 'pyproject.toml'],
-    'Team': OPERATIONS + ['tracelens/saas.py','tracelens/static/saas.js','compose.cluster.yaml','deploy/Caddyfile.cluster','tracelens/cluster.py','tracelens/cluster_state.py',
+    'Team': OPERATIONS + ['tracelens/saas.py','tracelens/static/saas.js','compose.cluster.yaml','deploy/Caddyfile.cluster','tracelens/cluster.py',
              'tracelens/cluster_health.py','tracelens/static/cluster.js','compose.postgres.yaml','deploy/setup-postgres.sh','tracelens/pgschema.json',
              'tracelens/tenants.py','tracelens/migrate.py','tracelens/postgres.py',
              'tracelens/static/tenants.html','tracelens/static/tenants.css','tracelens/static/tenants.js',
-             'tracelens/team.py','tracelens/identity.py','tracelens/oidc.py','tracelens/static/login.html','tracelens/static/login.js', 'Dockerfile', '.dockerignore', 'compose.yaml', 'deploy/Caddyfile', 'deploy/gateway.sh',
+             'tracelens/team.py','tracelens/static/login.html','tracelens/static/login.js', 'Dockerfile', '.dockerignore', 'compose.yaml', 'deploy/Caddyfile', 'deploy/gateway.sh',
              'deploy/add-user.sh', 'deploy/team.env.example'],
 }
 
@@ -170,6 +175,17 @@ def package(edition, paths):
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('Invalid distribution archive')
+        # Boot the actual ZIP. A successful import in the source tree does not
+        # prove that every runtime dependency was included in the edition.
+        with TemporaryDirectory() as tmp:
+            archive.extractall(tmp)
+            sandbox = Path(tmp)
+            env = {k: os.environ[k] for k in ('PATH', 'SystemRoot', 'LANG') if k in os.environ}
+            env.update(HOME=tmp, USERPROFILE=tmp, TMPDIR=tmp, TEMP=tmp, TMP=tmp)
+            subprocess.run(
+                [sys.executable, '-IB', str(ROOT / 'scripts/check_edition.py'),
+                 str(sandbox / name), edition, VERSION, str(sandbox / 'scratch')],
+                cwd=tmp, env=env, check=True, timeout=90)
     print(output)
 
 
