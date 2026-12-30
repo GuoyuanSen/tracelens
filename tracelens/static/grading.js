@@ -50,7 +50,7 @@ function header(d){
   return `<header class="gqv-line"><div><div class="actions"><h1>AI 研判质量</h1>
     ${badge(scope,d.demo?'blue':'outline')}${d.can_manage?'':badge('只读','outline')}</div>
     <p>${esc(d.actor)} · 本地重放，仅核对已保存的输出与证据，不调用外部模型。</p></div>
-    <div class="actions"><a class="button" href="#evaluation">评估中心 ↗</a>${btn('refresh',icon('refresh')+' 刷新')}</div></header>`;
+    <div class="actions"><a class="button" href="#assurance">策略准入</a><a class="button" href="#evaluation">评估中心 ↗</a>${btn('refresh',icon('refresh')+' 刷新')}</div></header>`;
 }
 function metrics(rows){
   const totals=[['评测批次',rows.length],['样本数',rows.reduce((a,r)=>a+r.n,0)],

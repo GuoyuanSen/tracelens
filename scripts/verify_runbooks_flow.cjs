@@ -90,7 +90,8 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1', 0), Handler
     await page.goto(base + '/#settings');
     await click('[data-action="demo-mode"]');
     await page.waitForURL(base + '/#home');
-    await click('[data-group="intel"]');
+    await click('[data-group="alert"]');
+    await click('[data-branch="knowledge"]');
     const initial = await response('runbooks', () => click('[data-nav="runbooks"]'));
     assert.ok(initial.demo && initial.can_manage && initial.can_export);
     assert.deepEqual(initial.items, []);

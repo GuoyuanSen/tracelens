@@ -10,10 +10,16 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/brand/banner-v5.svg','docs/acceptance-500.png','docs/pilot-500.png',
+    'docs/shift-500.png','docs/assistant-500.png',
+    'scripts/delivery.py', 'scripts/delivery_drill.py', 'docs/delivery.md',
+    'scripts/prepare_feed.py',
+    'docs/shift.md',
     'docs/brand-4.md','docs/brand/banner-v4.svg',
     'docs/journey-400.png','docs/workbench-400.png','docs/assistant-400.png',
     'docs/signing-guide.md',
     'tracelens/identity.py','tracelens/oidc.py','tracelens/cluster_state.py',
+    'tracelens/brief.py','docs/brief.md',
     'tracelens/context_ai.py','tracelens/static/context_ai.js','tracelens/static/context_ai.css','docs/context_ai.md',
     'docs/context-311.png',
     'docs/detail-context.md',
@@ -23,8 +29,13 @@ COMMON = [
     'tracelens/static/navigator.css','tracelens/static/desktop.css','docs/inbox.md','docs/inbox-usage.md',
     'docs/workbench.md','docs/global-search.md','docs/navigation.md','docs/handoffs.md','docs/roadmap.md',
     'docs/hub-v3.png','docs/home-v3.png',
+    'tracelens/portfolio.py','tracelens/static/portfolio.js','tracelens/static/portfolio.css','docs/portfolio.md',
     'tracelens/outcomes.py','tracelens/static/outcomes.js','tracelens/static/outcomes.css','docs/outcomes.md',
+    'tracelens/relations.py','tracelens/static/relations.js','tracelens/static/relations.css','docs/relations.md',
     'tracelens/journey.py','tracelens/static/journey.js','tracelens/static/journey.css','docs/journey.md',
+    'tracelens/policies.py','tracelens/static/policies.js','tracelens/static/policies.css','docs/policies.md',
+    'tracelens/feeds.py','tracelens/static/feeds.js','tracelens/static/feeds.css','docs/feeds.md',
+    'tracelens/pilots.py','tracelens/static/pilots.js','tracelens/static/pilots.css','docs/pilots.md',
     'tracelens/hub.py','tracelens/static/hub.js','tracelens/static/hub.css',
     'docs/hub.md','docs/edition-guide.md','docs/upgrade-v3.md',
     'docs/brand-3.md','docs/v3-acceptance.md','docs/brand/banner-v3.svg',
@@ -45,6 +56,7 @@ COMMON = [
     'tracelens/cloud.py','tracelens/cloud_import.py','tracelens/cloud_posture.py',
     'tracelens/static/cloud.js','tracelens/static/cloud.css','docs/cloud.md',
     'docs/cloud-posture.md','docs/cloud-import.md',
+    'tracelens/assurance.py','tracelens/static/assurance.js','tracelens/static/assurance.css','docs/assurance.md',
     'tracelens/grading.py','tracelens/static/grading.js','tracelens/static/grading.css','docs/grading.md',
     'tracelens/static/quality.js','tracelens/static/quality.css','docs/quality.md',
     'tracelens/access.py','tracelens/access_inventory.py','tracelens/access_risk.py',
@@ -59,6 +71,7 @@ COMMON = [
     'tracelens/changes.py','tracelens/change_gate.py','tracelens/change_tracking.py',
     'tracelens/change_metrics.py','tracelens/static/changes.js','tracelens/static/changes.css',
     'docs/changes.md','docs/change-metrics.md',
+    'tracelens/handover.py','tracelens/static/handover.js','tracelens/static/handover.css','docs/handover.md',
     'tracelens/tickets.py','tracelens/static/tickets.js','tracelens/static/tickets.css','docs/tickets.md',
     'docs/integrations.png','docs/integration-history.png',
     'docs/release-notes.md','tracelens/integrations.py','tracelens/integration_registry.py',
@@ -184,6 +197,13 @@ def package(edition, paths):
         if edition == 'Team':
             archive.writestr(entry(name + '/START-HERE.md'),
                              '# TraceLens Team\n\n请按[私有部署指南](docs/deployment.md)创建账号并启动 Docker Compose。使用 PostgreSQL 时请先阅读[租户管理和迁移](docs/tenants.md)。双 Web 和双 Worker 见[集群管理](docs/cluster.md)。Helm 安装、升级和 Prometheus 配置见[云原生运维](docs/kubernetes.md)。套餐和租户订阅见[运营指南](docs/saas.md)。\n')
+    if __package__:
+        from .delivery import MANIFEST, archive_manifest
+    else:
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        from delivery import MANIFEST, archive_manifest
+    with ZipFile(output, 'a') as archive:
+        archive.writestr(entry(name + '/' + MANIFEST), archive_manifest(archive, name, edition, VERSION))
     with ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('Invalid distribution archive')

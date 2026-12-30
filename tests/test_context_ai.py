@@ -39,7 +39,7 @@ def reply(option):
         dict(focus=option['code'], refs=option['refs']))))])
 
 
-class Assistant(unittest.TestCase):
+class AssistantFixture(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -73,8 +73,9 @@ class Assistant(unittest.TestCase):
 
     def create(self, assignee='local'):
         self.row = self.seed()
-        order = self.app.repairs.dispatch('create', dict(scope=self.scope, vid=self.row['id'], rev=self.row['rev'],
-                                                         assignee=assignee, goal='核查合成变更'))
+        with patch('time.time', return_value=self.now - 120):
+            order = self.app.repairs.dispatch('create', dict(scope=self.scope, vid=self.row['id'], rev=self.row['rev'],
+                                                             assignee=assignee, goal='核查合成变更'))
         self.order = order
         return dict(scope=self.scope, kind='repair', id=order['id'], question=WHY)
 
@@ -104,6 +105,28 @@ class Assistant(unittest.TestCase):
         self.app.storage.create(ip, self.scope, analysis)
         return self.app.get('/api/incidents')['items'][0]
 
+    def profile(self):
+        self.scope = LIVE
+        self.app.post('/api/mode', dict(mode='live'))
+        self.app.post('/api/config', dict(tdp_url=LIVE, ai_url='https://model.invalid/v1', ai_model='mock-default'))
+        enabled = self.app.models.save(dict(url='https://second.invalid/v1', name='复核模型', model='fixture',
+                                            retries=1, max_tokens=900, temperature=0))
+        self.app.models.save(dict(url='https://second.invalid/v1', name='禁用', model='disabled', enabled=False))
+        body = self.create()
+        result = self.ask(body)
+        self.assertEqual({p['id'] for p in result['profiles']}, {'default', enabled['id']})
+        return dict(body, profile=enabled['id'], question=PRIVATE + WHY, basis=result['basis'])
+
+    @staticmethod
+    def approve(body, preview):
+        return dict(body, approval=dict(consent=True, ticket=preview['ticket'], digest=preview['digest']))
+
+    @staticmethod
+    def create_question(body):
+        return {k: body[k] for k in ('id', 'kind', 'scope', 'question')}
+
+
+class Assistant(AssistantFixture):
     def test_local_questions_references_and_no_writes(self):
         body = self.create()
         event = self.event()
@@ -240,22 +263,6 @@ class Assistant(unittest.TestCase):
         self.assertIn('bob', self.ask(body)['owner'])
         self.send.assert_not_called()
 
-    def profile(self):
-        self.scope = LIVE
-        self.app.post('/api/mode', dict(mode='live'))
-        self.app.post('/api/config', dict(tdp_url=LIVE, ai_url='https://model.invalid/v1', ai_model='mock-default'))
-        enabled = self.app.models.save(dict(url='https://second.invalid/v1', name='复核模型', model='fixture',
-                                            retries=1, max_tokens=900, temperature=0))
-        self.app.models.save(dict(url='https://second.invalid/v1', name='禁用', model='disabled', enabled=False))
-        body = self.create()
-        result = self.ask(body)
-        self.assertEqual({p['id'] for p in result['profiles']}, {'default', enabled['id']})
-        return dict(body, profile=enabled['id'], question=PRIVATE + WHY, basis=result['basis'])
-
-    @staticmethod
-    def approve(body, preview):
-        return dict(body, approval=dict(consent=True, ticket=preview['ticket'], digest=preview['digest']))
-
     def test_exact_preview_selected_model_consent_and_replay(self):
         body = self.profile()
         preview = self.ask(body, 'preview')
@@ -361,7 +368,3 @@ class Assistant(unittest.TestCase):
         self.send.side_effect = change
         self.reject(self.approve(body, preview), 'ai', 409)
         self.send.assert_called_once()
-
-    @staticmethod
-    def create_question(body):
-        return {k: body[k] for k in ('id', 'kind', 'scope', 'question')}

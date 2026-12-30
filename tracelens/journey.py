@@ -568,6 +568,9 @@ def _assess(data, ctx, mode, at):
     if order and order['state'] == 'assigned' and receipt_path:
         receipt_gap = ('协作回执已提交，工单尚未同步。' if job['job']['status'] == 'submitted'
                        else '本轮仍待办理人提交实际完成时间和回执。')
+    elif (order and job and _seconds(order.get('performed')) and
+          order['performed'] < job['job']['created']):
+        receipt_gap = '回执完成时间早于本轮分派，无法证明本轮已办理。请核对实际变更及任务轮次。'
     step('receipt', received, '办理人、完成时间与回执正文已在协作记录和工单本轮历史中交叉核对。',
          receipt_gap, '查看协作回执并返回工单同步',
          receipt_path or order_path or 'desk/mine', [('协作回执', receipt_path), ('工单历史', order_path)])
@@ -602,7 +605,10 @@ def _assess(data, ctx, mode, at):
 def _sheet(result, source, at):
     # Deliberate allowlist. No routes, identifiers, scope strings, people or original free text.
     return dict(title='TraceLens · 运营验收清单', source=source, generated_at=at,
-                conclusion='过程证据齐全' if result['complete'] else '过程证据存在缺口',
+                conclusion=('已确认复发，需跟进新整改' if result['outcome']=='confirmed' else
+                            '当前报告未见受影响，继续观察' if result['complete'] and result['outcome']=='clear' else
+                            '已人工排除本次复发，继续观察' if result['complete'] and result['outcome']=='dismissed' else
+                            '风险待核实，过程证据存在缺口'),
                 boundary='仅核对所选记录。完整性不代表风险消除，也不证明报告原件真实。',
                 steps=[dict(title=s['title'], status=_STATES[s['state']], reason=s['reason'], next=s['next'])
                        for s in result['steps']],
@@ -623,7 +629,9 @@ class Journey:
         if not isinstance(body, dict) or set(body) != fields or not isinstance(body['selection'], dict):
             raise AppError('请从运营验收页选择记录。')
         ids = body['selection']
-        if not (set(ids) == {'sample'} and ids['sample'] in ('recurrence','missing')):
+        if set(ids) == {'relation_id'}:
+            _require(_key(ids['relation_id']))
+        elif not (set(ids) == {'sample'} and ids['sample'] in ('recurrence','missing')):
             if not ids or set(ids) - set(_KEYS) or not all(_key(v) for v in ids.values()):
                 raise AppError('请填写原始记录的 32 位编号，演练与工作区记录不可混用。')
         return self._request(action, body)
@@ -643,6 +651,8 @@ class Journey:
         at = now()
         ids = body.get('selection', {})
         mode = ids.get('sample', 'records')
+        saved = None
+        relation = ids.get('relation_id')
         try:
             if mode != 'records':
                 data = _scenario(at, mode == 'missing')
@@ -653,13 +663,27 @@ class Journey:
                     if action == 'dashboard':
                         result = dict(recent=_recent(db, ctx))
                     else:
+                        if relation:
+                            from .relations import _Session
+                            def resolve():
+                                session = _Session(app, db, scope)
+                                if session.actor != ctx['actor'] or session.tenant != ctx['tenant']:
+                                    denied()
+                                return session.resolve(relation)
+                            saved = resolve()
+                            ids = dict(saved['selection'])
+                            _require(ids and set(ids).issubset(_KEYS) and all(_key(v) for v in ids.values()))
                         data = _read(app, db, ctx, ids)
                         # PostgreSQL READ COMMITTED uses separate statement snapshots.
+                        if saved and resolve() != saved:
+                            raise AppError(_CHANGED, 409)
                         if hasattr(db, 'tenant') and data != _read(app, db, ctx, ids):
                             raise AppError(_CHANGED, 409)
             if action != 'dashboard':
                 result = _assess(data, ctx, mode, at)
-                basis = fingerprint([ctx['access'], ids, data, result])
+                if saved:
+                    result['linked'] = dict(version=saved['version'], selection=ids)
+                basis = fingerprint([ctx['access'], relation, ids, data, result])
                 source = ('内存模拟 · 复测缺证' if mode == 'missing' else '内存模拟 · 确认复发'
                           if mode == 'recurrence' else '合成演练台账' if ctx['demo'] else '授权工作区记录')
                 if action == 'export':

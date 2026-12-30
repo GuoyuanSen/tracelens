@@ -179,6 +179,8 @@ async function install(data){
     await button('refresh').click();
     assert.match(await loc('#ibx-notice').textContent(),/已不在当前队列/);
     assert.equal(await query.inputValue(),'网关 林辰');
+    assert.equal(await loc('.ibx-row[aria-pressed=true],#ibx-detail .button').count(),0);
+    await loc('.ibx-row[tabindex="0"]').press('Enter');
     assert.equal(await active(),id(14));
     await button('prev').click();
     await button('reset').click();

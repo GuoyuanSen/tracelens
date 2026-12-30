@@ -1,10 +1,21 @@
 # TraceLens · 威胁透镜 使用手册
 
-**可信 AI 安全运营平台** · v4.0.0
+**AI 驱动的企业安全运营与风险治理平台** · v5.0.0
 
 TraceLens 帮助你从已有告警、调查快照、资产台账和整改回执中找到要核查的事项。打开 **运营概览** 查看当前工作区的优先事项，进入对应页面查原始依据，再从 **工作台** 继续办理个人任务。
 
-## 按版本查看新增功能
+## 5.0 办理路径
+
+| 工作 | 操作入口 |
+| --- | --- |
+| 接班、选定本轮对象 | [工作台与统一待办](shift.md) · [导航与检索](navigation.md) |
+| 从证据到验收 | [关联与交接](relations.md) · [直接整改、事件处置和例外](policies.md) · [完整调查链](journey.md) |
+| 企业交接 | [增量接入](feeds.md) · [回写包与回执](handover.md) |
+| 核查 AI 判断 | [报告对照与草稿](brief.md) · [策略准入与独立审核](assurance.md) |
+| 验证成效 | [组织治理](portfolio.md) · [四周试点对照](pilots.md) |
+| 安装升级 | [交付检查](delivery.md) · [升级与回退](upgrade-v3.md) · [签名说明](signing-guide.md) |
+
+## 历史功能指南
 
 - [v4.0.0 · 可信 AI 安全运营平台](journey.md)
 - [v3.9.0 · 交付加固、压测与备份恢复](reliability.md)
@@ -77,6 +88,6 @@ TraceLens 帮助你从已有告警、调查快照、资产台账和整改回执�
 
 ## 品牌资源
 
-[4.0 产品说明](brand-4.md) · [应用标识](../tracelens/static/favicon.svg) · [4.0 横幅](brand/banner-v4.svg)
+[5.0 产品说明](../README.md) · [应用标识](../tracelens/static/favicon.svg) · [5.0 横幅](brand/banner-v5.svg)
 
 TraceLens 是独立的非官方项目，未获 ThreatBook 官方背书。ThreatBook 与 TDP 名称仅用于说明[兼容目标](local.md#结果覆盖与兼容性)。

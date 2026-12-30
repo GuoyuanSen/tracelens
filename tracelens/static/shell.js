@@ -33,23 +33,36 @@ export function navigation(state){
     ['inbox/mine','我的待办'],['inbox/review','待审批'],['inbox/overdue','已逾期待办'],['inbox/soon','即将到期'],
     teamQueue&&['inbox/team','团队待办'],['inbox/repairs','整改待办'],['inbox/evidence','待补证']
   ]);
-  group('alert','事件中心',[['incidents','智能事件中心'],investigate&&['overview','告警总览'],['remedy','处置验证']]);
-  group('cases','调查中心',[['cases','调查档案'],['copilot','调查助手'],investigate&&['agent','自主调查'],investigate&&['collab','协同调查']]);
-  group('monitor','资产与风险',[['assets','资产治理'],['ownership','CMDB 与责任映射'],['vulns','漏洞管理中心'],['repairs','整改工单'],
-    ['chain','资产画像与攻击链'],['correlations','跨平台关联'],['access','身份风险与权限治理'],['cloud','云与容器治理']],[],[
-    ['risk','漏洞与例外',[['vulns/triage','AI 漏洞研判'],['recurrences','复发检测'],['exceptions','风险接受与例外']]],
-    ['repair','整改与变更',[['vulns/plans','AI 修复中心'],['rollouts','自动化整改'],['tickets','企业工单协同'],['integrations','集成中心'],['changes','变更观察']]]
+  group('alert','事件调查',[
+    ['incidents','智能事件中心'],investigate&&['overview','告警总览'],['cases','调查档案'],
+    ['copilot','事件调查助手'],investigate&&['agent','自主调查'],investigate&&['collab','协同调查'],
+    ['remedy','处置验证']
+  ],[['memory/history','历史案例'],investigate&&['fusion/import','导入日志']],[
+    ['intel','威胁情报',[['intel','情报中心'],['fusion','证据关联'],['graph','关系图谱'],automate&&['exchange','情报交换']]],
+    ['knowledge','调查知识',[['memory','知识库'],['runbooks','运营知识库'],['curation','团队知识共享']]]
   ]);
-  group('intel','威胁情报',[['intel','情报中心'],['fusion','证据关联'],['graph','关系图谱'],automate&&['exchange','情报交换'],['memory','知识库'],['curation','团队知识共享'],['runbooks','运营知识库']],
-    [['memory/history','历史案例'],investigate&&['fusion/import','导入日志']]);
-  group('playbooks','自动化',[automate&&['playbooks','剧本中心'],['autonomy','自主安全运营'],['orchestration','Agent 编排'],automate&&['market','模板市场'],
-    ['playbooks/runs','执行中心'],automate&&['playbooks/triggers','自动触发'],automate&&['watch','持续值守']],
-    [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本']]);
-  group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','通知中心'],['desk/audit','操作审计']],
-    [['desk/mine','我的协作任务'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
-  group('ops','运营分析',[['ops','流程统计'],['journey','运营验收'],['outcomes','风险趋势与治理成效'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心'],['grading','AI 研判质量']],
-    [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
-  group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],['quality','同步质量'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
+  group('monitor','风险治理',[['assets','资产治理'],['ownership','CMDB 与责任映射'],['vulns','漏洞管理中心'],['repairs','整改工单'],
+    ['chain','资产画像与攻击链'],['correlations','跨平台关联'],['relations','证据关联与交接'],['access','身份风险与权限治理'],['cloud','云与容器治理']],[],[
+    ['risk','漏洞与例外',[['vulns/triage','AI 漏洞研判'],['recurrences','复发检测'],['exceptions','风险接受与例外']]],
+    ['repair','整改与变更',[['vulns/plans','AI 修复中心'],['rollouts','自动化整改'],['tickets','企业工单协同'],['handover','交接与回写'],['integrations','集成中心'],['changes','变更观察']]]
+  ]);
+  group('playbooks','自动化',[automate&&['playbooks','剧本中心'],['autonomy','自主安全运营'],['orchestration','Agent 编排'],
+    ['playbooks/runs','执行中心'],automate&&['playbooks/triggers','自动触发'],automate&&['watch','持续值守'],
+    automate&&['market','模板市场'],['desk/review','审批中心']],
+    [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本'],
+     ['desk/mine','我的协作任务'],['desk/issued','我发起的'],['desk/metrics','协作统计']],[
+      ['cooperation','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],
+        ['desk/notices','通知中心'],['desk/audit','操作审计']]]
+    ]);
+  group('ops','运营分析',[
+    ['journey','运营验收'],['policies','场景验收'],['outcomes','风险趋势与治理成效'],
+    ['portfolio','组织治理与客户报告'],['pilots','试点对照与验收'],['ops','流程统计']
+  ],[['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],
+    ['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']],[
+    ['management-reports','管理视图',[['value','价值驾驶舱'],['mssp','客户运营']]],
+    ['evaluation-tools','评测与准入',[['evaluation','评估中心'],['grading','AI 研判质量'],['assurance','AI 策略审核']]]
+  ]);
+  group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],['quality','同步质量'],['feeds','企业数据接入'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
     can('configure')&&['settings','连接设置'],can('configure')&&['management','Agent 与模型'],can('mcp')&&['mcp','MCP 管理'],['about','关于 TraceLens']],
     [can('configure')&&['management/models','模型管理'],team&&['identity/sessions','登录会话'],admin&&['identity/members','组织与成员'],
       admin&&['identity/roles','角色权限'],admin&&['identity/source','身份源配置'],admin&&state.tenant&&['identity/subscription','套餐与用量'],
@@ -59,17 +72,24 @@ export function navigation(state){
 
 // Search indexes only authorized features. Aliases add vocabulary, never routes.
 const aliases={
+  pilots:'评估 基线 试点验收 实测',
+  portfolio:'组织报告 部门 客户报表',
+  assurance:'策略准入 模型审核 退回 回放 误放行',
+  handover:'交接 评论 补证 外部回执',
+  feeds:'连接器 增量同步 复测报告 CMDB',
+  policies:'验收规则 例外 直接整改 风险接受',
+  relations:'关联工单 手工确认 证据链 跨班次 协作',
   outcomes:'管理报告 复发成因 整改 证据覆盖',
   home:'首页 主页 工作队列 dashboard',hub:'全局总览 运营大盘 风险概览',
   inbox:'待办中心 任务中心 todo 待处理','inbox/mine':'我的任务 本人办理 分配给我 我来办',
   'inbox/review':'我的审批 待我审批 待审核 复核','inbox/overdue':'超期 超时 过期',
   'inbox/soon':'临期 快到期 即将逾期','inbox/team':'团队队列 团队任务 负责人',
   'inbox/repairs':'待整改 工单 修复','inbox/evidence':'待补充证据 补充材料 回执',
-  desk:'协作任务 工单流转','desk/mine':'我的待办 个人协作 待办理','desk/issued':'我发起的任务 跟进',
+  desk:'团队协作 协作任务 工单流转','desk/mine':'我的待办 个人协作 待办理','desk/issued':'我发起的任务 跟进',
   'desk/review':'协作审批 审核','desk/notices':'站内通知 消息 提醒 未读 已读',
-  incidents:'安全事件 告警 incident',overview:'报警 alert',cases:'案例 案件 历史调查 case ip 域名',
+  incidents:'安全事件 告警 incident 事件中心',overview:'报警 alert',cases:'调查中心 案例 案件 历史调查 case ip 域名',
   ownership:'CMDB 组织 人员 负责人 归属 资产映射',
-  copilot:'调查问答 AI',assets:'资产清单 终端 主机 ip',chain:'攻击路径 资产调查',
+  copilot:'调查问答 AI',assets:'资产与风险 资产清单 终端 主机 ip',chain:'攻击路径 资产调查',
   vulns:'漏洞台账 cve 漏洞报告',repairs:'修复 工单 复测 ticket',exceptions:'豁免 风险接受',
   tickets:'回执 催办 升级 关联 企业工单 jira servicenow',
   integrations:'外部编号 jira 绑定',access:'权限 身份账号',cloud:'容器 kubernetes k8s',
@@ -81,13 +101,15 @@ const aliases={
 };
 const featureGroup=item=>item.path.startsWith('inbox/')?'统一待办':item.title;
 function featureIcon(item){
+  if(item.branch?.id==='intel')return 'intel';
+  if(item.path==='desk'||item.path.startsWith('desk/'))return 'desk';
   if(item.path==='hub')return 'overview';
   if(item.path==='inbox'||item.path.startsWith('inbox/'))return 'desk';
   return item.key;
 }
 const normalize=text=>text.normalize('NFKC').toLowerCase();
 function featureIndex(menu,favorites,recent){
-  const quick=['inbox/mine','cases','incidents','repairs','hub'];
+  const quick=['inbox/mine','cases','incidents','repairs','hub','desk/notices'];
   const paths=new Set([...favorites,...recent,...quick,...menu.features.keys()]);
   return [...paths].filter(path=>menu.features.has(path)).map(path=>{
     const item=menu.features.get(path),name=item.name;
@@ -329,9 +351,9 @@ export function createShell({state,api,modal,closeModal,toast}){
       notices.hidden=!menu.features.has('desk/notices');
       notices.classList.toggle('active',selected==='desk/notices');
     }
-    const actions=current?.key==='cases'&&current.path!=='cases'&&menu.investigate?
+    const actions=['copilot','agent','collab'].includes(current?.path)&&menu.investigate?
       `<button class="tl-link" data-action="tl-launch">${icon('plus')} 发起调查</button>`:
-      activeCase&&current?.key==='intel'?`<a class="tl-back" href="${esc(activeCase)}">← 返回调查</a>`:'';
+      activeCase&&['intel','knowledge'].includes(current?.branch?.id)?`<a class="tl-back" href="${esc(activeCase)}">← 返回调查</a>`:'';
     $('tl-context').innerHTML=desktop.matches?actions:'';
     const parent=current&&featureGroup(current);
     $('tl-crumb').innerHTML=current?`${parent===current.name?'':`<span>${parent}</span>${icon('chevron')}`}<strong>${current.name}</strong>`:'TraceLens';
@@ -731,15 +753,15 @@ export function createShell({state,api,modal,closeModal,toast}){
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>${{'status-investigating':'批量调整 · 调查中','status-closed':'批量调整 · 已归档','status-monitoring':'批量调整 · 持续观察',
           vuln_sync:'同步漏洞情报',vuln_intel:'导入漏洞情报',vuln_demo:'载入演练情报'}[x.action]||'状态调整'} · ${x.count} 条</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v4.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v5.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>
       <div class="actions">${badge('v'+state.version,'green')}${badge(state.account?'Team 私有部署':'Local 本地运行','outline')}</div>
-      <h2>可信 AI 安全运营平台</h2>
+      <h2>AI 驱动的企业安全运营与风险治理平台</h2>
       <p>从待办追溯原始证据，核对每次审批、回执、复测与复发记录。AI 建议保留引用，业务操作由获授权的人员确认。</p>
       <p>TraceLens 为独立的非官方项目，未获得 ThreatBook 官方背书。支持与已授权的 ThreatBook TDP 环境对接，产品名称仅用于说明兼容性。</p>
-      <div class="actions"><a href="#journey" class="button primary">运营验收</a><a href="#hub" class="button">运营概览</a><a href="#system" class="button">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/blob/v4.0.0/docs/README.md">使用文档 ↗</a></div></section>`;
+      <div class="actions"><a href="#journey" class="button primary">运营验收</a><a href="#pilots" class="button">试点对照</a><a href="#hub" class="button">运营概览</a><a href="#system" class="button">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/blob/v5.0.0/docs/README.md">使用文档 ↗</a></div></section>`;
   }
   async function launch(target='',mode='single'){
     if(!menu?.investigate)throw new Error('当前账号没有发起调查的权限。');

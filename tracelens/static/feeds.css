@@ -1,0 +1,77 @@
+#main:has(#fdv-board){padding-top:clamp(14px,2vh,24px)}
+#fdv-board,.fdv-stack,.fdv-channel,.fdv-empty,.fdv-contract,.fdv-links{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;align-content:start}
+#fdv-board{--fdv-pad:clamp(14px,1.3vw,24px);font-size:13px;color:var(--text);line-height:1.65;overflow-wrap:anywhere}
+#fdv-board :is(h1,h2,b,strong){color:var(--ink)}
+#fdv-board h1{font-size:clamp(22px,1.8vw,28px);letter-spacing:0}
+#fdv-board h2{font-size:16px}
+#fdv-board header p,.fdv-channel p,.fdv-channel dt,.fdv-empty p,.fdv-pager,.fdv-rows small{color:var(--muted)}
+#fdv-board .actions,.fdv-line,.fdv-counts,.fdv-totals,.fdv-channel i,#fdv-board a{display:flex;align-items:center;gap:8px;min-width:0}
+#fdv-board a{width:fit-content;gap:4px;font-weight:550}
+#fdv-board a .icon{width:14px;height:14px}
+.fdv-line,.fdv-counts,.fdv-totals{flex-wrap:wrap}
+.fdv-line{justify-content:space-between}
+.fdv-grid,.fdv-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fdv-columns{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);align-items:start}
+.fdv-stack,.fdv-channel{padding:var(--fdv-pad)}
+.fdv-channel{gap:10px;grid-template-rows:auto 1fr auto auto auto}
+.fdv-channel i{justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--positive-fill);color:var(--accent)}
+.fdv-ticket i{color:var(--blue);background:var(--above)}
+.fdv-retest i{color:var(--warn);background:var(--warning-fill)}
+.fdv-channel i .icon{width:20px;height:20px}
+.fdv-totals{padding-block:4px;gap:24px}
+.fdv-totals span{display:flex;align-items:center;gap:9px}
+.fdv-totals b{font-size:24px;font-weight:620}
+#fdv-board .fdv-warn{color:var(--warn)}
+.fdv-channel dl{display:grid;grid-template-columns:68px 1fr;gap:3px 8px;margin:0}
+.fdv-channel dd{margin:0}
+.fdv-channel .fdv-line:last-child,.fdv-pager{border-top:1px solid var(--edge);padding-top:12px}
+.fdv-channel .fdv-line:last-child{min-height:46px}
+.fdv-tools,.fdv-pager{padding:11px var(--fdv-pad)}
+.fdv-tools{border-bottom:1px solid var(--edge)}
+#fdv-filter{width:auto;min-height:33px;padding:5px 10px;font-size:13px}
+#fdv-board .fdv-tools button{border-radius:0;border-bottom:2px solid transparent;color:var(--muted);font-size:14px}
+#fdv-board .fdv-tools button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:650}
+.fdv-empty{justify-items:center;text-align:center;padding:clamp(35px,7vh,84px) 18px;gap:6px}
+.fdv-empty .icon{width:32px;height:32px;color:var(--muted);margin-bottom:5px}
+.fdv-empty b{font-size:15px}
+.fdv-rows{list-style:none;margin:0;padding:0}
+.fdv-rows li{display:grid;grid-template-columns:1.05fr 1fr 2.1fr minmax(94px,.65fr);gap:12px;align-items:center;padding:14px var(--fdv-pad)}
+.fdv-audit li{grid-template-columns:1fr 1fr 2.1fr}
+.fdv-rows li+li{border-top:1px solid var(--edge)}
+.fdv-rows li:hover{background:var(--desk-row)}
+.fdv-rows small{display:block}
+.fdv-rows details{font-size:12px}
+.fdv-rows summary{color:var(--accent);width:fit-content}
+.fdv-links{gap:4px}
+.fdv-counts{gap:6px 18px}
+.fdv-counts b{font-size:16px}
+.fdv-preview{max-height:46vh;overflow:auto;border:1px solid var(--edge);border-radius:8px}
+#fdv-board .field{gap:5px;min-width:0}
+#fdv-file{width:auto;min-width:0;max-width:100%;padding:8px;font-size:12px}
+#fdv-content,.fdv-contract code{font:13px/1.65 var(--mono);white-space:pre-wrap}
+#fdv-content{resize:vertical}
+.fdv-contract{gap:9px}
+.fdv-contract code,.fdv-error,.fdv-notice{border-radius:8px;background:var(--inset);padding:12px 15px}
+.fdv-error{background:var(--danger-fill);color:var(--critical)}
+.fdv-error:empty{display:none}
+.fdv-notice{color:var(--warn);background:var(--warning-fill)}
+@media(max-width:1200px){
+  .fdv-grid{gap:9px}
+  #fdv-board .fdv-channel h2{font-size:14px}
+  #fdv-board .fdv-channel i{width:26px;height:26px}
+  #fdv-board .fdv-channel .actions,.fdv-channel .fdv-line{gap:5px}
+  .fdv-channel .fdv-line:last-child{min-height:68px;align-content:space-between}
+  .fdv-channel .fdv-line:last-child .actions{flex-basis:100%}
+  .fdv-totals{gap:12px}
+  .fdv-totals b{font-size:21px}
+}
+@media(max-width:900px){
+  .fdv-columns,.fdv-grid{grid-template-columns:minmax(0,1fr)}
+  .fdv-channel .fdv-line:last-child{min-height:unset}
+  .fdv-channel .fdv-line:last-child .actions{flex-basis:auto}
+  .fdv-rows li{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fdv-audit li>div:last-child{grid-column:1/-1}
+}
+@media(max-width:530px){
+  .fdv-rows li{grid-template-columns:minmax(0,1fr)}
+}

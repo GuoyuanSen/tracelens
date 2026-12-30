@@ -16,7 +16,7 @@ const size=10;
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 const seconds=n=>Number.isSafeInteger(n)&&n>=0&&Number.isFinite(new Date(n*1000).getTime());
 const text=s=>typeof s==='string'&&s.trim();
-const workspace=s=>JSON.stringify([s.tenant,s.org,s.org_id,s.session,s.account,s.identity.actor,s.identity.scope,
+const workspace=s=>JSON.stringify([s.tenant,s.org,s.org_id,s.session,s.token,s.account,s.identity.actor,s.identity.scope,s.identity.team,
   s.identity.admin,s.identity.lead,s.identity.roles,s.permissions,s.config.mode,s.config.tdp_url,s.config.instance,s.config.offline]);
 const defaults=(filter='all')=>({filter,q:'',kind:'',priority:'',order:'rank',page:1,selected:'',scroll:0});
 const filterHash=filter=>filter==='all'?'#inbox':'#inbox/'+filter;
@@ -35,7 +35,7 @@ function validate(state,data){
   for(const item of data.items){
     if(!validId(item?.id)||ids.has(item.id)||!validId(item.source_id)||!text(item.kind)||!Object.hasOwn(sources,item.kind)||
         !text(item.priority)||!Object.hasOwn(priorities,item.priority)||!text(item.title)||!text(item.status)||
-        !seconds(item.due)||!seconds(item.updated)||!Array.isArray(item.filters)||!item.filters.includes('all')||
+        !seconds(item.due)||!seconds(item.updated)||item.risk!=null&&typeof item.risk!=='string'||!Array.isArray(item.filters)||!item.filters.includes('all')||
         !item.filters.every(f=>text(f)&&Object.hasOwn(filters,f))||
         item.facts!=null&&(!Array.isArray(item.facts)||!item.facts.every(f=>text(f?.label)&&
           (typeof f.value==='string'||Number.isFinite(f.value)))))throw Error(invalid);
@@ -43,14 +43,33 @@ function validate(state,data){
   }
 }
 
-function remaining(due,now){
-  if(!due)return '截止时间未知';
+export function remaining(due,now){
+  if(!due||!seconds(due)||!seconds(now))return '截止时间未知';
   const delta=due-now,abs=Math.abs(delta);
-  if(!delta)return '现在到期';
+  if(!delta)return '已到期';
   const days=Math.floor(abs/86400),hours=Math.floor(abs%86400/3600),minutes=Math.floor(abs%3600/60);
   const span=days?days+' 天'+(hours?' '+hours+' 小时':''):hours?hours+' 小时'+(minutes?' '+minutes+' 分':''):
     minutes?minutes+' 分钟':'不足 1 分钟';
   return (delta<0?'逾期 ':'剩余 ')+span;
+}
+// Home and Inbox use the same authorized projection, including the server clock.
+// Never infer a risk outcome from priority, elapsed time or workflow completion.
+export function briefing(item,readOnly){
+  const {kind,source_id:id,assignee,filters}=item;
+  const task=kind==='desk'||kind==='approval';
+  const number=item.facts?.find(f=>f?.label==='当前轮次')?.value;
+  const round=/^[1-9]\d{0,8}$/.test(number)?'第 '+number+' 轮':'';
+  const code=task?'TL-'+id.slice(0,7).toUpperCase():'#'+id.slice(0,8);
+  const suffix=' · '+id.slice(0,8);
+  const title=item.title?.endsWith(suffix)?item.title.slice(0,-suffix.length):item.title||'未命名事项';
+  const person=assignee||(item.status==='待领取'?'待领取':filters.includes('mine')&&!readOnly?'本人':'待核对');
+  const risk=item.risk||({
+    approval:'审批结果不代表风险已解除',supplement:'补证后仍需独立复测',recurrence:'疑似复发，尚待人工确认',
+    integration:'回执读取失败，执行结果未知',incident:'事件影响范围待核实'
+  })[kind];
+  const judgment=risk||item.reason||item.summary||'请在原记录中核对依据。';
+  const step=readOnly?'查阅记录':item.action||'核对当前状态与处理记录';
+  return {title,code,round,person,judgment,step,reason:risk?item.reason:'',type:sources[kind]?.[0]||'待办'};
 }
 function deadline(item,now){
   const tone=item.filters.includes('overdue')?'late':item.filters.includes('soon')?'soon':'';
@@ -62,7 +81,7 @@ function matches(items,view){
   const result=items.filter(i=>{
     if(!i.filters.includes(view.filter)||view.kind&&i.kind!==view.kind||view.priority&&i.priority!==view.priority)return false;
     if(!view.q)return true;
-    const searchable=normalize([i.title,i.summary,i.status,i.owner,i.assignee,i.source_id,i.id,i.reason,i.action,
+    const searchable=normalize([i.title,i.summary,i.status,i.owner,i.assignee,i.source_id,i.id,i.reason,i.risk,i.action,
       sources[i.kind][0],...(i.facts||[]).map(f=>f.value)].join(' '));
     return terms.every(term=>searchable.includes(term));
   });
@@ -84,7 +103,12 @@ function toolbar(data,view,team,readOnly,offline){
   });
   return `<div class="ibx-head"><div class="actions"><h1>统一待办</h1>
       ${data.demo?badge('合成演练','orange'):offline?badge('离线','outline'):''}${readOnly?badge('只读','outline'):''}</div>
-    <div class="actions"><small title="${esc(stamp(data.now))}">${new Date(data.now*1000).toLocaleTimeString('zh-CN',{hour12:false})} 更新</small>
+    <div class="ibx-scope">当前来源 · 获授权的未完成事项，分类可重叠，请以「全部」为准</div>
+    <div class="actions"><details class="ibx-about"><summary>计数说明</summary><div>
+      <p>每条待办在「全部」中只计一次。我的待办仅含本人需办理的事项，待审批仅含待本人表决的事项。即将到期指未来 24 小时。</p>
+      <p>发起人的工单与本轮回执合计一项。补证请求按独立期限另列，办理期间只计一次待补证。协作记录含历史任务，不能与待办相加。</p>
+      <p>分类计数以本次载入为准，搜索和条件筛选只改变下方队列。空队列不代表没有风险。</p>
+    </div></details><small title="${esc(stamp(data.now))}">${new Date(data.now*1000).toLocaleTimeString('zh-CN',{hour12:false})} 更新</small>
       <button type="button" class="button small" data-action="ibx-refresh">${icon('refresh')} 刷新</button></div></div>
     ${notices.length?`<details class="ibx-gaps"><summary>${data.truncated?'待办已截断，查看范围说明':'部分数据暂时无法核实'}</summary>
       <ul>${notices.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></details>`:''}
@@ -103,19 +127,18 @@ function toolbar(data,view,team,readOnly,offline){
         <div class="ibx-line"><h2>待办队列 <small id="ibx-count" role="status"></small></h2>${select('order','排序方式',ordering,view.order)}</div>
         <div id="ibx-list"></div><div id="ibx-pages"></div>
       </section>
-      <section id="ibx-detail" class="panel" tabindex="-1" aria-label="待办详情"></section>
+      <section id="ibx-detail" class="panel" tabindex="-1" aria-label="待办详情" aria-live="polite"></section>
     </div>`;
 }
 
-function row(item,now,active){
-  const {id,title,priority,status,kind,assignee}=item;
-  const suffix=' · '+item.source_id.slice(0,8);
-  const compact=title.endsWith(suffix)&&text(item.action);
-  const label=compact?title.slice(0,-suffix.length):sources[kind][0];
-  return `<button type="button" class="ibx-row" data-action="ibx-select" data-id="${id}" aria-pressed="${active}" aria-controls="ibx-detail" aria-keyshortcuts="ArrowDown ArrowUp ArrowRight">
+function row(item,now,active,readOnly){
+  const {id,priority,status}=item;
+  const {title,round,code,person}=briefing(item,readOnly);
+  const meta=[status,round,person].filter(Boolean).join(' · ');
+  return `<button type="button" class="ibx-row" data-action="ibx-select" data-id="${id}" aria-pressed="${active}" tabindex="${active?0:-1}" aria-controls="ibx-detail" aria-keyshortcuts="ArrowDown ArrowUp ArrowRight Home End">
     <span class="ibx-rank" data-rank="${esc(priority)}">${priorities[priority]}</span>
-    <span class="ibx-copy"><strong>${esc(compact?item.action:title)}</strong><span>${esc(label)} · ${esc(status)}${assignee?' · '+esc(assignee):''}</span></span>
-    <span class="ibx-time">${deadline(item,now)}<small>#${item.source_id.slice(0,8)}</small></span>${icon('chevron')}
+    <span class="ibx-copy"><strong>${esc(title)}</strong><span>${esc(meta)}</span></span>
+    <span class="ibx-time">${deadline(item,now)}<small>${code}</small></span>${icon('chevron')}
   </button>`;
 }
 
@@ -132,7 +155,7 @@ function actions(item,board,readOnly){
   if(kind==='supplement'){
     const original=board.items.find(i=>i.kind==='repair'&&i.path===item.order_path&&i.path==='repairs/detail/'+i.source_id);
     const handle=!readOnly&&text(response)&&Object.hasOwn(responses,response)?
-      `<button type="button" class="button primary" data-action="handle-supplement" data-order="${id}">${responses[response]}${icon('arrow')}</button>`:'';
+      `<button type="button" class="button ${response==='cancel'?'stop':'primary'}" data-action="handle-supplement" data-order="${id}">${responses[response]}${icon('arrow')}</button>`:'';
     return handle+(original?link(original.path,'查看原工单',false):'');
   }
   return link(path,(readOnly?'查看':'前往')+label)+(!readOnly&&kind==='repair'&&item.owner===board.actor&&item.supplement===true?
@@ -145,29 +168,42 @@ function factValue(f){
   return f.value;
 }
 function detail(item,board,readOnly){
-  const {kind,status,priority,summary,action,reason,owner,assignee}=item;
+  const {status,priority,summary,owner}=item;
+  const {title,code,round,person,type,judgment,step,reason}=briefing(item,readOnly);
+  const facts=(item.facts||[]).filter(f=>!round||f.label!=='当前轮次');
+  const source=item.kind==='supplement'?'补证期限':item.kind==='exception'?'有效期至':'截止';
   return `<div class="ibx-line tl-record-head">
-      <div class="ibx-type">${icon('desk')}${sources[kind][0]} <span class="ibx-rank" data-rank="${esc(priority)}">${priorities[priority]}</span></div>
+      <div class="ibx-type">${icon('desk')}${type} <span class="ibx-rank" data-rank="${esc(priority)}">${priorities[priority]}</span></div>
       ${badge(status,'blue')}
     </div>
     <div class="ibx-body">
-      <h2>${esc(item.title)}</h2>
-      <div class="ibx-deadline tl-record-meta">${icon('clock')}${deadline(item,board.now)}${item.due?`<small>${esc(stamp(item.due))} 截止</small>`:''}</div>
+      <div class="ibx-subject"><h2 id="ibx-subject">${esc(title)}</h2><span>${code}</span></div>
+      <div class="ibx-people">${round?`<b>${round}</b>`:''}<span>经办人　${esc(person)}</span><span>发起人　${esc(owner||'未知')}</span></div>
+      <div class="ibx-deadline tl-record-meta">${icon('clock')}${deadline(item,board.now)}${item.due?`<small>${source}　${esc(stamp(item.due))}</small>`:''}</div>
+      <div class="ibx-assessment">
+        <h3>${item.risk?'风险结论':'当前判断'}</h3>
+        <strong>${esc(judgment)}</strong>
+        ${reason?`<p class="ibx-reason">${esc(reason)}</p>`:''}
+      </div>
       <div class="ibx-next">
-        <h3>下一步</h3><p>${esc(action||'核对当前状态与处理记录。')}</p>
-        ${reason?`<p class="ibx-reason">${icon('alert')}<span>${esc(reason)}</span></p>`:''}
+        <h3>下一步</h3><p>${esc(step)}</p>
         <div class="actions tl-record-actions">${actions(item,board,readOnly)}</div>
       </div>
       <h3>证据与处理记录</h3>
       ${summary?`<p class="ibx-summary">${esc(summary)}</p>`:''}
       <dl class="ibx-facts">
-        ${(item.facts||[]).map(f=>`<div><dt>${esc(f.label)}</dt><dd>${esc(factValue(f))}</dd></div>`).join('')}
+        ${facts.map(f=>`<div><dt>${esc(f.label)}</dt><dd>${esc(factValue(f))}</dd></div>`).join('')}
         <div><dt>最近更新</dt><dd>${esc(stamp(item.updated))}</dd></div>
-        <div><dt>经办人</dt><dd>${esc(assignee||'未知')}</dd></div>
-        <div><dt>负责人</dt><dd>${esc(owner||'未知')}</dd></div>
         <div><dt>业务编号</dt><dd class="ibx-id">${item.source_id}</dd></div>
       </dl>
     </div>`;
+}
+
+// The handoff dialog can outlive a selection while its preview is loading.
+// Bind actions to the actual rendered button, never a title, row index or URL.
+const handoffs=new WeakMap();
+export function inboxSelection(button){
+  return handoffs.get(button)?.();
 }
 
 export function createInbox({state,api,toast,route}){
@@ -203,12 +239,12 @@ export function createInbox({state,api,toast,route}){
     box.hidden=!message;
     box.textContent=message;
   }
-  function paint(){
+  function paint(missing=false){
     const total=results.length,pages=Math.ceil(total/size);
     const selected=results.findIndex(i=>i.id===view.selected);
     view.page=selected>=0?Math.floor(selected/size)+1:Math.max(1,Math.min(view.page,pages));
     const start=(view.page-1)*size,rows=results.slice(start,start+size);
-    const active=results[selected]||rows[0];
+    const active=missing?null:results[selected]||rows[0];
     view.selected=active?.id||'';
     const list=find('#ibx-list'),pager=find('#ibx-pages'),pane=find('#ibx-detail');
     find('#ibx-count').textContent=total+' 项';
@@ -225,13 +261,23 @@ export function createInbox({state,api,toast,route}){
           view.filter!=='all'?'<a class="button" href="#inbox">查看全部待办</a>':'<a class="button" href="#home">返回工作台</a>'}</div>`;
       return;
     }
-    list.innerHTML=rows.map(i=>row(i,board.now,i.id===active.id)).join('');
+    list.innerHTML=rows.map(i=>row(i,board.now,i===active,readOnly)).join('');
     pager.innerHTML=`<small>第 ${start+1}–${start+rows.length} 项</small>
       <div class="actions"><button type="button" class="button small" data-action="ibx-prev" ${view.page===1?'disabled':''}>上一页</button>
       <span>${view.page} / ${pages}</span><button type="button" class="button small" data-action="ibx-next" ${view.page===pages?'disabled':''}>下一页</button></div>`;
-    pane.innerHTML=detail(active,board,readOnly);
     pane.scrollTop=0;
     list.scrollTop=view.scroll;
+    if(!active){
+      pane.innerHTML='<div class="ibx-empty"><h3>请重新选择待办</h3><p>原事项已移出队列，未切换到其他对象。</p></div>';
+      find('.ibx-row').tabIndex=0;
+      return;
+    }
+    pane.innerHTML=detail(active,board,readOnly);
+    const n=epoch;
+    for(const button of pane.querySelectorAll('[data-order]')){
+      handoffs.set(button,()=>button.isConnected&&root?.contains(button)&&current(n)&&
+        view.selected===active.id&&!readOnly?active:null);
+    }
     const target=find('.ibx-row[aria-pressed=true]');
     const offset=target.getBoundingClientRect().top-list.getBoundingClientRect().top;
     if(offset<0)list.scrollTop+=offset;
@@ -287,28 +333,42 @@ export function createInbox({state,api,toast,route}){
     }
   }
   function bind(n){
-    const form=find('#ibx-filter');
+    const form=find('#ibx-filter'),about=find('.ibx-about');
+    about.onkeydown=e=>{
+      if(e.key==='Escape'){about.open=false;about.querySelector('summary').focus()}
+    };
+    about.onfocusout=e=>{if(!about.contains(e.relatedTarget))about.open=false};
     const search=()=>{if(current(n))submit(form,Object.fromEntries(new FormData(form)))};
     form.oninput=e=>{if(e.target.name==='q'&&!e.isComposing)search()};
     form.oncompositionend=search;
     form.onchange=e=>{if(e.target.tagName==='SELECT')search()};
     find('[name=order]').onchange=search;
     root.addEventListener('click',e=>{
-      if(!current(n)){e.preventDefault();e.stopPropagation();return}
+      const button=e.target.closest('[data-order]');
+      if(!current(n)||button&&inboxSelection(button)?.source_id!==button.dataset.order){e.preventDefault();e.stopPropagation();return}
       const tab=e.target.closest('[data-filter]');
       if(tab?.getAttribute('href')===hash){e.preventDefault();form.elements.q.focus()}
     },true);
+    form.elements.q.onkeydown=e=>{
+      if(e.key==='ArrowDown'&&!e.isComposing&&current(n)){
+        e.preventDefault();
+        find('.ibx-row[tabindex="0"]')?.focus();
+      }
+    };
     find('#ibx-detail').onkeydown=e=>{
       if(e.key==='ArrowLeft'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&current(n)){
         e.preventDefault();
-        find('.ibx-row[aria-pressed=true]').focus({preventScroll:true});
+        find('.ibx-row[tabindex="0"]')?.focus({preventScroll:true});
       }
     };
     find('#ibx-list').onkeydown=e=>{
       const button=e.target.closest('.ibx-row');
       if(!button||e.altKey||e.ctrlKey||e.metaKey||!current(n))return;
       const index=results.findIndex(i=>i.id===button.dataset.id);
-      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(e.key==='Home'||e.key==='End'){
+        e.preventDefault();
+        choose(e.key==='Home'?results[0]:results.at(-1));
+      }else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
         e.preventDefault();
         choose(results[index+(e.key==='ArrowDown'?1:-1)]);
       }else if(e.key==='ArrowRight'){
@@ -352,10 +412,10 @@ export function createInbox({state,api,toast,route}){
     root.innerHTML=toolbar(data,view,team,readOnly,state.config.offline||data.scope==='local://offline');
     document.getElementById('main').replaceChildren(root);
     if(missing){
-      notice('原待办已不在当前队列中，可能已处理、状态改变或不可见。'+(results.length?'已定位到本页首项。':''));
+      notice('原待办已不在当前队列中，可能已处理、状态改变或不可见。');
       replaceHash(filterHash(view.filter));
     }
-    paint();
+    paint(missing);
     bind(n);
     if(resume?.id&&resume.id===view.selected&&!missing){
       find('#ibx-detail').scrollTop=resume.offset;

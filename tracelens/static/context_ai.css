@@ -111,3 +111,44 @@
   #cai-dialog :is(.cai-chips,.cai-context h3) {display:none}
   #cai-dialog :is(header,.cai-context,.cai-footer) {padding-block:5px}
 }
+
+/* Record values, rule assessments and the unsubmitted draft have distinct surfaces. */
+.cai-brief,.cai-draft {
+  display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:14px;
+  border:1px solid var(--edge);border-radius:10px;background:var(--inset);font-size:13px;
+}
+.cai-brief h4 {display:flex;align-items:center;gap:7px}
+#cai-dialog .cai-brief h4 .icon {width:17px;height:17px;color:var(--accent)}
+.cai-fact {display:grid;grid-template-columns:64px 1fr;gap:10px;padding:5px 0}
+.cai-fact dt {color:var(--muted)}
+.cai-fact[data-fact=risk] dd {font-weight:600;color:var(--ink)}
+.cai-fact[data-fact=human] {border-top:1px dashed var(--edge);margin-top:5px;padding-top:9px}
+.cai-tags {display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+.cai-tags a {
+  border:1px solid var(--teal-edge);color:var(--accent);border-radius:5px;
+  font-size:11px;line-height:18px;font-weight:600;min-width:24px;text-align:center;background:var(--panel);
+}
+.cai-tags a:hover {background:var(--positive-fill)}
+.cai-fields {background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:0 11px}
+.cai-fields summary {font-weight:600;line-height:22px;color:var(--ink);padding:10px 0}
+.cai-fields summary small {float:right}
+.cai-grid {
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;border-top:1px solid var(--edge);
+  align-items:start;padding:9px 0;line-height:1.5;
+}
+.cai-grid strong,.cai-grid small,.cai-fields>small {display:block}
+.cai-grid .cai-tags {margin-top:4px}
+.cai-fields>small {padding-bottom:10px}
+#cai-dialog .cai-grid .cai-mark {color:var(--warn);font-weight:550}
+.cai-legend {color:var(--muted);font-size:12px}
+.cai-draft {border-color:var(--teal-edge);background:var(--positive-fill)}
+.cai-draft .button,.cai-refs .button {flex:none}
+.cai-draft p {font-size:14px;color:var(--ink)}
+@media (max-width:540px){
+  .cai-brief,.cai-draft {padding:11px}
+  .cai-grid {grid-template-columns:1fr 1fr;gap:4px 12px}
+  .cai-grid>div {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  .cai-grid .cai-tags {margin-top:0}
+  .cai-legend b:first-child,.cai-refs h4 small,#cai-dialog header span {display:none}
+  .cai-tags a {line-height:22px}
+}

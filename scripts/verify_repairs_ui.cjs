@@ -219,6 +219,9 @@ async function verify(page){
   await click('#main .rp-receipt');await see('[data-action=dk-submit]');
   assert.doesNotMatch(await el('#main').innerText(),/synthetic-01|CVE-2099|192\.0\.2/);
   await click('[data-action=dk-submit]');
+  const subject=await el('#dk-act .dk-confirm-subject').innerText();
+  assert.ok(subject.includes(actor())&&subject.includes(items[0].goal)&&subject.includes('第 1 轮'));
+  assert.doesNotMatch(subject,/undefined|synthetic-01|CVE-2099|192\.0\.2/);
   await el('#dk-act [name=performed]').fill(local(now-150));await el('#dk-act [name=note]').fill('合成回执');
   await click('#dk-act [type=submit]');await page.waitForURL('**/#repairs'+target);
   await see('#rp-verify');assert.equal(count('act'),1);

@@ -34,11 +34,19 @@ function checkResult(data,mode){
       timeline.some(e=>!time(e.at)||!validPath(e.path)||!e.title||(mode!=='records'&&e.path)))throw Error(invalid);
 }
 
-function field(key,title,options,hint){
-  return `<div class="jrv-field"><label for="jrv-${key}">${title}</label>
-    <input id="jrv-${key}" name="${key}" list="jrv-pick-${key}" autocomplete="off" spellcheck="false"
-      maxlength="32" pattern="[a-f0-9]{32}" placeholder="${hint}" title="32 位小写原始编号">
-    <datalist id="jrv-pick-${key}">${options.map(o=>`<option value="${o.id}">${stamp(o.at)}${o.case_id?' · 档案 '+o.case_id.slice(0,8):''}</option>`).join('')}</datalist></div>`;
+const shortStamp=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const pickLabels={run_id:'剧本执行',order_id:'整改工单',case_id:'调查档案'};
+function picker(key,items){
+  const title=pickLabels[key];
+  return `<label class="jrv-field"><span>${title}</span>
+    <select data-pick="${key}" id="jrv-pick-${key}">
+      <option value="">${items.length?'选择'+title:'暂无近期'+title}</option>
+      ${items.map(o=>`<option value="${o.id}">${shortStamp.format(new Date(o.at*1000))} · #${o.id.slice(0,8)}</option>`).join('')}
+    </select></label>`;
+}
+function field(key,title){
+  return `<label class="jrv-field"><span>${title}</span><input id="jrv-${key}" name="${key}"
+    autocomplete="off" spellcheck="false" maxlength="32" pattern="[a-f0-9]{32}" placeholder="32 位小写记录编号"></label>`;
 }
 
 function entry(board){
@@ -49,18 +57,17 @@ function entry(board){
   const {recent}=board;
   return `<div class="page-heading"><div><div class="actions"><h1>运营验收</h1>
       ${badge(board.demo?'合成演练台账':board.scope==='local://offline'?'本机离线库':'授权工作区',board.demo?'orange':'blue')}</div>
-      <p class="subtitle">按当前账号和来源核对已有记录。只读关联仅在本页有效，不会修改审批、工单或报告。</p></div>
-    <button type="button" class="button" data-action="jrv-refresh">${icon('refresh')} 刷新来源</button></div>
+      <p class="subtitle">按当前账号和来源核对已有记录。可使用已确认的证据关系或临时选择记录。直接整改和风险例外请按场景验收。</p></div>
+    <div class="actions"><a class="button" href="#policies">按场景验收</a><a class="button" href="#relations">证据关联与交接</a>
+    <button type="button" class="button" data-action="jrv-refresh">${icon('refresh')} 刷新来源</button></div></div>
     <section class="panel jrv-entry" aria-labelledby="jrv-title">
       <header><h2 id="jrv-title">${icon('search')} 选择验收对象</h2>
-        <small>可从最近 20 条中选择，或粘贴详情地址中的完整编号</small></header>
+        <small>按时间与短编号选择最近记录，单项也可核对</small></header>
       <form id="jrv-query">
-        ${field('run_id','剧本执行 ID',recent.run_id,'含核查和审批的执行')}
-        ${field('order_id','整改工单 ID',recent.order_id,'核对同一资产的整改')}
-        ${field('case_id','调查档案 ID',recent.case_id,'默认取剧本起点档案')}
+        ${Object.keys(pickLabels).map(k=>picker(k,recent[k])).join('')}
         <button type="submit" class="button primary">${icon('shield')} 只读核对</button>
-        <details><summary>使用复发记录 ID</summary>
-          ${field('recurrence_id','复发记录 ID',[],'可替代工单 ID')}</details>
+        <details><summary>使用完整编号或复发记录</summary>
+          <div class="jrv-manual">${Object.entries({...pickLabels,recurrence_id:'复发记录'}).map(([k,t])=>field(k,t)).join('')}</div></details>
       </form>
       <div class="jrv-demo">${icon('playbooks')} <strong>独立演练</strong>
         ${Object.entries(samples).map(([k,v])=>`<button class="button small" type="button" data-action="jrv-sample" data-sample="${k}">${v} ${icon('arrow')}</button>`).join('')}
@@ -98,15 +105,26 @@ function report(data){
   const done=steps.filter(s=>s.state==='ok').length;
   const confirmed=data.outcome==='confirmed';
   const next=gap?gap.next:confirmed?'为重新打开的漏洞跟进整改':'保留报告原件，继续跟进后续观测';
-  const status=complete?confirmed?'过程证据齐全，已确认复发':'过程证据齐全':'首个断点 · '+esc(gap.title);
-  return `<section class="panel jrv-summary" data-alert="${!!gap||confirmed}">
-    <div class="jrv-count"><strong>${done}</strong> / 8<small>已串联</small></div>
-    <div><div class="actions">${badge(data.source,mode!=='records'||data.demo?'orange':'blue')}<h2>${status}</h2></div>
-      <p>${mode==='records'?link(gap?.path||data.follow_up,next)||esc(next):'模拟下一步 · '+esc(next)}</p>
-      <small>${mode==='records'?'仅核对记录完整性，不能证明报告原件真实或风险已经消除。':'票决和处置均为合成情景，不产生真实整改或审批。'} · ${stamp(data.now)}</small>
+  const [risk,tone]=confirmed?['已确认复发 · 需重新整改','danger']:
+    gap?[gap.key==='follow'?'后续风险待核实':'风险待核实 · 暂不能验收','pending']:
+    data.outcome==='dismissed'?['本次复发已排除 · 继续观察','clear']:
+    data.outcome==='clear'?['最新报告未见受影响 · 继续观察','clear']:['风险待核实','pending'];
+  return `<section class="panel jrv-summary" data-risk="${tone}">
+    <div class="jrv-verdict">
+      <div class="actions"><h2>${risk}</h2>${badge(data.source,mode!=='records'||data.demo?'orange':'blue')}</div>
+      <p>${esc((confirmed?steps.at(-1):gap||steps.at(-1)).reason)}</p>
+      <div class="jrv-next-action">${mode==='records'?link(gap?.path||data.follow_up,next)||esc(next):'模拟下一步 · '+esc(next)}</div>
     </div>
-    ${data.can_export?`<button class="button" type="button" data-action="jrv-export">${icon('download')} 下载脱敏清单</button>`:
-      '<small>当前账号无导出权限</small>'}</section>
+    <div class="jrv-coverage">
+      <strong>${gap?'首个断点 · '+esc(gap.title):'上轮流程已核对'}</strong>
+      <span>证据已核对 ${done} / 8</span>
+      <div class="jrv-meter">${steps.map(s=>`<i data-state="${s.state}"></i>`).join('')}</div>
+    </div>
+    <div class="jrv-tools">
+    ${data.can_export?`<button class="button small" type="button" data-action="jrv-export">${icon('download')} 下载脱敏清单</button>`:
+      '<small>当前账号无导出权限</small>'}</div>
+    <small class="jrv-boundary">${mode==='records'?'仅核对记录，不能证明原件真实或风险已消除。':'合成情景，不产生真实整改或审批。'} · ${stamp(data.now)}</small>
+    </section>
     <div class="jrv-grid"><section class="panel"><div class="panel-header">
         <h2>${icon('desk')} 验收依据</h2>
         ${gap?'<button class="button small" type="button" data-action="jrv-filter" aria-pressed="false">只看缺口</button>':''}
@@ -159,8 +177,9 @@ export function createJourney({state,api,toast,route}){
     destroy();
     hash=location.hash;
     const field=section==='order'?'order_id':section==='run'?'run_id':'';
+    const relation=section==='relation'&&record.test(id)&&hash==='#journey/relation/'+id;
     const linked=field&&record.test(id)&&hash==='#journey/'+section+'/'+id;
-    if(page!=='journey'||(hash!=='#journey'&&!linked))throw Error('请从运营分析重新打开运营验收。');
+    if(page!=='journey'||(hash!=='#journey'&&!linked&&!relation))throw Error('请从运营分析重新打开运营验收。');
     const token=epoch;
     version=state.routeVersion;
     workspace=context(state);
@@ -174,18 +193,58 @@ export function createJourney({state,api,toast,route}){
     root.innerHTML=entry(board);
     output=root.querySelector('#jrv-output');
     const form=root.querySelector('form');
-    form.oninput=reset;
-    form.querySelector('details').ontoggle=e=>{
-      if(!e.target.open&&form.elements.recurrence_id.value&&root?.contains(form)){
-        form.elements.recurrence_id.value='';
-        reset();
+    function syncPicker(key){
+      const select=form.querySelector('[data-pick="'+key+'"]');
+      const value=form.elements[key].value;
+      if(!select)return;
+      select.querySelector('[data-extra]')?.remove();
+      if(record.test(value)&&!board.recent[key].some(o=>o.id===value)){
+        const extra=new Option('指定记录 · #'+value.slice(0,8),value);
+        extra.dataset.extra='true';select.add(extra);
       }
+      select.value=record.test(value)?value:'';
+    }
+    function detach(){
+      if(hash.startsWith('#journey/relation/')){
+        hash='#journey';
+        history.replaceState(history.state,'',hash);
+        root.querySelector('.jrv-bound')?.remove();
+      }
+    }
+    form.detachRelation=detach;
+    form.applyRelation=link=>{
+      if(!Number.isSafeInteger(link?.version)||link.version<1||!link.selection||!Object.keys(link.selection).length)throw Error(invalid);
+      for(const [key,value] of Object.entries(link.selection)){
+        if(!Object.hasOwn(pickLabels,key)||!record.test(value))throw Error(invalid);
+        form.elements[key].value=value;
+        syncPicker(key);
+      }
+      const label=document.createElement('p');
+      label.className='jrv-bound';
+      label.textContent='已重新核验本人保存的关联 · 版本 '+link.version+'　修改选项后仅作临时核对';
+      root.querySelector('.jrv-bound')?.remove();
+      form.before(label);
+    };
+    form.oninput=e=>{
+      if(!current(epoch))return;
+      detach();
+      const key=e.target.dataset.pick;
+      if(key)form.elements[key].value=e.target.value;
+      if(e.target.name)syncPicker(e.target.name);
+      reset();
+    };
+    form.querySelector('details').ontoggle=e=>{
+      if(!root?.contains(form)||e.target.open)return;
+      const hidden=[...form.querySelectorAll('input')].some(input=>input.value&&
+        (input.name==='recurrence_id'||!record.test(input.value)));
+      if(hidden)e.target.open=true;
     };
     root.onclick=e=>{if(e.target.closest('a')&&!current(epoch))e.preventDefault()};
     reset();
     document.getElementById('main').replaceChildren(root);
+    if(relation)return request({relation_id:id});
     if(linked){
-      form.elements[field].value=id;
+      form.elements[field].value=id;syncPicker(field);
       await request({[field]:id});
     }
   }
@@ -209,6 +268,7 @@ export function createJourney({state,api,toast,route}){
         return;
       }
       checkResult(data,mode);
+      if(ids.relation_id)root.querySelector('form').applyRelation(data.linked);
       selection=ids;result=data;
       output.innerHTML=report(data);
     }catch(error){
@@ -223,7 +283,9 @@ export function createJourney({state,api,toast,route}){
       case 'jrv-refresh':return route();
       case 'jrv-sample':
         if(Object.hasOwn(samples,button.dataset.sample)){
+          root.querySelector('form').detachRelation();
           root.querySelector('form').reset();
+          root.querySelectorAll('option[data-extra]').forEach(o=>o.remove());
           return request({sample:button.dataset.sample});
         }
         break;
@@ -241,10 +303,11 @@ export function createJourney({state,api,toast,route}){
   }
   async function submit(form,values){
     if(form.id!=='jrv-query'||!root?.contains(form)||!current(epoch))return;
+    if(hash.startsWith('#journey/relation/'))return request({relation_id:hash.split('/')[2]});
     const ids=Object.fromEntries(Object.entries(values).filter(([,v])=>v));
     if(!Object.keys(ids).length){
       reset();
-      form.elements.run_id.focus();
+      form.querySelector('[data-pick=run_id]').focus();
       toast('请至少选择一条记录，或在下方运行独立演练。',true);
       return;
     }

@@ -135,6 +135,9 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1', 0), Handler
     await click('#vl-drawer [data-action="vl-close"]');
     await click('[data-action="live-mode"]');
     await page.waitForURL(base + '/#home');
+    await el('.tl-demos').first().waitFor({state:'attached'});
+    const help=el('.wb-help:not([open]) > summary');
+    if(await help.count())await help.click();
     await show('[data-action="ic-demo"]');
     const empty = await response('assets', () => page.goto(base + '/' + detail));
     assert.equal(empty.scope, 'local://offline');

@@ -226,6 +226,28 @@ export function createEvaluationUI({api,state,modal,closeModal,toast,route}){
       return variants();
     }
     if((view==='review'&&!id)||!key)return put(dashboard(data));
+    // An approved playbook can be opened before the asynchronous run has finished.
+    // Only fetch the recorded review once the same scoped run is terminal.
+    let run=data.runs.find(row=>row.id===key);
+    if(run&&!registered(run)){
+      const active=()=>v===state.routeVersion&&info===data;
+      const message=label=>put('<section class="panel panel-body" role="status"><h2>本轮尚未结束</h2>'+
+        '<p class="subtitle">'+label+'</p><div class="actions"><button type="button" class="button" data-action="refresh">刷新状态</button>'+
+        '<a class="button" href="#evaluation">返回评估中心</a></div></section>');
+      const attempts=8;
+      for(let i=0;i<attempts&&!registered(run);i++){
+        if(['waiting_human','paused'].includes(run.status))
+          return message('请先完成人工办理或恢复执行，结束后再查看回放。');
+        message('执行记录生成中，完成后将自动加载。');
+        await new Promise(resolve=>setTimeout(resolve,500));
+        if(!active())return;
+        const refreshed=await api('/api/evaluation');
+        if(!active())return;
+        run=refreshed.scope===data.scope&&refreshed.runs.find(row=>row.id===key);
+        if(!run)throw Error('执行记录或授权范围已变化，请重新核对。');
+      }
+      if(!registered(run))return message('当前执行仍在进行。请稍后刷新状态。');
+    }
     const r=await send('review',{run_id:key});
     if(v!==state.routeVersion)return;
     current=r;

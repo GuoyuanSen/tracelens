@@ -186,7 +186,8 @@ class Supplements:
                 order = self._order(db, scope, body.get('order_id'))
                 self._eligible(db, scope, order)
                 records = self._previous(db, scope, order['id'])
-                result = dict(rev=order['rev'], due=order['due'], ticket=ticket_number(order['goal']),
+                result = dict(order_id=order['id'], round=order['round'], assignee=order['assignee'],
+                              rev=order['rev'], due=order['due'], ticket=ticket_number(order['goal']),
                               now=now(), members=members(self.desk, db),
                               reasons=REASONS, records=[_public(t, _actions(self.desk,people,t)) for t in records])
             else:
@@ -238,9 +239,12 @@ class Supplements:
                 if not actions:
                     continue
                 original = own.get(t['link'])
+                facts = []
                 if original:
+                    # Only the issuer's own projection includes the source round.
+                    facts = [f for f in original['facts'] if f['label'] == '当前轮次']
                     original.update(supplement=False, status='补证跟进中', action='查看原工单',
-                                    reason='已另行发起补证，原工单期限不变。')
+                                    summary='我发起 · 补证跟进中', reason='已另行发起补证，原工单期限不变。')
                     original['filters'] = [x for x in original['filters'] if x not in ('evidence','mine')]
                 operation = actions[0]
                 subject = t['ticket'] or ('#' + t['id'][:8])
@@ -257,8 +261,8 @@ class Supplements:
                     due=t['due'], updated=t['updated'], reason='请核收编号后独立核对复测报告。' if t['reference']
                     else '共享脱敏编号，原工单仍按原期限计时。', action=ACTIONS[operation],
                     path='inbox/item/'+t['id'], filters=filters, response_action=operation,
-                    supplement=False, order_path=original['path'] if original else '',
-                    facts=[dict(label='报告编号',value=t['reference'] or '尚未提交')]))
+                    supplement=False, order_path=original['path'] if original else '', rev=t['rev'],
+                    facts=facts + [dict(label='报告编号',value=t['reference'] or '尚未提交')]))
         if _viewer(self.app, scope) != viewer:
             denied()
         if len(tasks)>500:

@@ -254,7 +254,7 @@ export function createOutcomes({state,api,modal,closeModal,toast,route}){
     root.innerHTML=`<div class="page-heading"><div><div class="actions"><h1>风险趋势与治理成效</h1>
       ${badge(source,demo?'orange':'blue')}${write()?'':badge('只读','outline')}</div>
       <p class="subtitle">个人台账 · 仅本人发起的整改，不代表全公司。统计截至 ${utc(board.now)} UTC</p></div>
-      <div class="actions">${btn('refresh',icon('refresh')+' 刷新','','button')}
+      <div class="actions"><a class="button" href="#portfolio">组织治理</a>${btn('refresh',icon('refresh')+' 刷新','','button')}
       ${exportable()?btn('export',icon('download')+' 下载全部脱敏报告','','button primary'):''}</div></div>
       <div class="ocv-toolbar"><div class="actions"><label>每期 <select id="ocv-days">${[7,30,90].map(n=>option(n,n+' 天',days===n)).join('')}</select></label>
       <label>资产 <select id="ocv-asset">${option('','全部资产',!asset)}${assets.map(a=>option(a,a,asset===a)).join('')}</select></label></div>

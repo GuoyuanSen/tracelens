@@ -1,6 +1,10 @@
-# 升级到 TraceLens v4.0.0
+# 升级到 TraceLens v5.0.0
 
-4.0 延续既有数据目录和 MCP 配置。旧个人视图中的搜索词将移除，历史团队视图需按现有权限重新创建。请在新环境核对[团队知识](curation.md)、[治理报告](outcomes.md)和[运营验收](journey.md)。
+从 4.0 升级时保留数据目录、账号、MCP 服务标识和原有链接。5.0 新增关联记录、增量接入、交接队列、评测准入、治理汇总和试点记录。请同时备份个人和协作存储。升级后核对有效关联、接收人和各类角色的可见范围，默认不向外部系统投递。
+
+先在隔离副本完成[交付检查与恢复演练](delivery.md)，再使用[试点对照](pilots.md)登记已授权的实际验证范围。演练结果不得并入真实样本。旧版程序不能直接写入已升级的数据库。
+
+从 3.x 或更早版本升级时，旧个人视图中的搜索词将移除，历史团队视图需按现有权限重新创建。请在新环境核对[团队知识](curation.md)、[治理报告](outcomes.md)和[运营验收](journey.md)。
 
 3.1 新增共享补证记录。请同时备份个人和协作数据，PostgreSQL 升级后检查 `inc_supplements` 是否完成初始化。
 
@@ -45,7 +49,7 @@ PostgreSQL 请按[数据库运维说明](tenants.md#运维与安全边界)做一
 | 部署 | 更新顺序 |
 | --- | --- |
 | [标准 Team](deployment.md) | 保留单实例，更新应用、网关与 Compose 文件。核对卷名及挂载后，在原项目配置下用 `docker compose up -d --build --wait` 重建。SQLite 自动初始化，逐个核对原账号工作区和共享协作库 |
-| [PostgreSQL 单实例](tenants.md) | 继续同时指定 `compose.yaml` 与 `compose.postgres.yaml`。先确认原数据库健康，使用 **v4.0.0** 的 `initialize` 任务完成初始化，成功后启动同版应用和网关 |
+| [PostgreSQL 单实例](tenants.md) | 继续同时指定 `compose.yaml` 与 `compose.postgres.yaml`。先确认原数据库健康，使用 **v5.0.0** 的 `initialize` 任务完成初始化，成功后启动同版应用和网关 |
 | [Compose 集群](cluster.md) | 继续使用 `compose.cluster.yaml` 及原有覆盖文件。新版 `initialize` 成功后，部署同版 Web 与 Worker，核对心跳、维护标记、积压和待核实请求 |
 | [Kubernetes](kubernetes.md#3-扩缩容与升级) | 沿用命名空间、发布名、配置和 Secret。使用配套 Chart 与镜像，先确认初始化 Job 成功。若由 DBA 单独初始化，核对所用镜像与部署版本一致。检查 Web 和 Worker 的版本与就绪状态 |
 

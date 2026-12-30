@@ -186,7 +186,7 @@ export function createTickets({state,api,modal,closeModal,toast,route}){
       <span>第 ${r.round} 轮 · 办理人 ${esc(r.assignee)}</span></div>
       <div class="tkv-deadline" data-stage="${r.sla.state}">${line(`<div class="actions">${due(r)}<b>${timing(r)}</b></div>`,
         '<span>期限 '+stamp(r.due)+'</span>')}<p>${stage}</p></div>
-      ${line(`<div class="actions">${link('desk/task/'+r.job,'协作任务')} ${link('repairs/detail/'+r.id,'整改与复测')}</div>`,tools)}`;
+      ${line(`<div class="actions">${link('desk/task/'+r.job,'协作任务')} ${link('repairs/detail/'+r.id,'整改与复测')} ${r.linked?link('handover/detail/'+r.id,'交接与回写'):''}</div>`,tools)}`;
     $('tkv-board').innerHTML=heading('工单协同详情',link('tickets','返回列表'))+
       (r.blocked?`<p class="tkv-alert">${esc(r.blocked)}</p>`:'')+
       `<div class="tkv-columns"><div class="tkv-stack">${card('整改工单',details,order(r))}${source(r)}</div>${timeline(r)}</div>`;

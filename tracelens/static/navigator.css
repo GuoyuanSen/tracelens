@@ -138,3 +138,20 @@
   .tl-query-box #tl-query{font-size:14px}
   #tl-search-help span+span{display:none}
 }
+
+/* Business areas use one hierarchy across the rail, breadcrumbs and search. */
+@media(min-width:991px){
+  #primary .tl-category[data-group]:not([data-group=favorites],[data-group=recent]){
+    font-weight:580;min-height:40px;margin-top:4px;
+  }
+  #primary .tl-category[data-group].is-current{background:var(--desk-halo);color:var(--accent)}
+  .tl-rail #primary .tl-branch{font-weight:550;color:var(--text)}
+  .tl-rail #primary .tl-branch.is-current{color:var(--accent)}
+  .tl-rail #primary .tl-nav-items:not(.tl-collection){margin-block:4px 10px}
+  .tl-rail #primary .tl-separator{margin-block:12px}
+  #tl-crumb>strong{font-weight:600}
+}
+@media(min-width:991px) and (max-height:760px){
+  #primary .tl-category[data-group]:not([data-group=favorites],[data-group=recent]){min-height:35px}
+  .tl-rail #primary .tl-separator{margin-block:7px}
+}

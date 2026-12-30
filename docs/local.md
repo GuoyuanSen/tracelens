@@ -15,7 +15,7 @@
 也可以从标签检出这次发布的完整源码。
 
 ```bash
-git clone --branch v4.0.0 --depth 1 https://github.com/GuoyuanSen/tracelens.git
+git clone --branch v5.0.0 --depth 1 https://github.com/GuoyuanSen/tracelens.git
 cd tracelens
 python3 run.py
 ```
@@ -24,7 +24,7 @@ python3 run.py
 
 1. 进入 **连接设置**，填写自己的 TDP HTTPS 地址、API Key 和 Secret。
 2. 保存后点击 **验证已保存连接**，确认网络与签名鉴权正常。
-3. 在 **事件中心 → 告警总览** 选择主机，或点击 **发起调查** 输入 IP 或完整域名。
+3. 在 **事件调查 → 告警总览** 选择主机，或点击 **发起调查** 输入 IP 或完整域名。
 4. 查看 **调查判断 / 证据时间线**，打开具体证据核查原始记录。
 5. 在 **记录与复查 → 人工记录** 中记录核查与处置时间。积累后续数据后使用 **后续窗口复查**。
 6. 选择需要的快照，点击 **预览与导出**。报告包含调查数据，请妥善保存。

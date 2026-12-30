@@ -80,7 +80,7 @@ function layout(d){
   return `<header class="sqv-line"><div><div class="actions"><h1>数据源与同步质量</h1>
       ${d.demo?badge('合成演练','blue'):d.offline?badge('离线模式','outline'):''}${manage?'':badge('只读','outline')}</div>
     <p>${d.demo?'合成证据库':esc(scopeLabel(d))} · ${esc(d.actor)} · 更新于 ${fmt(d.now)}</p></div>
-    <div class="actions">${btn('refresh',icon('refresh')+' 刷新')}${manage||d.can_configure&&!d.demo?btn('wizard',icon('plus')+' 接入数据源','primary'):''}</div></header>
+    <div class="actions"><a href="#feeds" class="button">企业增量接入</a>${btn('refresh',icon('refresh')+' 刷新')}${manage||d.can_configure&&!d.demo?btn('wizard',icon('plus')+' 接入数据源','primary'):''}</div></header>
     ${manage?'':hint('当前账号没有本地导入权限，只可查看同步结果。',true)}
     <section class="panel sqv-table"><div class="sqv-line"><div class="actions"><h2>本地日志</h2>
       ${waiting?badge(waiting+' 个断点待处理','orange'):''}</div><a href="#fusion">查看证据关联 ↗</a></div>

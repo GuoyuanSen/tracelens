@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="400" viewBox="0 0 1440 400"
+     lang="zh-CN" role="img" aria-labelledby="title desc">
+  <title id="title">TraceLens · 威胁透镜 5.0</title>
+  <desc id="desc">AI 驱动的企业安全运营与风险治理平台。证据追溯、人工复核、整改验证、复发跟踪。</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".35">
+      <stop stop-color="#0b2135"/><stop offset=".52" stop-color="#071729"/><stop offset="1" stop-color="#09243c"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#0edccb" stop-opacity=".46"/><stop offset="1" stop-color="#0093b8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="focus">
+      <stop stop-color="#d0fff9"/><stop offset=".3" stop-color="#32ffdc" stop-opacity=".63"/>
+      <stop offset="1" stop-color="#04e9ce" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#79d6ec" opacity=".26"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1440" height="400" rx="21"/></clipPath>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".55" stop-color="white"/></linearGradient>
+    <mask id="field"><rect x="784" width="656" height="400" fill="url(#fade)"/></mask>
+
+    <!-- The app mark uses the same 128-unit geometry as favicon.svg. -->
+    <linearGradient id="shell" x2=".84" y2="1">
+      <stop stop-color="#173c52"/><stop offset=".65" stop-color="#092338"/><stop offset="1" stop-color="#071525"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1=".25" x2=".93" y2="1">
+      <stop stop-color="#76f9da"/><stop offset=".51" stop-color="#2edcc6"/><stop offset="1" stop-color="#40a7ff"/>
+    </linearGradient>
+
+    <!-- Three planes share one outline, edge and projected grid. -->
+    <path id="plane" d="M-190 -10 -24 -78Q0 -88 24 -78L190 -10Q214 0 190 10L24 78Q0 88 -24 78L-190 10Q-214 0 -190 -10Z"/>
+    <clipPath id="surface"><use href="#plane"/></clipPath>
+    <pattern id="grid" width="54" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 0 54 22M0 22 54 0" stroke="#85fafd" stroke-opacity=".2" stroke-width=".9"/>
+    </pattern>
+    <linearGradient id="edge">
+      <stop stop-color="#63e6ef"/><stop offset=".14" stop-color="#1a607f"/><stop offset=".47" stop-color="#126b94"/>
+      <stop offset=".5" stop-color="#46d6dc"/><stop offset=".54" stop-color="#1c82a5"/><stop offset=".89" stop-color="#184676"/>
+      <stop offset="1" stop-color="#398dd4"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".28" y2="1">
+      <stop stop-color="#10617a"/><stop offset=".5" stop-color="#0d465f"/><stop offset="1" stop-color="#0a294d"/>
+    </linearGradient>
+    <linearGradient id="shine" x2=".84" y2="1">
+      <stop stop-color="#f2fffd"/><stop offset=".43" stop-color="#65ffe2"/><stop offset="1" stop-color="#59afff"/>
+    </linearGradient>
+    <g id="layer">
+      <path d="M-202 0V11Q-202 16 -190 21L-24 89Q0 99 24 89L190 21Q202 16 202 11V0Z" fill="url(#edge)"/>
+      <use href="#plane" fill="url(#glass)" stroke="url(#shine)" stroke-width="2"/>
+      <use href="#plane" fill="url(#grid)"/>
+      <use href="#plane" transform="scale(.87)" fill="none" stroke="#64e8fa" stroke-opacity=".46"/>
+    </g>
+    <g id="node">
+      <circle r="11" fill="#40fbd3" opacity=".17"/>
+      <circle r="4.5" fill="#bafff0" stroke="#40fbd3" stroke-width="1.5"/>
+    </g>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#3cffe4" stop-opacity="0"/><stop offset="1" stop-color="#3cffe4" stop-opacity=".24"/>
+    </linearGradient>
+    <path id="shield" d="M-5 -91Q0 -93 5 -91L73 -65Q80 -62 80 -55V-9C80 42 43 76 5 96Q0 99 -5 96C-43 76 -80 42 -80 -9V-55Q-80 -62 -73 -65Z"/>
+    <linearGradient id="enamel" x2=".82" y2="1">
+      <stop stop-color="#17baa9"/><stop offset=".44" stop-color="#097287"/><stop offset="1" stop-color="#093666"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1440" height="400" fill="url(#sky)"/>
+    <ellipse cx="1176" cy="179" rx="397" ry="290" fill="url(#aura)"/>
+    <rect width="1440" height="400" fill="url(#dots)" mask="url(#field)"/>
+    <g transform="translate(1176 205)">
+      <g fill="none" stroke="#68cddd" stroke-opacity=".24">
+        <circle r="208" stroke-dasharray="3 9"/><circle r="242"/>
+        <path d="M-212 -69A223 223 0 0 1 -123 -186M211 72A223 223 0 0 1 146 169" stroke-width="4"/>
+      </g>
+      <g fill="none" stroke="#53cee0" stroke-width="1.6" opacity=".73">
+        <path d="M-266 -157H-210L-143 -90V-16M-221 146H-186L-114 74H-99"/>
+        <path d="M125 -20V-87L175 -137H220L270 -187M172 47H217L272 102"/>
+      </g>
+      <use href="#node" x="-266" y="-157"/><use href="#node" x="-221" y="146"/>
+      <use href="#node" x="175" y="-137"/><use href="#node" x="217" y="47"/>
+      <use href="#layer" y="78" opacity=".65"/>
+      <use href="#layer" y="39" opacity=".87"/>
+      <use href="#layer"/>
+      <g clip-path="url(#surface)">
+        <ellipse rx="180" ry="73" fill="url(#aura)"/>
+        <path d="M-188 -29 -116 0H116L188 -29M-96 65 -51 46V16M96 65 51 46V16"
+              stroke="#7ef8ee" stroke-width="1.6" fill="none"/>
+      </g>
+      <use href="#node" x="-116"/><use href="#node" x="116"/>
+      <path d="M-108 -142V0Q0 60 108 0V-142Z" fill="url(#beam)"/>
+      <g transform="translate(0 12)" fill="none">
+        <ellipse rx="95" ry="38" stroke="#80fff0" stroke-opacity=".65" stroke-dasharray="2 6" stroke-width="2"/>
+        <ellipse rx="75" ry="29" stroke="#5cede3" stroke-width="1.6"/>
+        <ellipse rx="65" ry="23" fill="url(#focus)"/>
+      </g>
+      <g transform="translate(0 -82)" stroke-linejoin="round">
+        <use href="#shield" y="7" fill="#118799" stroke="#42c5df" stroke-width="2"/>
+        <use href="#shield" fill="url(#enamel)" stroke="url(#shine)" stroke-width="5"/>
+        <path d="M0 -90 73 -62Q78 -60 78 -55V-9C78 40 42 74 0 96Z" fill="#062c53" opacity=".22"/>
+        <use href="#shield" transform="scale(.86)" fill="none" stroke="#9efff2" stroke-width="1.5" stroke-opacity=".7"/>
+        <path d="M-33 -3 -10 20 34 -25" fill="none" stroke="#e0fff9" stroke-width="14" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <g transform="translate(70 62) scale(.74)">
+    <rect x="3" y="3" width="122" height="122" rx="30" fill="url(#shell)" stroke="#275169" stroke-width="2"/>
+    <path d="M82 82 102 102" stroke="url(#rim)" stroke-width="13" stroke-linecap="round"/>
+    <path d="M91 58A33 33 0 1 1 58 25" fill="none" stroke="url(#rim)" stroke-width="12" stroke-linecap="round"/>
+    <path d="m58 58 26-26h15" fill="none" stroke="#6af3d7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M33 58h24" stroke="#6af3d7" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="58" cy="58" r="10" fill="#a8fff0"/><circle cx="99" cy="32" r="7" fill="#e6fffa"/>
+  </g>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+    <text x="181" y="136" font-size="76" font-weight="720" letter-spacing="-2.6" fill="#f3fbff"
+          textLength="344" lengthAdjust="spacingAndGlyphs">TraceLens</text>
+    <circle cx="552" cy="110" r="5" fill="#63f1d7"/>
+    <text x="577" y="125" font-size="42" font-weight="600" letter-spacing="4" fill="#70f6db">威胁透镜</text>
+    <rect x="784" y="86" width="99" height="46" rx="12" fill="#0e3446" stroke="#2a7e87" stroke-width="1.5"/>
+    <text x="833.5" y="119" font-size="27" font-weight="600" text-anchor="middle" fill="#99ffec">v5.0</text>
+    <text x="72" y="239" font-size="45" font-weight="650" letter-spacing="1" fill="#f2f8ff">AI 驱动的企业安全运营与风险治理平台</text>
+    <g transform="translate(77 305)" stroke="#59e6d2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M0 0H12V16H0ZM20 0H32V9H20ZM0 24H12V32H0ZM20 17H32V32H20Z"/>
+      <circle cx="233" cy="13" r="13"/><path d="M243 23 252 32M226 14H230L233 8 236 18 239 13H241"/>
+      <path d="M456 0 472 8 456 16 440 8ZM440 16 456 24 472 16M440 24 456 32 472 24"/>
+      <path d="M689 18V29Q689 32 686 32H664Q661 32 661 29V4Q661 1 664 1H682M668 14 675 21 692 4"/>
+      <path d="M188 3V29M408 3V29M628 3V29" stroke="#315065" stroke-width="2"/>
+      <g font-size="28" font-weight="500" letter-spacing="1" fill="#c0daec" stroke="none">
+        <text x="47" y="26">证据追溯</text><text x="267" y="26">人工复核</text>
+        <text x="487" y="26">整改验证</text><text x="707" y="26">复发跟踪</text>
+      </g>
+    </g>
+  </g>
+</svg>

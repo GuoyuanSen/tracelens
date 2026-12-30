@@ -94,5 +94,17 @@
   "inc_curation_drafts": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_curation": {"shared":true,"columns":["scope","id","version","doc"],"types":["TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id","version"],"indexes":[],"required":["doc"],"defaults":{}},
   "inc_grading": {"shared":false,"columns":["scope","id","at","rev","summary","doc"],"types":["TEXT","TEXT","INTEGER","INTEGER","TEXT","BLOB"],"pk":["scope","id"],"indexes":[[false,["scope","at"]]],"required":[],"defaults":{}},
-  "inc_outcomes": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}}
+  "inc_outcomes": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_relations": {"shared":false,"columns":["scope","id","at","doc"],"types":["TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","at"]]],"required":["at","doc"],"defaults":{}},
+  "inc_relation_grants": {"shared":true,"columns":["scope","id","owner","recipient","doc"],"types":["TEXT","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","recipient"]]],"required":["owner","recipient","doc"],"defaults":{}},
+  "inc_feeds": {"shared":false,"columns":["scope","id","rev","doc"],"types":["TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id","rev"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_handover": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_handover_receipts": {"shared":false,"columns":["scope","receipt","id"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","receipt"],"indexes":[],"required":["id"],"defaults":{}},
+  "inc_handover_demo": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_handover_routes": {"shared":true,"columns":["scope","id","owner","recipient","job"],"types":["TEXT","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","recipient"]]],"required":["owner","recipient","job"],"defaults":{}},
+  "inc_assurance": {"shared":true,"columns":["scope","id","owner","first_user","second_user","rev","doc"],"types":["TEXT","TEXT","TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","owner"]],[false,["scope","first_user"]],[false,["scope","second_user"]]],"required":["owner","rev","doc"],"defaults":{}},
+  "inc_assurance_freezes": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","BLOB"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_assurance_releases": {"shared":false,"columns":["scope","seq","doc"],"types":["TEXT","INTEGER","TEXT"],"pk":["scope","seq"],"indexes":[],"required":["doc"],"defaults":{}},
+  "inc_portfolio": {"shared":true,"columns":["scope","owner","run","rev","doc"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT"],"pk":["scope","owner","run"],"indexes":[],"required":["rev"],"defaults":{}},
+  "inc_pilots": {"shared":false,"columns":["scope","id","doc"],"types":["TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}}
 }

@@ -1,5 +1,6 @@
 import {esc,badge,icon,stamp} from './ui.js';
 import {navigation} from './shell.js';
+import {briefing,remaining as timeToDue} from './inbox.js';
 import {mine,pending,buttons,status,whom,checkWorkspace,approvalSummary} from './desk.js';
 
 const $=id=>document.getElementById(id);
@@ -19,31 +20,32 @@ const eventTitle=e=>e.type==='dns'?e.blocked===true?'DNS 查询被拦截':e.bloc
 const code=j=>'TL-'+j.id.slice(0,7).toUpperCase();
 const empty=title=>`<div class="tl-empty">${icon('archive')}<h3>${title}</h3></div>`;
 
-function demos(automate,hero=false){
+function demos(automate,first=false){
   return `<div class="actions tl-demos">
-    <button type="button" class="button ${hero?'primary':'small'}" data-action="ic-demo">${icon('alert')} 体验合成事件</button>
-    ${automate?btn('demo',icon('desk')+' 体验离线调查','',hero?'':'small'):''}</div>`;
+    <button type="button" class="button ${first?'primary':'small'}" data-action="ic-demo">${icon('alert')} 体验合成事件</button>
+    ${first?link('fusion/import',icon('archive')+' 导入已授权记录',''):
+      automate?btn('demo',icon('desk')+' 体验离线调查'):''}</div>`;
 }
 export function welcome(can){
   // The unconfigured overview and agent routes also call welcome(), without a workspace.
   if(!can)return `<div class="page-heading"><h1>${location.hash==='#agent'?'自主调查':'告警总览'}</h1></div>
     <section class="empty panel"><h2>尚未连接数据源</h2><p>在工作台查看可用的演练和连接选项。</p>${link('home','返回工作台','primary')}</section>`;
   return `<div class="tl-startpage"><section class="tl-welcome">
-    <div class="tl-pitch"><div class="tl-kicker">${icon('shield')} 合成演练　/　异常外连</div>
-      <h2>从一条异常外连开始调查</h2>
-      <p>DNS 拦截前，终端是否已经连出？比对解析与进程记录，核实事件经过，再提交意见交给审批人。</p>
+    <div class="tl-pitch"><div class="tl-kicker">${icon('shield')} 首次使用</div>
+      <h2>从一条记录开始调查</h2>
+      <p>用合成事件核对进程外连与 DNS 拦截的先后顺序，或导入一条已获授权的日志，在时间线上核对证据。</p>
       ${demos(true,true)}
-      <div class="tl-note">${icon('check')} 仅使用合成数据，无需连接 TDP 或配置模型</div>
+      <div class="tl-note">${icon('check')} 合成演练无需连接 TDP 或配置模型</div>
     </div><img class="tl-scene" src="/scene.svg" alt="DNS 解析、进程外连和拦截三条证据汇合到同一份调查"></section>
-    <section><div class="op-row tl-section"><h2>专项演练</h2><a href="#market">浏览模板市场 →</a></div>
+    ${can('automate')?`<section><div class="op-row tl-section"><h2>专项演练</h2><a href="#market">浏览模板市场 →</a></div>
     <div class="tl-scenarios">${[
       ['co-demo','agent','协同调查','多角色复核','核对解析、外连和拦截时间，比对各方证据。'],
       ['tl-trial','playbooks','剧本编排','流程回放','沿剧本分支核查异常外连，定位证据缺口。'],
-      ['tl-demo','desk','人工复核','审批演练','提交核查意见，尝试退回补证或审批通过。']
+      ['tl-demo','desk','体验离线调查','人工复核','提交核查意见，尝试退回补证或审批通过。']
     ].map(([act,i,title,label,desc])=>`<button class="panel tl-scene-card" data-action="${act}"><span class="op-row"><span class="tl-tile">${icon(i)}</span>${icon('arrow')}</span>
-       <strong>${title}</strong><span>${desc}</span><small>${label}　↗</small></button>`).join('')}</div></section>
+       <strong>${title}</strong><span>${desc}</span><small>${label}　↗</small></button>`).join('')}</div></section>`:''}
     <div class="tl-guides">${can('configure')?`<a href="#settings">${icon('sources')} 连接数据源</a>`:''}
-    <a href="#fusion/import">${icon('archive')} 导入证据</a><a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
+    <a href="#system">${icon('settings')} 配置检查</a><a href="#about">${icon('help')} 关于 TraceLens</a>
     </div></div>`;
 }
 function headline(j){
@@ -64,7 +66,7 @@ function relatedRecord(d,j){
   if(j.remedy)return link('remedy','查看处置验证 ↗','ghost small');
   return link('playbooks/run/'+j.run,'执行记录与报告 ↗','ghost small');
 }
-function jobView(d,j){
+function jobView(d,j,readOnly){
   const proof=[...j.evidence].sort((a,b)=>(a.time||0)-(b.time||0));
   const last=[...j.prior].reverse().find(x=>x.opinion);
   const log=d.events.filter(e=>e.job===j.id);
@@ -76,12 +78,14 @@ function jobView(d,j){
     j.repair?'核对实际完成时间和整改依据，提交回执后由发起人复核。':
     '结论限于当前证据范围，需核实设备身份和业务授权。';
   const label=k=>j.rollout&&k==='approve'?'批准模拟':j.repair&&k==='submit'?'提交整改回执':buttons[k];
-  const actions=d.roles.includes('auditor')?'':['take','submit','revise','return','reject','approve'].filter(k=>j.actions.includes(k)).map(k=>
+  const actions=readOnly?'':['take','submit','revise','return','reject','approve'].filter(k=>j.actions.includes(k)).map(k=>
     `<button type="button" class="button small ${['take','submit','revise','approve'].includes(k)?'primary':k==='reject'?'stop':''}" data-action="dk-${k}" data-id="${j.id}">${label(k)}</button>`).join('');
   return `<div class="tl-detail-head"><div class="op-row"><div class="actions"><span class="tl-code">${code(j)}</span>${j.trial?badge('合成演练','blue'):''}${status(j)}</div>
       <a href="#desk/task/${j.id}">任务详情 ↗</a></div>
-     <div class="wb-task"><h2>${esc(j.label)}</h2>${actions?`<div class="actions">${actions}</div>`:''}</div>
-     <div class="tl-subtitle">${esc(special||d.labels[j.kind])}　·　${esc(j.owner)} 发起　·　第 ${esc(j.round)} 轮　·　${esc(remaining(j))}</div></div>
+     <div class="wb-task"><h2>${esc(j.label)}</h2></div>
+     <div class="tl-subtitle">${esc(special||d.labels[j.kind])}　·　第 ${esc(j.round)} 轮　·　经办人 ${esc(whom(j)||'待核对')}　·　${esc(j.owner)} 发起</div>
+     <div class="wb-task"><span class="tl-subtitle">${j.due?'截止 '+esc(stamp(j.due))+'　·　':''}${esc(remaining(j))}</span>
+       ${actions?`<div class="actions">${actions}</div>`:''}</div></div>
     <div class="tl-detail-body">
      <div class="tl-insight"><strong>${esc(special||headline(j))}</strong><p>${esc(advice||guidance)}</p></div>
      ${last||j.opinion?`<div class="tl-opinion"><small>${esc(j.writer||last?.writer)} · 核查意见</small><p>${esc(j.opinion||last?.opinion)}</p></div>`:''}
@@ -118,8 +122,6 @@ const views={
     paths:['identity/audit','desk/board','ops/team']},
 };
 const general={focus:'查看当前账号可见的任务和办理进度',keys:['all','overdue','soon','repairs'],paths:['incidents','desk/board','desk']};
-const kinds={desk:'协作任务',approval:'审批',repair:'整改工单',exception:'风险例外',recurrence:'复发',
-  asset:'资产复核',access:'身份复核',cloud:'云资源',incident:'事件',change:'变更',integration:'集成',supplement:'补证'};
 const categories={
   all:['全部待办','columns'],mine:['我的待办','desk'],review:['待审批','check'],overdue:['已逾期','alert'],
   soon:['即将到期','clock'],team:['团队待办','users'],repairs:['整改工单','shield'],evidence:['待补证','archive']
@@ -165,13 +167,7 @@ async function preferenceKey(s,roles){
 
 function timeLeft(item,now){
   const overdue=item.filters.includes('overdue'),soon=item.filters.includes('soon');
-  let label=overdue?'已逾期':soon?'即将到期':'未设截止时间';
-  if(Number.isSafeInteger(item.due)&&item.due>0&&Number.isSafeInteger(now)){
-    const delta=item.due-now,minutes=Math.ceil(Math.abs(delta)/60);
-    const duration=minutes>=1440?Math.floor(minutes/1440)+' 天':minutes>=60?Math.floor(minutes/60)+' 小时':minutes+' 分钟';
-    if(overdue&&delta<0)label='逾期 '+duration;
-    else if(!overdue)label=delta>0?'剩余 '+duration:'截止 '+stamp(item.due);
-  }
+  const label=item.due?timeToDue(item.due,now):'截止时间未知';
   return `<span class="wb-time ${overdue?'wb-late':soon?'wb-soon':''}" title="${esc(item.due?stamp(item.due):label)}">${icon('clock')}${esc(label)}</span>`;
 }
 
@@ -196,20 +192,21 @@ function priorities(box,role){
 function priorityRow(item,now,first,audit){
   const level=/^P[1-4]$/.test(item.priority)?item.priority:'待定';
   const priority=badge(level,level==='P1'?'red':level==='P2'?'orange':'outline');
-  const title=esc(item.title||'未命名事项'),action=esc(audit?'查阅记录':item.action||'查看详情');
-  const meta=[Object.hasOwn(kinds,item.kind)?kinds[item.kind]:'待办',item.status,item.assignee].filter(Boolean).join(' · ');
-  const reason=item.reason||item.summary||'请打开待办核对处理要求。';
+  const {title,code,round,person,step,judgment}=briefing(item,audit);
   const when=timeLeft(item,now);
-  // An item can only preselect a validated Inbox id. Never use an API-supplied path.
+  // All destinations are validated Inbox IDs. No inline action on a different job.
   return `<a class="${first?'wb-first':'wb-next'}" href="#inbox/item/${item.id}">
-    ${first?`<span class="wb-meta">${priority}<span>${esc(meta)}</span>${when}</span>
-      <span class="wb-focus"><span><strong>${title}</strong><span class="wb-reason">${esc(reason)}</span></span>
-      <span class="wb-action"><span>${action}</span>${icon('arrow')}</span></span>`:
-    `${priority}<span class="wb-subject">${title}</span>${when}<span class="wb-step">${action}</span>${icon('chevron')}`}</a>`;
+    ${first?`<span class="wb-meta">${priority}<span>${esc(item.status)}</span><span class="wb-code">${code}</span>${when}</span>
+      <strong>${esc(title)}</strong>
+      <span class="wb-owner">${round?round+'　·　':''}经办人 ${esc(person)}${item.due?'　·　截止 '+esc(stamp(item.due)):''}</span>
+      <span class="wb-reason"><b>${item.risk?'风险结论':'当前判断'}</b>${esc(judgment)}</span>
+      <span class="wb-focus"><span><b>下一步</b>${esc(step)}</span><span class="wb-action">打开待办 ${icon('arrow')}</span></span>`:
+    `${priority}<span class="wb-subject">${esc(title)} <small>${code}</small></span>
+      <span class="wb-step">${esc(item.status)}</span>${when}${icon('chevron')}`}</a>`;
 }
 
-function overview(box,d,role,view){
-  const audit=d.roles.includes('auditor'),partial=box.truncated||box.gaps.length;
+function overview(box,d,role,view,audit){
+  const partial=box.truncated||box.gaps.length;
   const picks=priorities(box,role);
   const cards=view.keys.map(k=>k==='team'&&(!d.team||!d.lead)?'mine':k);
   const blank=`<div class="tl-inbox-empty wb-empty"><span class="tl-tile">${icon(partial?'help':'check')}</span>
@@ -217,18 +214,19 @@ function overview(box,d,role,view){
     <p>${partial?'部分数据尚未核实，请查看下方说明。':audit?'可从操作审计追溯已办结任务。':'可从下方快捷入口继续工作，或查看协作进度。'}</p></div></div>`;
   return `<div class="wb-overview">
     <section class="panel wb-priorities" aria-labelledby="wb-priority-title">
-      <div class="wb-section"><h2 id="wb-priority-title">${icon('desk')}${audit?'优先查阅':'优先处理'}</h2>
-        <a href="#inbox">统一待办 ${icon('arrow')}</a></div>
+      <div class="wb-section"><h2 id="wb-priority-title">${icon('desk')}${audit?'优先查阅':'当班重点'}</h2>
+        <a href="#inbox">统一待办 · ${box.items.length} 项 ${icon('arrow')}</a></div>
       ${picks.map((item,i)=>priorityRow(item,box.now,i===0,audit)).join('')||blank}
     </section>
     <section class="panel wb-summary" aria-labelledby="wb-summary-title">
-      <div class="wb-section"><h2 id="wb-summary-title">${icon('overview')}待办概览</h2>
+      <div class="wb-section"><h2 id="wb-summary-title">${icon('overview')}待办范围</h2>
         <small>${partial?'部分数据 · ':''}${box.now?clock(box.now)+' 更新':'更新时间未知'}</small></div>
       <div class="wb-metrics">${cards.map(key=>{
         const [label,symbol]=categories[key],n=box.counts?.[key],known=Number.isSafeInteger(n)&&n>=0;
         return `<a href="#inbox/${key}" data-wb-filter="${key}" class="${known&&n?'wb-active':''}">
           <span>${icon(symbol)}${label}</span><strong>${known?n:'—'}</strong>${icon('chevron')}</a>`;
       }).join('')}</div>
+      <p class="wb-count-note">仅统计当前来源可见的未完成事项。分类可重叠，总数以统一待办「全部」为准。</p>
     </section></div>`;
 }
 
@@ -251,7 +249,7 @@ function heading(state,d,roles,recommended,choice,menu){
       <p class="subtitle">${esc([state.org,who].filter(Boolean).join(' · '))}　/　<span id="wb-hint" role="status"></span></p></div>
     <div class="actions">${link('hub',icon('overview')+' 运营概览')}${btn('reload',icon('refresh')+' 刷新')}
       ${link('desk/notices','通知中心'+(unread?' · '+unread+' 未读':''))}
-      ${audit?link('desk/audit','审计记录','primary'):menu.investigate?btn('launch',icon('plus')+' 发起调查','','primary'):
+      ${audit?link('desk/audit','审计记录','primary'):menu.investigate?btn('launch',icon('plus')+' 发起调查'):
         d.team?link('identity','账号与安全'):''}</div></div>`;
 }
 
@@ -259,25 +257,38 @@ function shortcuts(view,menu,firstVisit,box){
   const paths=view.paths.filter(key=>menu.features.has(key)&&!(firstVisit&&key==='market'));
   return `<div class="tl-strip"><div class="actions wb-links">${icon('star')}
     ${paths.map(key=>link(key,esc(menu.features.get(key).name),'small ghost')).join('')}</div>
-    ${firstVisit?(box?link('inbox',icon('desk')+' 统一待办','ghost small'):''):menu.investigate?demos(menu.automate):''}</div>`;
+    ${firstVisit&&box?link('inbox',icon('desk')+' 统一待办','ghost small'):''}</div>`;
 }
 
-function queue(d){
+function recordSwitch(d){
+  return `<div class="wb-records">
+    <div>${icon('users')}<b>协作记录</b><span>含在办和已办结任务，部分已列入统一待办，数量不累加。</span></div>
+    ${btn('records','查阅 '+d.jobs.length+' 条记录 '+icon('chevron'))}</div>`;
+}
+
+function queue(d,hasInbox){
   if(!d.jobs.length)return '';
-  return `<div class="tl-grid"><section class="panel tl-queue">
-    <div class="op-row"><h2>工作队列</h2><small>协作任务 · ${d.jobs.filter(pending).length} 项未完成</small></div>
+  return `<div class="wb-records"><div>${icon('users')}<b>协作记录</b><span>仅查看协作任务，日常办理请进入统一待办。</span></div>
+    ${hasInbox?`<div>${link('inbox','统一待办','small ghost')}${btn('focus','返回当班重点')}</div>`:''}</div>
+    <div class="tl-grid"><section class="panel tl-queue">
+    <div class="op-row"><h2>任务记录</h2><small>协作任务 · ${d.jobs.filter(pending).length} 项未完成</small></div>
     <input type="search" placeholder="搜索任务、成员或编号" id="tl-keyword" aria-label="搜索任务" maxlength="160" autocomplete="off">
     <div class="tl-filters" id="tl-filters"></div><div id="tl-list" aria-label="协作任务列表" role="group"></div></section>
-    <section id="tl-detail" class="panel tl-detail" aria-label="任务详情"></section></div>`;
+    <section id="tl-detail" class="panel tl-detail" aria-label="任务详情" aria-live="polite"></section></div>`;
 }
 
 export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig,route}){
   let w,selected='',filter='all',term='',timer,scope,job,pinned,root,epoch=0,current,preferred;
+  let records=false,readOnly=true,render;
   function destroy(){
     epoch++;
     clearTimeout(timer);
+    if(job)desk.destroy();
+    // Synthetic sessions can resume the exercise after a trip to the overview.
+    if(root&&!home()&&!w.inbox?.demo)records=false;
+    if($('dialog').open&&$('dialog').querySelector('.wb-proof'))closeModal();
     root?.remove();
-    root=w=job=current=null;
+    root=w=job=current=render=null;
   }
   function guard(){
     const n=epoch,version=state.routeVersion,owner=context(state),hash=location.hash;
@@ -295,16 +306,23 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
       (pending(a)?a.due-b.due:b.updated-a.updated));
     const list=sorted.filter(j=>(filter==='all'||filter==='mine'&&mine(j)||filter==='due'&&due(j)||filter==='done'&&!pending(j))&&
       [j.label,j.owner,j.assignee,j.id,code(j),...j.reviewers].join(' ').toLowerCase().includes(term.toLowerCase()));
-    job=list.find(j=>j.id===selected)||list[0];
+    const next=list.find(j=>j.id===selected)||list[0];
+    // Give the shared Desk handler only the current task. Revoke its previous
+    // form when switching, even if the two labels or business numbers match.
+    if(job!==next){
+      if(job)desk.destroy();
+      job=next;
+      if(job&&!readOnly)desk.attach({...d,jobs:[{...job}]});
+    }
     selected=job?.id||'';
-    const modes=[['all','全部',d.jobs.length],...(!d.roles.includes('auditor')?[['mine','我的待办',d.jobs.filter(mine).length]]:[]),
-      ['due','临期',rows.filter(due).length],['done','已办结',d.jobs.length-rows.length]];
+    const modes=[['all','全部',d.jobs.length],...(!readOnly?[['mine','待我办理',d.jobs.filter(mine).length]]:[]),
+      ['due','30 分钟内或逾期',rows.filter(due).length],['done','已办结',d.jobs.length-rows.length]];
     $('tl-filters').innerHTML=modes.map(([k,label,n])=>`<button data-action="tl-filter" data-id="${k}" aria-pressed="${k===filter}">${label} <b>${n}</b></button>`).join('');
     $('tl-list').innerHTML=list.length?list.map(j=>`<button class="tl-job" data-action="tl-choose" aria-controls="tl-detail"
         data-id="${j.id}" aria-pressed="${selected===j.id}" tabindex="${selected===j.id?0:-1}">
         <span class="op-row"><span class="tl-code">${code(j)}</span>${status(j)}</span>
         <strong>${esc(j.label)}</strong><span class="op-row"><small>${esc(whom(j))}</small><small class="${due(j)?'tl-gold':''}">${esc(remaining(j))}</small></span></button>`).join(''):empty('暂无匹配任务');
-    $('tl-detail').innerHTML=job?jobView(d,job):`<div class="tl-empty">${icon('check')}<h2>当前队列没有匹配任务</h2><p>查看最近调查或切换筛选条件。</p>${btn('filter','查看全部','all')}</div>`;
+    $('tl-detail').innerHTML=job?jobView(d,job,readOnly):`<div class="tl-empty">${icon('check')}<h2>当前队列没有匹配任务</h2><p>查看最近调查或切换筛选条件。</p>${btn('filter','查看全部','all')}</div>`;
   }
   function recent(){
     if(!w.cases.length&&!w.runs.length)return '';
@@ -364,7 +382,8 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     data.cases=data.cases.filter(c=>validId(c.id)&&(!c.source||c.source===data.scope));
     data.runs=data.runs.filter(r=>validId(r.id));
     if(box){
-      const valid=i=>validId(i?.id)&&Array.isArray(i.filters)&&i.filters.includes('all');
+      const valid=i=>validId(i?.id)&&validId(i.source_id)&&typeof i.title==='string'&&
+        Array.isArray(i.filters)&&i.filters.includes('all')&&(!i.facts||Array.isArray(i.facts));
       if(!box.items.every(valid)){
         box.items=box.items.filter(valid);
         box.gaps.push('部分待办编号或分类无效，已跳过。');
@@ -375,47 +394,66 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     const key=roles.length>1?await preferenceKey(state,roles).catch(()=>null):null;
     if(!active())return;
     const group=JSON.stringify([owner,roles]);
-    if(scope!==group){filter='all';term='';selected='';scope=group;preferred=''}
+    if(scope!==group){filter='all';term='';selected='';scope=group;preferred='';records=false}
     const storage=d.team?'sessionStorage':'localStorage';
     try{if(key)preferred=window[storage].getItem(key)}catch{/* Storage may be disabled. */}
     const choice=roles.includes(preferred)?preferred:recommended;
     w=data;current=active;
-    desk.attach(d);
+    if(!d.jobs.length||selected&&!d.jobs.some(j=>j.id===selected))records=false;
+    if(!box&&d.jobs.length)records=true;
     if(pinned?.owner!==owner)pinned=null;
     if(pinned){
       const entry=d.jobs.find(j=>j.run===pinned.run&&pending(j));
-      if(entry){selected=entry.id;pinned=null}
+      if(entry){records=true;selected=entry.id;pinned=null}
       else if(w.runs.some(r=>r.id===pinned.run&&['stopped','failed','finished','interrupted'].includes(r.status)))pinned=null;
     }
 
     const menu=navigation(state),audit=d.roles.includes('auditor');
+    readOnly=!menu.investigate||audit||!!box?.roles.includes('auditor');
     const firstVisit=!state.config.ready&&!state.config.offline&&!d.jobs.length&&!w.cases.length&&!w.runs.length&&
-      !box?.items.length&&!box?.counts?.all&&!box?.truncated&&menu.automate&&!d.admin&&!d.lead&&!d.roles.length;
+      !box?.items.length&&!box?.counts?.all&&!box?.truncated&&!readOnly&&!state.config.tdp_url;
     root=document.createElement('div');
     root.className='wb';
     root.innerHTML=heading(state,d,roles,recommended,choice,menu)+
-      (firstVisit?'':connect(menu))+'<div id="wb-content"></div>'+
-      (firstVisit?welcome(k=>!d.team||state.permissions.includes(k)):queue(d)+(audit?'':recent()));
+      (firstVisit?'':connect(menu))+'<div id="wb-content"></div>';
     $('main').replaceChildren(root);
-    root.onclick=e=>{if(!active()){e.preventDefault();e.stopPropagation()}};
-    function paint(role){
-      const view=views[role]||general;
-      $('wb-hint').textContent=view.focus;
+    root.onclick=e=>{
+      const op=e.target.closest('[data-action^="dk-"]');
+      if(!active()||op&&(readOnly||!records||op.dataset.id!==job?.id||!$('tl-detail')?.contains(op))){
+        e.preventDefault();e.stopPropagation();
+      }
+    };
+    const selector=$('wb-role');
+    render=()=>{
+      const role=selector?.value||choice,view=views[role]||general;
+      $('wb-hint').textContent=records?'查阅单条协作任务的证据、操作和办理记录':view.focus;
+      const content=$('wb-content');
+      if(records){
+        content.innerHTML=queue(d,!!box);
+        bindQueue(active);
+        return;
+      }
+      if(job){desk.destroy();job=null}
       const blank=`<section class="panel tl-inbox-empty wb-empty"><span class="tl-tile">${icon('check')}</span>
         <div><h2>暂无待办任务</h2><p>可查看当前平台的协作进度。</p></div>${link('desk/board','查看任务看板')}</section>`;
-      const summary=firstVisit?'':box?overview(box,d,role,view):d.jobs.length?'':blank;
-      $('wb-content').innerHTML=summary+gaps(box)+shortcuts(view,menu,firstVisit,box);
-    }
-    paint(choice);
-    const selector=$('wb-role');
+      if(firstVisit){
+        content.innerHTML=welcome(k=>!d.team||state.permissions.includes(k))+shortcuts(view,menu,true,box)+gaps(box);
+        return;
+      }
+      const summary=box?overview(box,d,role,view,readOnly):blank;
+      const help=readOnly?'':`<details class="wb-help" ${box?.demo&&!state.config.tdp_url&&!d.jobs.length?'open':''}>
+        <summary>演练帮助</summary><div>使用合成数据练习事件调查和人工复核。${demos(menu.automate)}</div></details>`;
+      content.innerHTML=summary+gaps(box)+shortcuts(view,menu,false,box)+
+        (d.jobs.length?recordSwitch(d):'')+(audit?'':recent())+help;
+    };
+    render();
     if(selector)selector.onchange=()=>{
       if(!active())return;
       if(!roles.includes(selector.value)){selector.value=roles.includes(preferred)?preferred:recommended;return}
       preferred=selector.value;
       try{if(key)window[storage].setItem(key,preferred)}catch{/* Keep the in-memory choice. */}
-      paint(preferred);
+      records=false;render();
     };
-    bindQueue(active);
     if(firstVisit)return;
     const poll=async()=>{
       if(!active())return;
@@ -476,6 +514,12 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     if(action==='demo'&&navigation(state).automate&&(root?.contains(b)||$('tl-launch')?.contains(b)))return demo();
     if(!root?.contains(b)||!current())return;
     if(action==='reload')return route();
+    if(action==='records'||action==='focus'){
+      records=action==='records';
+      render();
+      (records?$('tl-keyword'):root.querySelector('.wb-first,[data-action="tl-records"]'))?.focus();
+      return;
+    }
     if(action==='trial'&&navigation(state).automate){
       const active=current,meta=await api('/api/playbooks');
       if(!active())return;
@@ -497,16 +541,17 @@ export function createWorkspace({state,api,desk,modal,closeModal,toast,setConfig
     if(action==='proof'){
       const e=job?.evidence.find(x=>x.ref===id);
       if(!e)return;
-      modal('证据摘要 · '+id,`<div class="tl-kv">来源<b>${esc(refNames[e.source]||'其他')}</b></div>
+      modal('证据摘要 · '+id,`<strong class="wb-proof">${code(job)} · 第 ${esc(job.round)} 轮 · ${esc(job.label)}</strong>
+        <div class="tl-kv">来源<b>${esc(refNames[e.source]||'其他')}</b></div>
         <div class="tl-kv">记录<b>${esc(eventTitle(e))}</b></div><div class="tl-kv">时间<b>${e.time?stamp(e.time):'未知'}</b></div>
         <p class="op-hint">当前任务共享了脱敏摘要。请结合设备标识、原始记录和覆盖范围判断，避免仅凭单个事件推断失陷。</p>
-        ${validId(job.run)?link('playbooks/run/'+job.run,'回到原始调查 ↗'):''}`);
+        ${job.owner===w.desk.actor&&validId(job.run)&&!job.remedy&&!job.policy?link('playbooks/run/'+job.run,'回到原始调查 ↗'):''}`);
       $('dialog').classList.add('evidence-drawer');
     }
   }
   function follow(){
-    if(validId(job?.run)&&current()){
-      pinned={run:job.run,owner:context(state)};selected='';filter='all';term='';
+    if(validId(job?.run)&&!job.repair&&!job.exception&&!job.rollout&&current()){
+      pinned={run:job.run,owner:context(state)};filter='all';term='';
     }
   }
   return {show,click,follow,destroy};

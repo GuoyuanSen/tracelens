@@ -1,5 +1,6 @@
 import {esc, stamp, localInput} from './ui.js';
 import {checkWorkspace} from './desk.js';
+import {briefing,inboxSelection} from './inbox.js';
 
 const byId=id=>document.getElementById(id);
 const key=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
@@ -20,7 +21,7 @@ const summary=r=>`<div class="hand-line"><strong>${esc(r.reason_text)}</strong><
 // Only retain routable object IDs and fixed list names. Never use link text,
 // query parameters, search results or an externally supplied return address.
 const modules={repairs:'整改工单',vulns:'漏洞',assets:'资产',ownership:'资产责任',access:'身份风险',cloud:'云资源',
-  exceptions:'风险例外',recurrences:'复发记录',changes:'变更观察',integrations:'集成记录',tickets:'企业工单协同',
+  exceptions:'风险例外',recurrences:'复发记录',changes:'变更观察',integrations:'集成记录',tickets:'企业工单协同',handover:'交接与回写',
   correlations:'跨平台关联',runbooks:'运营知识',orchestration:'Agent 编排',rollouts:'模拟计划'};
 const lists={incidents:'事件列表',cases:'调查档案',desk:'协作中心',chain:'资产画像',remedy:'处置验证',
   autonomy:'自主运营策略',copilot:'调查助手','playbooks/runs':'执行中心',
@@ -30,7 +31,9 @@ const lists={incidents:'事件列表',cases:'调查档案',desk:'协作中心',c
 const inbox=/^#inbox(?:\/(?:all|mine|review|overdue|soon|evidence|repairs|team|item\/[a-f0-9]{32}))?$/;
 const canonical=hash=>hash.replace(/\/full$/,'');
 function objectName(hash){
-  if(/^#journey\/(?:order|run)\/[a-f0-9]{32}$/.test(hash))return '运营验收';
+  if(/^#policies\/order\/[a-f0-9]{32}$/.test(hash))return '整改验收';
+  if(/^#relations\/(?:order|run|detail)\/[a-f0-9]{32}$/.test(hash))return '证据关联';
+  if(/^#journey\/(?:order|run|relation)\/[a-f0-9]{32}$/.test(hash))return '运营验收';
   const detail=/^#([a-z]+)\/detail\/[a-f0-9]{32}$/.exec(hash);
   if(detail&&Object.hasOwn(modules,detail[1]))return modules[detail[1]];
   if(/^#incidents\/[a-f0-9]{32}(?:\/full)?$/.test(hash))return '安全事件';
@@ -219,36 +222,54 @@ export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey
     const id=button.dataset.order;
     if(!key(id)||byId('dialog').open)return;
     const creating=button.dataset.action==='request-supplement';
+    const item=inboxSelection(button);
+    if(button.closest('#ibx-board')&&(!item||item.source_id!==id))return;
+    const selected=()=>button.isConnected&&(!item||inboxSelection(button)===item);
     const n=++serial,actor=identity(),scope=context(state);
     if(!scope||state.config.mode==='demo'&&!scope.startsWith('demo:'))throw Error('工作区已变更，请刷新后重试。');
     const data=await api('/api/supplements/'+(creating?'options':'detail'),
       creating?{scope,order_id:id}:{scope,id});
-    if(n!==serial||actor!==identity()||!button.isConnected||byId('dialog').open)return;
+    if(n!==serial||actor!==identity()||!selected()||byId('dialog').open)return;
     checkWorkspace(state,data.scope,data.actor);
     const previous=creating?data.records:[];
     const task=creating?previous.find(row=>row.actions.length):data;
-    if(task&&!key(task.id))throw Error('补证记录已变化，请刷新。');
+    // A pending request or a newer operation must not silently replace the
+    // action the user chose on an earlier queue snapshot.
+    const changed='办理对象或轮次已变化，请刷新后重新选择。';
+    if(creating?data.order_id!==id:!task||task.id!==id||!task.actions.length)throw Error(changed);
+    const brief=item&&briefing(item,false);
+    if(item&&(data.due!==item.due||data.assignee!==item.assignee||(creating?
+      task||brief.round!=='第 '+data.round+' 轮':data.rev!==item.rev||data.actions[0]!==item.response_action)))throw Error(changed);
+    if(task&&!key(task.id))throw Error(changed);
     const audit=previous.length?`<details><summary>历史请求 · ${previous.length} 次</summary>
       ${previous.map(r=>`<div class="hand-audit">${summary(r)}</div>`).join('')}</details>`:'';
-    const common=`<div class="hand-line"><strong>补证协作 ${esc(data.ticket||'')}</strong><span>${esc(state.account?'Team · 站内办理':'Local · 本人办理')}</span></div>
-       <small>补证请求和原工单分别计时，补证不会延长原工单期限或直接关闭漏洞。</small>`;
+    const subject=creating?'整改工单':'补证单';
+    const round=creating?'第 '+data.round+' 轮':brief?.round;
+    const common=`<div class="hand-subject"><div class="hand-line"><strong>${subject} ${esc(data.ticket||'')} · #${id.slice(0,8)}</strong>
+       <span>${esc([round,!creating&&'版本 '+data.rev].filter(Boolean).join(' · '))}</span></div>
+       ${creating?`<span>经办人　${esc(data.assignee)}　·　原工单截止　${esc(stamp(data.due))}</span>`:''}
+       ${brief?`<span>${esc(brief.judgment)}</span>`:''}</div>
+       <small>${state.account?'Team · 站内办理':'Local · 本人办理'}　补证单独计时，原工单期限不变。核收编号后仍需独立复测。</small>`;
     const fields=task?`<div class="hand-audit">${summary(task)}</div>
        <label class="field">办理动作<select name="operation">${task.actions.map(k=>`<option value="${esc(k)}">${esc(labels[k])}</option>`).join('')}</select></label>
        <label class="field" id="hand-ref" hidden>脱敏报告编号<input name="reference" placeholder="如 QA-321" maxlength="48" pattern="[A-Za-z0-9_\\-]{2,48}"></label>
        <small id="hand-hint"></small>
        <details><summary>处理记录</summary>${task.history.map(h=>`<div class="hand-line"><span>${esc(stamp(h.at))} · ${esc(h.actor)}</span><b>${esc(status[h.state])}</b></div>`).join('')}</details>`:
-      `<div class="hand-order">原工单截止　${esc(stamp(data.due))}</div>
-       <label class="field">需要补充的依据<select name="reason">${options(data.reasons)}</select></label>
+      `<label class="field">需要补充的依据<select name="reason">${options(data.reasons)}</select></label>
        <div class="hand-pair"><label class="field">接收人<select name="assignee" required>${data.members.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('')}</select></label>
        <label class="field">补证期限（本地时间）<input type="datetime-local" name="due" value="${localInput(data.now+86400)}" required></label></div>
-       <small>仅共享原因、账号、期限与上方业务编号。接收人可在统一待办中接单。</small>${audit}`;
+       <small>接收人可在统一待办中查看补证原因、账号、期限和可共享的工单号，并接单办理。</small>${audit}`;
     modal(task?'办理补证':'发起补证',`<form id="tl-supplement" autocomplete="off">${common}${fields}
       <div role="alert" class="hand-error"></div>
       <div class="actions"><button type="button" class="button ghost" data-action="close">取消</button>
         <button type="submit" class="button primary">确认派发</button></div></form>`);
     const form=byId('tl-supplement');
     const source=button.closest('#ibx-detail')?.querySelector('a[data-inbox-origin][href^="#repairs/detail/"]');
-    editing={form,n,actor,scope,id,task,rev:data.rev,source};
+    editing={form,n,actor,scope,id,task,rev:data.rev,source,selected};
+    byId('dialog').addEventListener('close',()=>{
+      if(editing?.form===form)editing=null;
+      if(!byId('dialog').open&&selected())button.focus({preventScroll:true});
+    },{once:true});
     if(task){
       const change=()=>{
         const op=form.elements.operation.value;
@@ -267,7 +288,7 @@ export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey
     if(!editing||form!==editing.form||!form.isConnected||!byId('dialog').open||editing.busy)return;
     const pending=editing,{scope,n,actor,task,id,rev}=pending;
     const valid=()=>n===serial&&actor===identity()&&editing===pending&&form.isConnected&&byId('dialog').open;
-    if(!valid())return;
+    if(!valid()||!pending.selected()){clearEditor();return}
     const slot=form.querySelector('.hand-error');
     pending.busy=true;
     try{
@@ -275,8 +296,9 @@ export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey
         {order_id:id,rev,assignee:values.assignee,reason:values.reason,due:Date.parse(values.due)/1000};
       if(task&&body.action==='respond')body.reference=values.reference.trim();
       const reply=await api('/api/supplements/'+(task?'act':'create'),{scope,...body,confirm:true});
-      if(!valid())return;
+      if(!valid()||!pending.selected())return;
       checkWorkspace(state,reply.scope,reply.actor);
+      if(!key(reply.id)||task&&reply.id!==task.id)throw Error('返回的补证记录不一致，请刷新后核对。');
       closeModal();editing=null;
       if(reply.state==='received'&&pending.source?.isConnected)trail.follow(pending.source);
       else if(reply.state==='submitted'&&reply.owner!==reply.actor)location.hash='inbox/mine';

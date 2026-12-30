@@ -22,6 +22,8 @@ from .remedy import Remedy
 from .vulns import Vulnerabilities
 from .repairs import Repairs, active_order
 from .governance import Governance
+from .feeds import Feeds
+from .handover import Handover
 from .tickets import Tickets
 from .integrations import Integrations
 from .changes import Changes
@@ -32,13 +34,18 @@ from .cloud import Cloud
 from .quality import Quality
 from .curation import Curation
 from .grading import Grading
+from .assurance import Assurance
 from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
 from .readiness import Readiness
+from .portfolio import Portfolio
 from .outcomes import Outcomes
+from .pilots import Pilots
 from .hub import Hub
+from .relations import Relations
 from .journey import Journey
+from .policies import Policies
 from .inbox import Inbox
 from .lookup import Lookup
 from .supplements import Supplements
@@ -72,6 +79,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/handover.js': ('handover.js','text/javascript; charset=utf-8'),
+         '/handover.css': ('handover.css','text/css; charset=utf-8'),
          '/tickets.js': ('tickets.js','text/javascript; charset=utf-8'),
          '/tickets.css': ('tickets.css','text/css; charset=utf-8'),
          '/integrations.js': ('integrations.js','text/javascript; charset=utf-8'),
@@ -102,14 +111,26 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/workbench.css': ('workbench.css','text/css; charset=utf-8'),
          '/navigator.css': ('navigator.css','text/css; charset=utf-8'),
          '/desktop.css': ('desktop.css','text/css; charset=utf-8'),
+         '/assurance.js': ('assurance.js','text/javascript; charset=utf-8'),
+         '/assurance.css': ('assurance.css','text/css; charset=utf-8'),
          '/grading.js': ('grading.js','text/javascript; charset=utf-8'),
          '/grading.css': ('grading.css','text/css; charset=utf-8'),
          '/quality.js': ('quality.js','text/javascript; charset=utf-8'),
          '/quality.css': ('quality.css','text/css; charset=utf-8'),
          '/outcomes.js': ('outcomes.js','text/javascript; charset=utf-8'),
          '/outcomes.css': ('outcomes.css','text/css; charset=utf-8'),
+         '/relations.js': ('relations.js','text/javascript; charset=utf-8'),
+         '/relations.css': ('relations.css','text/css; charset=utf-8'),
          '/journey.js': ('journey.js','text/javascript; charset=utf-8'),
          '/journey.css': ('journey.css','text/css; charset=utf-8'),
+         '/policies.js': ('policies.js','text/javascript; charset=utf-8'),
+         '/policies.css': ('policies.css','text/css; charset=utf-8'),
+         '/feeds.js': ('feeds.js','text/javascript; charset=utf-8'),
+         '/feeds.css': ('feeds.css','text/css; charset=utf-8'),
+         '/portfolio.js': ('portfolio.js','text/javascript; charset=utf-8'),
+         '/portfolio.css': ('portfolio.css','text/css; charset=utf-8'),
+         '/pilots.js': ('pilots.js','text/javascript; charset=utf-8'),
+         '/pilots.css': ('pilots.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
          '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
@@ -217,8 +238,12 @@ class Application:
         self.vulns.store.active_order = active_order
         self.governance = Governance(self)
         self.outcomes = Outcomes(self)
+        self.portfolio = Portfolio(self)
+        self.pilots = Pilots(self)
         self.hub = Hub(self)
+        self.relations = Relations(self)
         self.journey = Journey(self)
+        self.policies = Policies(self)
         self.rollouts = Rollouts(self)
         self.readiness = Readiness(self)
         self.orchestration = Orchestration(self)
@@ -228,12 +253,15 @@ class Application:
         self.cloud = Cloud(self)
         self.quality = Quality(self)
         self.grading = Grading(self)
+        self.assurance = Assurance(self)
         self.access = Access(self)
         self.assets = Assets(self)
         self.ownership = Ownership(self)
         self.changes = Changes(self)
         self.integrations = Integrations(self)
+        self.feeds = Feeds(self)
         self.tickets = Tickets(self)
+        self.handover = Handover(self)
         self.inbox = Inbox(self)
         self.lookup = Lookup(self)
         self.supplements = Supplements(self)
@@ -281,6 +309,8 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/handover':
+            return self.handover.dashboard()
         if path=='/api/tickets':
             return self.tickets.dashboard()
         if path=='/api/integrations':
@@ -293,6 +323,8 @@ class Application:
             return self.assets.dashboard()
         if path=='/api/access':
             return self.access.dashboard()
+        if path=='/api/assurance':
+            return self.assurance.dashboard()
         if path=='/api/grading':
             return self.grading.dashboard()
         if path=='/api/quality':
@@ -313,8 +345,18 @@ class Application:
             return self.tasks()
         if path=='/api/outcomes':
             return self.outcomes.dashboard()
+        if path=='/api/relations':
+            return self.relations.dashboard()
         if path=='/api/journey':
             return self.journey.dashboard()
+        if path=='/api/policies':
+            return self.policies.dashboard()
+        if path=='/api/feeds':
+            return self.feeds.dashboard()
+        if path=='/api/portfolio':
+            return self.portfolio.dashboard()
+        if path=='/api/pilots':
+            return self.pilots.dashboard()
         if path=='/api/hub':
             return self.hub.dashboard()
         if path=='/api/rollouts':
@@ -424,10 +466,18 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/relations/') and path.count('/')==3:
+            return self.relations.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/journey/') and path.count('/')==3:
             return self.journey.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/policies/') and path.count('/')==3:
+            return self.policies.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/handover/') and path.count('/')==3:
+            return self.handover.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/tickets/') and path.count('/')==3:
             return self.tickets.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/feeds/') and path.count('/')==3:
+            return self.feeds.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/integrations/') and path.count('/')==3:
             return self.integrations.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/changes/') and path.count('/')==3:
@@ -438,6 +488,8 @@ class Application:
             return self.assets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/access/') and path.count('/')==3:
             return self.access.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/assurance/') and path.count('/')==3:
+            return self.assurance.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/grading/') and path.count('/')==3:
             return self.grading.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/quality/') and path.count('/')==3:
@@ -460,6 +512,10 @@ class Application:
             return self.supplements.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/rollouts/') and path.count('/')==3:
             return self.rollouts.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/portfolio/') and path.count('/')==3:
+            return self.portfolio.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/pilots/') and path.count('/')==3:
+            return self.pilots.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/outcomes/') and path.count('/')==3:
             return self.outcomes.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/governance/') and path.count('/')==3:

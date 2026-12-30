@@ -114,7 +114,17 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
  await go('autonomy');
  await click('[data-action=autonomy-step]');
  await see('剧本执行');
+ // Simulate the first dashboard read arriving while the playbook is still running.
+ const replayId=(await page.locator('#main a[href^="#evaluation/replay/"]').first().getAttribute('href')).split('/').pop();
+ await page.route('**/api/evaluation',async req=>{
+   const response=await req.fetch();
+   const body=await response.json();
+   assert.ok(body.runs.some(row=>row.id===replayId));
+   for(const run of body.runs)if(run.id===replayId)run.status='running';
+   await req.fulfill({response,json:body});
+ },{times:1});
  await click('#main a[href^="#evaluation/replay/"]');
+ await see('本轮尚未结束');
  await see('执行时间线');
  console.log('policy and replay OK');
  if(errors.length)throw Error(JSON.stringify(errors));

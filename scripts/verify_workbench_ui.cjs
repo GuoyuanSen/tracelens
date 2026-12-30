@@ -151,6 +151,11 @@ async function verify(page){
     if(ok)await count('.wb',1);
   };
   const choose=k=>el('#wb-role').selectOption(k);
+  const records=async()=>{
+    await el('[data-action=tl-records]').click();
+    await absent('.wb-first');
+    await count('#tl-keyword:focus',1);
+  };
   const role=async k=>assert.equal(await el('#wb-role').inputValue(),k);
   const first=async n=>assert.equal(await el('.wb-first').getAttribute('href'),'#inbox/item/'+id(n));
   const cards=async keys=>assert.deepEqual(await el('.wb-metrics a').evaluateAll(rows=>rows.map(a=>a.hash)),keys.map(k=>'#inbox/'+k));
@@ -167,7 +172,7 @@ async function verify(page){
           await new Promise(requestAnimationFrame);
           const selectors='#main,.wb,.wb-overview,.wb-first,.wb-next,.wb-metrics,.wb-metrics a,.tl-detail,.tl-queue,.wb .page-heading,.tl-welcome,.tl-scenarios';
           const overflow=[...document.querySelectorAll(selectors)].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.id||e.className);
-          const aboveFold=[...document.querySelectorAll('.wb-action,.wb-metrics a,.tl-demos button,.tl-scene-card,.wb-task button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight);
+          const aboveFold=[...document.querySelectorAll('.wb-action,.wb-metrics a,.tl-welcome .tl-demos>*,.tl-scene-card,.wb-task button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight);
           return {overflow,aboveFold,width:document.documentElement.scrollWidth-innerWidth};
         },theme);
         assert.deepEqual(result,{overflow:[],aboveFold:true,width:0},JSON.stringify({name,width,height,theme,result}));
@@ -180,7 +185,7 @@ async function verify(page){
   }
 
   await install(fixture({scope:offline,blank:true}));
-  await count('.tl-demos button',2);
+  await count('.tl-demos [data-action=ic-demo],.tl-demos [href="#fusion/import"]',2);
   await count('.tl-startpage .tl-scene-card',3);
   await count('#main a[href="#hub"]',1);
   await count('.wb [href="#settings"]',1);
@@ -189,14 +194,14 @@ async function verify(page){
   await layout('workbench');
   await count('#main a[href="#hub"]',1);
   await count('#main [data-action=tl-launch]',1);
-  await count('#tl-list .tl-job',2);
-  await count('.tl-demos button',2);
+  await absent('#tl-list,.wb [data-action^="dk-"]');
+  await count('.wb-help:not([open]) .tl-demos button',2);
   assert.deepEqual(await el('#wb-role option').evaluateAll(opts=>opts.map(o=>o.value)),roles);
   await role('analyst');await first(3);
   await cards(['mine','overdue','soon','evidence']);
   assert.match(await text('.wb-priorities'),/逾期 2 小时/);
   assert.match(await text('.wb-priorities'),/剩余 30 分钟/);
-  assert.match(await text('.wb-first'),/未设截止时间/);
+  assert.match(await text('.wb-first'),/截止时间未知/);
   await choose('lead');await absent('#main [href="#inbox/team"],#main [href="#identity/members"]');
   await choose('executive');await first(1);await cards(['overdue','repairs','soon','all']);
   await choose('operator');await first(4);
@@ -207,6 +212,8 @@ async function verify(page){
   await el('[data-wb-filter=review]').click();await page.waitForURL(base+'/#inbox/review');
   await resetHash('#home');
   await install(fixture());await role('reviewer');
+  await records();await count('#tl-list .tl-job',2);
+  await layout('records');
   await el('#tl-keyword').focus();await press('ArrowDown');await press('End');
   await count('.tl-job:focus[aria-pressed=true]',1);
   assert.match(await text('#tl-detail'),/核对设备归属/);
@@ -217,17 +224,18 @@ async function verify(page){
   await el('#tl-detail [data-action=dk-submit]').click();await count('#dialog[open] #dk-act',1);
   await press('Escape');
   await el('#tl-keyword').fill('设备归属');await count('.tl-job',1);
-  await choose('operator');await count('.tl-job',1);
+  await choose('operator');await absent('.tl-job,.wb [data-action^="dk-"]');
+  await records();await count('.tl-job',1);
   await el('#tl-keyword').fill('fixture-missing');await absent('.tl-job');
   await el('#tl-detail [data-action=tl-filter]').click();await count('.tl-job',2);
   await el('#tl-filters [data-id=done]').click();await count('.tl-job',1);
   await install(fixture({scope:source}));await role('analyst');
-  await count('.tl-job',2);await count('.wb-connection',1);
+  await records();await count('.tl-job',2);await count('.wb-connection',1);
   await el('#tl-keyword').fill('fixture-term');
-  await install(fixture());await role('operator');assert.equal(await el('#tl-keyword').inputValue(),'');
+  await install(fixture());await role('operator');await records();assert.equal(await el('#tl-keyword').inputValue(),'');
   const long=fixture();
   long.data.desk.jobs=Array.from({length:500},(_,i)=>job(i+1000,'working','合成任务 '+i,['submit']));
-  await install(long);
+  await install(long);await records();
   await el('#tl-keyword').focus();await press('ArrowDown');await press('End');
   await count('#tl-list [tabindex="0"]',1);
   assert.match(await text('#tl-detail h2'),/合成任务 499/);
@@ -263,11 +271,12 @@ async function verify(page){
   await absent('#wb-role,.tl-demos,.tl-recents,.wb [data-action^=dk-],#tl-filters [data-id=mine],.wb [href="#identity/members"]');
   await count('.wb [href="#identity/audit"]',1);
   assert.match(await text('.wb-first'),/查阅记录/);
+  await records();await absent('.wb [data-action^=dk-],#tl-filters [data-id=mine]');
   const legacy=fixture();delete legacy.data.inbox;
   await install(legacy);await absent('#wb-role,.wb-metrics');
   await count('#tl-list .tl-job',2);await count('#tl-detail .tl-insight',1);
   const oldBlank=fixture({scope:offline,blank:true});delete oldBlank.data.inbox;
-  await install(oldBlank);await count('.tl-demos button',2);await absent('.wb [href="#inbox"]');
+  await install(oldBlank);await count('.tl-demos [data-action=ic-demo],.tl-demos [href="#fusion/import"]',2);await absent('.wb [href="#inbox"]');
   const incomplete=fixture({scope:offline,blank:true});incomplete.data.inbox.gaps=['来源尚未配置'];
   await install(incomplete);await count('.tl-startpage',1);await count('.wb-gaps',1);
   console.log('Team, administrator, read-only, audit, permission downgrade and legacy responses OK');

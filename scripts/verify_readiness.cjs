@@ -255,6 +255,9 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1', 0), Handler
     assert.equal((await late.json()).demo, true);
     await click('[data-action=live-mode]');
     await page.waitForURL(base + '/#home');
+    await el('.tl-demos').first().waitFor({state:'attached'});
+    const help=el('.wb-help:not([open]) > summary');
+    if(await help.count())await help.click();
     await el('[data-action=ic-demo]').first().waitFor();
     const restored = await response('readiness', () => go('readiness'));
     await checkPage('readiness', '运行诊断');

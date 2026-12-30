@@ -93,7 +93,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     }finally{await pending.close()}
     await go('home');
     assert.deepEqual(await el('#primary .tl-category').evaluateAll(rows=>rows.map(a=>a.dataset.label)),
-      ['工作台','常用收藏','最近访问','事件中心','调查中心','资产与风险','威胁情报','自动化','团队协作','运营分析','系统管理']);
+      ['工作台','常用收藏','最近访问','事件调查','风险治理','自动化','运营分析','系统管理']);
     assert.equal(await count('#primary a[href="#identity"]'),0);
     await layout();
     await el('.tl-skip').focus();await press('Enter');await wait('#main:focus');
@@ -115,7 +115,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     // A queued scroll following focus must not dismiss the keyboard hint.
     await el('#primary').evaluate(nav=>nav.dispatchEvent(new Event('scroll')));
     assert.ok(await el('#tl-nav-tip').isVisible());
-    assert.equal(await el('#tl-nav-tip').innerText(),'资产与风险');
+    assert.equal(await el('#tl-nav-tip').innerText(),'风险治理');
     await press('Escape');
     await el('#primary').evaluate(nav=>nav.dispatchEvent(new Event('scroll')));
     assert.ok(await el('#tl-nav-tip').isHidden());
@@ -149,8 +149,8 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await search('192.0.2.10');await wait('#tl-results [href^="#case/"]');
     await press('Escape');await el('#dialog').waitFor({state:'hidden'});
     await el('#tl-results').waitFor({state:'detached'});
-    await click(group('intel'));
-    await click('#tl-group-intel a[href="#graph"]');
+    await click('#primary [data-branch=intel]');
+    await click('#tl-branch-intel a[href="#graph"]');
     await ready('graph','#gr-query');
     assert.equal(new URL(page.url()).hash,'#graph');
     assert.equal(await count('dialog[open]'),0);

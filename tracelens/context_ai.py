@@ -4,7 +4,7 @@ import json
 import re
 import time
 
-from . import hub, incidents, lookup, repair_desk, repairs, triage, vuln_advisor, vuln_store
+from . import brief, hub, incidents, lookup, outcomes, recurrence, repair_desk, repairs, triage, vuln_advisor, vuln_store
 from .agent import snapshot_for
 from .copilot import question_target
 from .demo import DEMO_SOURCE
@@ -15,12 +15,14 @@ from .repair_verify import verify
 from .tdp import AppError, request_json, validate_url
 from .triage import fingerprint
 
-KINDS = dict(incident='安全事件', repair='整改工单', vuln='漏洞', inbox='统一待办', desk='协作任务')
+KINDS = dict(incident='安全事件', repair='整改工单', vuln='漏洞', inbox='统一待办', desk='协作任务', recurrence='复发记录')
 STAGES = dict(assigned='待回执', submitted='待复测', failed='复测未通过', inconclusive='复测依据不足',
               verified='复测已通过', closed='已关闭', cancelled='已撤销')
 TASKS = dict(queued='待领取', working='办理中', review='待审批', returned='待补证', overdue='已超时',
              submitted='已提交', approved='已通过', rejected='已驳回', cancelled='已撤销')
-INTENTS = [('close', '关闭|关单|结单|阻断|卡在|不能关'), ('counter', '反证|相反|冲突|反向|反例'), ('owner', '谁|经办人|办理人|负责人|责任人|分派给'),
+INTENTS = [('draft', '起草|草稿|复核意见|补证请求'), ('cause', '复发|归因|根因|成因'),
+           ('compare', '对照|比对|差异|区别|对比'), ('close', '关闭|关单|结单|阻断|卡在|不能关'),
+           ('counter', '反证|相反|冲突|反向|反例'), ('owner', '谁|经办人|办理人|负责人|责任人|分派给'),
            ('gap', '缺口|缺失|缺少|缺什么|还缺|补证|不足'), ('next', '下一步|怎么办|怎么做|怎么处理|接下来'),
            ('network', '外连|通信|连接'),
            ('time', '何时|什么时候|时间|先后|多久')]
@@ -72,6 +74,7 @@ class _Review:
         self.summary, self.counter, self.gaps, self.step = summary, counter, gaps, step
         self.timing = timing
         self.binding = binding
+        self.brief = None
         self.refs, self.evidence, self.options = [], [], []
 
     def cite(self, ref, label, path, at=0, **facts):
@@ -84,8 +87,24 @@ class _Review:
     def result(self, intent):
         answer = dict(counter=self.counter, gap=' '.join(self.gaps), next=self.step,
                       owner=self.owner, time=self.timing).get(intent, self.summary)
+        if intent in ('draft', 'cause', 'compare'):
+            if not self.brief:
+                answer = '当前对象没有可核对的私有工单与本轮复测，无法比较、判断复发或起草复核意见。'
+            elif intent == 'cause':
+                answer = self.brief['clue']['text']
+            elif intent == 'draft':
+                answer = self.brief['draft']['title'] + '仅供人工核对，未提交。'
+            else:
+                answer = self.brief['risk']['text'] + self.brief['evidence']['text']
+        refs = {r['ref'] for r in self.refs}
+        cited = list(self.options)
+        if self.brief:
+            cited.extend(self.brief[k] for k in ('risk', 'stage', 'evidence', 'human', 'clue', 'draft'))
+            cited.extend(self.brief['comparison'] + self.brief['followup'])
+        if len(refs) != len(self.refs) or any(not c['refs'] or not set(c['refs']) <= refs for c in cited):
+            raise AppError('缺少可核对的引用，请重新选择对象。', 409)
         return dict(title=self.title, status=self.status, owner=self.owner, answer=answer,
-                    counter=self.counter, gaps=self.gaps, next_step=self.step, refs=self.refs, intent=intent)
+                    counter=self.counter, gaps=self.gaps, next_step=self.step, refs=self.refs, intent=intent, brief=self.brief)
 
 
 def _incident(app, scope, viewer, key, intent, target):
@@ -147,7 +166,7 @@ def _incident(app, scope, viewer, key, intent, target):
         return result
 
 
-def _repair(app, scope, viewer, key, *, job_id=None):
+def _repair(app, scope, viewer, key, *, job_id=None, follow_id=None):
     # Both ledgers are read in a single read transaction. A submitted Desk
     # receipt may not have reached the private order yet. Never run _sync.
     with app.desk.connect() as db:
@@ -169,45 +188,62 @@ def _repair(app, scope, viewer, key, *, job_id=None):
             raise AppError('工单状态不可核实，请查看原始工单。', 409)
         revision = order['rev']
         active = state not in repairs.ENDED
-        job = repair_desk.read(app.desk, db, scope, order)
-        status = db.execute('SELECT status FROM desk.jobs WHERE id=? AND scope=? AND owner=? AND run=?',
-                            (order['job'], scope_key(scope), viewer.actor, key)).fetchone()
-        if (not status or job['id'] != order['job'] or job['owner'] != viewer.actor or job['run'] != key
-                or not _belongs(job, scope, viewer) or job['status'] != status[0] or job['due'] != order['due']
-                or job['assignee'] != order['assignee'] or row[3] != (1 if active else None)
-                or repairs._basis(order['baseline']) != order['basis']):
-            raise AppError('工单与本轮协作任务不一致，请核对分派记录。', 409)
+        now = int(time.time())
+        if not outcomes._valid_context(order, scope, viewer) or row[3] != (1 if active else None):
+            denied()
+        outcomes._order(order, scope, now)
+        # The built-in historical exercise has a private receipt event, not a shared Desk task.
+        archived = order.get('synthetic_history') is True
+        if archived:
+            if scope != DEMO_SOURCE or state != 'closed' or order['job'] != key or job_id:
+                denied()
+            job = None
+        else:
+            job = repair_desk.read(app.desk, db, scope, order)
+            status = db.execute('SELECT status FROM desk.jobs WHERE id=? AND scope=? AND owner=? AND run=?',
+                                (order['job'], scope_key(scope), viewer.actor, key)).fetchone()
+            if (not status or job['id'] != order['job'] or job['owner'] != viewer.actor or job['run'] != key
+                    or not _belongs(job, scope, viewer) or job['status'] != status[0] or job['due'] != order['due']
+                    or job['assignee'] != order['assignee'] or job['trial'] is not (scope == DEMO_SOURCE)):
+                raise AppError('工单与本轮协作任务不一致，请核对分派记录。', 409)
         stale = order['stale'] or (active and app.repairs._changed(order, doc))
         proof = order['verification']
-        if job['status'] == 'cancelled':
+        performed = order['performed']
+        if job and job['status'] == 'cancelled' and state != 'closed':
             state = 'cancelled'
-        elif active and job['status'] == 'submitted':
+        elif job and job['status'] == 'submitted':
             if (job['writer'] != order['assignee'] or not job['opinion'].strip()
-                    or not 0 < job['performed'] <= job['ended'] <= time.time()
+                    or not 0 < job['performed'] <= job['ended'] <= now
                     or (state != 'assigned' and (job['opinion'], job['performed']) !=
                         (order['receipt'], order['performed']))):
                 raise AppError('本轮回执与工单不一致，请核对办理人和完成时间。', 409)
+            performed = job['performed']
             if state == 'assigned':
                 state = 'submitted'
                 revision += 1
-            if proof:
-                latest = next((e for e in reversed(order['history']) if e['action'] == 'verify'), None)
-                actual = verify(order['baseline'], job['performed'], proof['evidence'], latest['at'] if latest else 0)
-                if (not latest or latest['round'] != order['round'] or latest['verification'] != proof
-                        or proof != actual or proof['state'] != state):
-                    raise AppError('复测记录与本轮依据不一致，请在工单中重新核实。', 409)
-            elif state != 'submitted':
-                raise AppError('缺少对应的本轮复测记录，请核对原工单。', 409)
-        elif active and (state != 'assigned' or job['status'] != 'working'):
+        elif job and (state != 'assigned' or job['status'] != 'working'):
             raise AppError('本轮任务已变化，请核对工单。', 409)
+        created = job['created'] if job else order['created']
+        conflict = bool(performed and performed < created)
+        if proof:
+            latest = next(e for e in reversed(order['history']) if e['action'] == 'verify')
+            actual = verify(order['baseline'], performed, proof['evidence'], latest['at'])
+            if (latest['round'] != order['round'] or latest['job'] != order['job']
+                    or latest['verification'] != proof or proof != actual):
+                raise AppError('复测记录与本轮依据不一致，请在工单中重新核实。', 409)
+        if follow_id and state != 'closed':
+            raise AppError('缺少对应的人工关闭记录。', 409)
+        follow = brief.observation(db, scope, viewer, order, doc, follow_id, now) if state == 'closed' else None
 
     owner = f"第 {order['round']} 轮经办人是 {order['assignee']}，发起人是 {order['owner']}。"
     counter = '已分派任务，但分派记录不能证明完成整改。'
-    gaps = []
+    gaps = ['回执中的处置完成时间早于本轮任务创建时间，请核对原始记录。'] if conflict else []
     if state in repairs.ENDED:
         reason = '工单' + STAGES[state] + '，无需再次关闭。'
         step = '核对历史记录和关联漏洞的当前状态。'
         counter = '历史工单的结束状态不能证明当前风险已经消除。'
+        if conflict:
+            reason += gaps[0]
     else:
         if stale:
             gaps.append('原报告依据已变化，旧复测不能用于关闭。')
@@ -230,6 +266,8 @@ def _repair(app, scope, viewer, key, *, job_id=None):
                   '本轮复测已通过，未发现阻断项。发起人可人工复核并填写关闭说明。')
         if stale or revision >= repairs.MAX_STEPS and state != 'verified':
             step = '由发起人核对最新报告，评估撤销后重新发起。'
+        elif conflict:
+            step = '请先核对本轮任务创建、实际处置与复测的时间顺序，再由发起人复核。'
         elif not eligible:
             step = '由发起人复核成员资格及本轮分派，必要时重新分派。'
         else:
@@ -237,26 +275,51 @@ def _repair(app, scope, viewer, key, *, job_id=None):
                         submitted='由发起人核对同一资产、组件与版本，补充晚于处置时间的独立复测报告。',
                         failed='核对仍受影响的复测结果，评估退回重办。', inconclusive='补齐上述复测缺口后重新验证。',
                         verified='由发起人复核本轮证据并填写关闭说明。')[state]
+    if conflict:
+        counter = '处置时间早于任务创建，复测结果不能单独证明本轮整改有效。'
     title = lookup._plain(order['goal']) or '整改工单'
     status_label = STAGES[state]
     if state not in repairs.ENDED and (stale or not eligible):
         status_label = '依据已变化' if stale else '分派待核对'
+    if conflict and active:
+        status_label = '时间待核对'
     result = _Review(title, status_label, owner, reason + owner, counter,
                      gaps or ['未发现本轮硬性证据缺口，请人工核实。'], step,
-                     f"第 {order['round']} 轮，工单活动与任务时间见引用。", [order, job, doc, eligible])
+                     f"第 {order['round']} 轮，工单活动与任务时间见引用。", [order, job, doc, eligible, follow])
     path = 'repairs/detail/' + key
-    result.cite('R1', f"工单 · 第 {order['round']} 轮 · {STAGES[state]}", path, order['history'][-1]['at'],
+    result.cite('R1', f"工单与分派快照 · 第 {order['round']} 轮 · {STAGES[state]}", path, order['history'][-1]['at'],
                 state=state, eligible=eligible, repeat=order['round'] > 1)
-    result.cite('R2', '本轮回执 · ' + TASKS[job['status']], 'desk/task/' + order['job'],
-                job.get('performed') or job['created'], received=job['status'] == 'submitted')
-    result.cite('R3', '原报告依据' + ('已变化' if stale else '与关联漏洞'), 'vulns/detail/' + order['vid'],
+    result.cite('R2', '演练历史回执' if archived else '本轮回执 · ' + TASKS[job['status']],
+                path if archived else 'desk/task/' + order['job'], performed or created,
+                received=bool(performed), time_conflict=conflict)
+    result.cite('R3', '当前漏洞报告' + (' · 依据已变化' if stale else ''), 'vulns/detail/' + order['vid'],
                 doc['row']['last_seen'], stale=bool(stale))
     result.option('assignment', '交叉核对本轮分派、办理资格与回执提交人。', 'R1', 'R2')
     result.option('baseline', '对照分派时和当前报告的资产、组件及版本依据。', 'R1', 'R3')
     if proof:
         result.cite('R4', '复测 · ' + STAGES[proof['state']], path, proof['evidence']['observed_at'],
-                    verified=proof['state'] == 'verified', affected=proof['state'] == 'failed')
+                    verified=proof['state'] == 'verified', affected=proof['state'] == 'failed',
+                    checks={c['label']: c['ok'] for c in actual['checks']})
         result.option('retest', '复核复测的时间顺序、报告可追溯性与实际部署版本。', 'R2', 'R3', 'R4')
+    result.brief = brief.build(result, order, state, STAGES[state], stale, eligible, created, performed, follow)
+    if follow:
+        data = result.brief
+        result.step = data['next_step']
+        result.summary += data['risk']['text']
+        result.gaps = gaps + ([data['clue']['text']] if data['abstained'] else ['复发成因需独立依据，不能仅凭版本判断。'])
+    return result
+
+
+def _recurrence(app, scope, viewer, key):
+    with app.storage.connect() as db:
+        lookup._check_database(db, viewer)
+        row = db.execute('SELECT order_id,doc FROM inc_recurrences WHERE scope=? AND id=?', (scope, key)).fetchone()
+        if not row or not outcomes._valid_context(json.loads(row[1]), scope, viewer) or not lookup._id(row[0]):
+            raise AppError('当前来源没有这条可查看的复发记录。', 404)
+    result = _repair(app, scope, viewer, row[0], follow_id=key)
+    result.title = '复发复核 · ' + result.title
+    result.status = brief.OBSERVATIONS[result.brief['observation']]
+    result.summary = result.brief['risk']['text'] + result.brief['clue']['text']
     return result
 
 
@@ -265,6 +328,9 @@ def _vuln(app, scope, viewer, key, intent):
         lookup._check_database(db, viewer)
         doc = _finding(app, db, scope, viewer, key)
         order_id = repairs.active_order(db, scope, key)
+        if not order_id:
+            closed, _ = recurrence._orders(db, scope, viewer.actor, key)
+            order_id = closed[key]['id'] if key in closed else None
     item = app.vulns.items(scope, [doc['row']])[0]
     risk = item['risk']
     facts = vuln_advisor._facts(item, risk, item['intel'], item['links'])
@@ -287,12 +353,19 @@ def _vuln(app, scope, viewer, key, intent):
     result.option('fix', '核对修复版本依据与独立验收记录。', 'V1', 'V3')
     if order_id:
         order = _repair(app, scope, viewer, order_id)
+        if order.binding[2] != doc or order.binding[0]['vid'] != key:
+            raise AppError('关联工单或报告依据已变化，请重新核对。', 409)
         result.binding.append(order.binding)
-        result.cite('V4', '关联整改工单 · ' + order.status, 'repairs/detail/' + order_id, active=True)
+        result.brief = order.brief
+        result.refs.extend(order.refs)
+        result.evidence.extend(order.evidence)
+        result.options.extend(order.options)
+        result.cite('V4', '关联整改工单 · ' + order.status, 'repairs/detail/' + order_id,
+                    active=order.binding[0]['state'] not in repairs.ENDED)
         result.option('order', '对照原始报告和工单本轮验收依据。', 'V1', 'V4')
         result.step = order.step
         result.owner += '。' + order.owner
-        if intent == 'close':
+        if intent in ('close', 'compare', 'cause', 'draft'):
             result.summary, result.gaps, result.counter = order.summary, order.gaps, order.counter
     elif intent == 'close':
         result.summary = '当前漏洞没有关联的未结工单。' + summary
@@ -306,8 +379,9 @@ def _inbox(app, scope, viewer, key):
     item = next((i for i in board['items'] if i['id'] == key), None)
     if not item:
         raise AppError('此待办已结束、不可见或已移出当前队列，请刷新统一待办。', 404)
-    if item['kind'] == 'repair':
-        order = _repair(app, scope, viewer, item['source_id'])
+    if item['kind'] in ('repair', 'recurrence'):
+        handler = _repair if item['kind'] == 'repair' else _recurrence
+        order = handler(app, scope, viewer, item['source_id'])
         order.title = item['title']
         order.binding.append(item)
         order.cite('T1', '统一待办 · ' + item['status'], 'inbox/item/' + key, item['updated'],
@@ -374,6 +448,8 @@ def _choices(app, scope, viewer, kind, q):
     results = lookup._Results(q)
     with app.desk.connect() as db:
         lookup._check_database(db, viewer)
+        if kind == 'recurrence':
+            return brief.choices(db, scope, viewer, q)
         if kind == 'desk':
             for job in lookup._tasks(app.desk, db, scope, viewer, results):
                 results.add(kind, job['id'], job['label'])
@@ -441,8 +517,10 @@ class ContextAI:
         elif kind == 'vuln':
             review = _vuln(self.app, scope, viewer, key, intent)
         else:
-            review = dict(repair=_repair, desk=_desk, inbox=_inbox)[kind](self.app, scope, viewer, key)
-        basis = fingerprint([viewer, scope, kind, key, review.binding, review.refs, review.evidence])
+            handler = dict(repair=_repair, desk=_desk, inbox=_inbox, recurrence=_recurrence)[kind]
+            review = handler(self.app, scope, viewer, key)
+        basis = fingerprint([viewer, scope, kind, key, review.binding, review.refs, review.evidence,
+                             review.brief, review.options])
         if body.get('basis', basis) != basis:
             raise AppError('授权对象或依据已变化，请重新选择并核对。', 409)
         return review, intent, basis
@@ -482,11 +560,15 @@ class ContextAI:
                 reply = request_json(data['endpoint'] + '/chat/completions', payload, headers, timeout=data['timeout'])
                 selected = vuln_advisor._select(reply, data['packet'])
             except (AppError, ValueError, KeyError, TypeError, AttributeError, RecursionError, OSError, HTTPException):
+                # Even a terminated request must not leave obsolete local advice on screen.
+                self._review(scope, viewer, body)
+                if self._viewer(scope, True) != viewer:
+                    denied()
                 raise AppError('模型连接失败或返回的选项与引用不符，已保留本地核查。', 502) from None
             # A reassignment or evidence update during the request invalidates even a well-formed reply.
             self._review(scope, viewer, body)
-            if app.models.resolve(model['id']) != (model, secret):
-                raise AppError('模型设置已变化，本次结果未采用。', 409)
+            if self._viewer(scope, True) != viewer or app.models.resolve(model['id']) != (model, secret):
+                raise AppError('账号或模型设置已变化，本次结果未采用。', 409)
             ok = True
             return dict(suggestion=selected, model=model['model'], references_valid=True)
         finally:
@@ -518,7 +600,8 @@ class ContextAI:
                 review, intent, basis = self._review(scope, viewer, body)
                 if action == 'ask':
                     profiles, notice = self._profiles(scope, viewer)
-                    result = dict(review.result(intent), id=body['id'], kind=body['kind'], basis=basis,
+                    can_copy = not team or team.identity.permits(viewer.actor, 'export')
+                    result = dict(review.result(intent), can_copy=can_copy, id=body['id'], kind=body['kind'], basis=basis,
                                   profiles=profiles, notice=notice)
                 else:
                     data, profile, secret = self._prepare(scope, viewer, body, review, intent, basis)

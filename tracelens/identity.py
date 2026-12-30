@@ -71,6 +71,13 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/assurance' or path.startswith('/api/assurance/'):
+        if (method,path) in (('GET','/api/assurance'),('POST','/api/assurance/detail')):
+            return set()
+        if method=='POST' and path in ('/api/assurance/preview','/api/assurance/freeze','/api/assurance/review',
+                                       '/api/assurance/publish','/api/assurance/rollback'):
+            return {'investigate'}
+        raise AppError('未知策略审核操作。',404)
     if path=='/api/grading' or path.startswith('/api/grading/'):
         if (method,path) in (('GET','/api/grading'),('POST','/api/grading/detail')):
             return set()
@@ -84,6 +91,21 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/quality/preview','/api/quality/import','/api/quality/retry','/api/quality/discard'):
             return {'investigate'}
         raise AppError('未知同步操作。',404)
+    if path=='/api/feeds' or path.startswith('/api/feeds/'):
+        if (method,path) in (('GET','/api/feeds'),('POST','/api/feeds/page')):
+            return set()
+        if method=='POST' and path in ('/api/feeds/preview','/api/feeds/commit'):
+            return {'investigate','automate'}
+        raise AppError('未知企业接入操作。',404)
+    if path=='/api/handover' or path.startswith('/api/handover/'):
+        if (method,path)==('GET','/api/handover'):
+            return set()
+        if method=='POST' and path.count('/')==3:
+            from .handover import FIELDS, rights_for
+            action=path.rsplit('/',1)[1]
+            if action in FIELDS:
+                return set(rights_for(action))
+        raise AppError('未知交接操作。',404)
     if path=='/api/tickets' or path.startswith('/api/tickets/'):
         if (method,path)==('GET','/api/tickets'):
             return set()
@@ -183,6 +205,23 @@ def permissions(path,method,body):
         return {'investigate'}
     if path.split('/')[:3] in (['','api','inbox'],['','api','search'],['','api','supplements']):
         raise AppError('未知待办操作。',404)
+    if path=='/api/portfolio' or path.startswith('/api/portfolio/'):
+        if (method,path) in (('GET','/api/portfolio'),('POST','/api/portfolio/report')):
+            return set()
+        if (method,path)==('POST','/api/portfolio/export'):
+            return {'export'}
+        if method=='POST' and path in ('/api/portfolio/share','/api/portfolio/revoke'):
+            return {'investigate'}
+        raise AppError('未知组织治理操作。',404)
+    if path=='/api/pilots' or path.startswith('/api/pilots/'):
+        if (method,path) in (('GET','/api/pilots'),('POST','/api/pilots/exercise')):
+            return set()
+        if method=='POST' and path in ('/api/pilots/authorize','/api/pilots/import','/api/pilots/observe',
+                                       '/api/pilots/feedback','/api/pilots/revoke'):
+            return {'investigate'}
+        if (method,path)==('POST','/api/pilots/export'):
+            return {'investigate','export'}
+        raise AppError('未知试点操作。',404)
     if path=='/api/outcomes' or path.startswith('/api/outcomes/'):
         if (method,path) in (('GET','/api/outcomes'),('POST','/api/outcomes/report')):
             return set()
@@ -191,12 +230,24 @@ def permissions(path,method,body):
         if (method,path)==('POST','/api/outcomes/attribute'):
             return {'investigate'}
         raise AppError('未知治理成效操作。',404)
+    if path=='/api/relations' or path.startswith('/api/relations/'):
+        if (method,path)==('GET','/api/relations') or method=='POST' and path in (
+                '/api/relations/preview','/api/relations/detail','/api/relations/list','/api/relations/resolve'):
+            return set()
+        if method=='POST' and path in ('/api/relations/confirm','/api/relations/revoke','/api/relations/share',
+                                       '/api/relations/unshare','/api/relations/respond'):
+            return {'investigate'}
+        raise AppError('未知证据关联操作。',404)
     if path=='/api/journey' or path.startswith('/api/journey/'):
         if (method,path) in (('GET','/api/journey'),('POST','/api/journey/query')):
             return set()
         if (method,path)==('POST','/api/journey/export'):
             return {'export'}
         raise AppError('未知运营验收操作。',404)
+    if path=='/api/policies' or path.startswith('/api/policies/'):
+        if (method,path) in (('GET','/api/policies'),('POST','/api/policies/query')):
+            return set()
+        raise AppError('场景验收仅支持只读核对。',404)
     if path=='/api/hub' or path.startswith('/api/hub/'):
         if (method,path)==('GET','/api/hub'):
             return set()

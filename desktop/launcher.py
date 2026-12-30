@@ -168,7 +168,7 @@ def controller(root, server, url):
     tk.Label(brand, text=BRAND, fg='#eaf3fc', bg='#0c1727',
              font=('TkDefaultFont', 17, 'bold')).pack(side='left', padx=10)
     tk.Label(brand, text='v'+__version__, fg='#54ead4', bg='#0c1727').pack(side='left')
-    tk.Label(frame, text='可信 AI 安全运营平台', fg='#abc2d6',
+    tk.Label(frame, text='AI 驱动的企业安全运营与风险治理平台', fg='#abc2d6',
              bg='#0c1727').pack(anchor='w', pady=(4, 0))
     tk.Label(frame, text='本地工作台正在运行', fg='#eaf3fc', bg='#0c1727').pack(anchor='w', pady=(15, 5))
     address = tk.Entry(frame, justify='center', width=35, readonlybackground='#14263a', fg='#adf6e7',

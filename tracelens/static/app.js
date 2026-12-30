@@ -1,9 +1,11 @@
+import {createHandover} from './handover.js';
 import {createTickets} from './tickets.js';
 import {createIntegrations} from './integrations.js';
 import {createChanges} from './changes.js';
 import {createOwnership} from './ownership.js';
 import {createAssets} from './assets.js';
 import {createAccess} from './access.js';
+import {createAssurance} from './assurance.js';
 import {createGrading} from './grading.js';
 import {createQuality} from './quality.js';
 import {createCloud} from './cloud.js';
@@ -14,9 +16,14 @@ import {createOrchestration} from './orchestration.js';
 import {createReadiness} from './readiness.js';
 import {createInbox} from './inbox.js';
 import {createHandoffs} from './supplements.js';
+import {createPortfolio} from './portfolio.js';
 import {createOutcomes} from './outcomes.js';
+import {createFeeds} from './feeds.js';
+import {createPilots} from './pilots.js';
 import {createHub} from './hub.js';
+import {createRelations} from './relations.js';
 import {createJourney} from './journey.js';
+import {createPolicies} from './policies.js';
 import {createRollouts} from './rollouts.js';
 import {createGovernance} from './governance.js';
 import {createRepairs} from './repairs.js';
@@ -65,10 +72,16 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 // Keep page identity, action ownership and cleanup together so a new page
 // cannot inadvertently keep the previous account's view after a context switch.
 const scopedScreens=[
+  ['portfolio','pfv',createPortfolio],
   ['outcomes','ocv',createOutcomes],
+  ['feeds','fdv',createFeeds],
+  ['pilots','ptv',createPilots],
   ['hub','hub',createHub],
+  ['relations','rlv',createRelations],
   ['journey','jrv',createJourney],
+  ['policies','pav',createPolicies],
   ['inbox','ibx',createInbox],
+  ['handover','hov',createHandover],
   ['tickets','tkv',createTickets],
   ['integrations','ix',createIntegrations],
   ['changes','chg',createChanges],
@@ -78,6 +91,7 @@ const scopedScreens=[
   ['cloud','cgv',createCloud],
   ['quality','sqv',createQuality],
   ['curation','cuv',createCuration],
+  ['assurance','asv',createAssurance],
   ['grading','gqv',createGrading],
   ['runbooks','kbv',createRunbooks],
   ['correlations','crv',createCorrelations],
@@ -139,9 +153,12 @@ let lastInput=Date.now();
 for(const event of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(event,e=>{
   if(e.isTrusted)lastInput=Date.now();
 },{passive:true});
-async function api(path, body) {
+async function api(path, body, signal) {
   const read=body===undefined,controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),read?30000:240000);
+  const stop=()=>controller.abort();
+  if(signal?.aborted)stop();
+  signal?.addEventListener('abort',stop,{once:true});
+  const timer=setTimeout(stop,read?30000:240000);
   try{
     const response=await fetch(path,{method:read?'GET':'POST',headers:{'Content-Type':'application/json','X-TraceLens-Token':state.token,'X-TraceLens-Activity':Date.now()-lastInput<15000?'1':'0'},
       body:JSON.stringify(body),signal:controller.signal});
@@ -167,7 +184,10 @@ async function api(path, body) {
       throw new Error(reason+(read?'，请检查服务后重新加载。':'，操作结果待核实。请先刷新记录，避免重复提交。'));
     }
     throw e;
-  }finally{clearTimeout(timer)}
+  }finally{
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',stop);
+  }
 }
 async function action(button, fn) {
   if(button?.disabled) return;

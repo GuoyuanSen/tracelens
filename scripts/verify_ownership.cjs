@@ -253,6 +253,8 @@ async function layout(page){
     await show('.owv-assets');
     await click('[data-action="live-mode"]');
     await page.waitForURL(base+'/#home');
+    await show('.wb-help summary');
+    await click('.wb-help summary');
     await show('[data-action="ic-demo"]');
     const live=await response('',()=>open(''));
     assert.equal(live.scope,'local://offline');

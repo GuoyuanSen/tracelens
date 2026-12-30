@@ -21,7 +21,7 @@ with TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),Handler) a
     app=http.app=Application(Storage(tmp))
     app.post('/api/mode',dict(mode='demo'))
     ids=seed(app)
-    with patch('tracelens.journey.now',return_value=int(time.time())+60):
+    with patch('time.time',return_value=int(time.time())+90):
         Thread(target=http.serve_forever,daemon=True).start()
         print(json.dumps(dict(port=http.server_port,ids=ids)))
         try:
@@ -52,7 +52,7 @@ const stopped=once(server,'exit');
     await context.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url());
       if(url.origin!==base||!(req.method()==='GET'||req.method()==='POST'&&
-          ['/api/journey/query','/api/journey/export'].includes(url.pathname)&&req.postDataJSON().scope.startsWith('demo:'))){
+          ['/api/journey/query','/api/journey/export','/api/repairs/detail','/api/policies/query','/api/relations/preview'].includes(url.pathname)&&req.postDataJSON().scope.startsWith('demo:'))){
         errors.push(req.method()+' '+url.pathname);
         return route.abort();
       }
@@ -85,10 +85,27 @@ const stopped=once(server,'exit');
       await ready();
     };
     const query=async()=>{
-      for(const name of ['run_id','order_id'])await el('#jrv-'+name).fill(ids[name]);
+      for(const name of ['run_id','order_id'])await el('#jrv-pick-'+name).selectOption(ids[name]);
       await click('#jrv-query [type=submit]');
       await complete();
     };
+    // The same order must remain selected across all three review entry points.
+    const orderLink='#repairs/detail/'+ids.order_id;
+    await page.goto(base+'/'+orderLink);
+    await click('.rp-head a[href="#policies/order/'+ids.order_id+'"]');
+    await el('.pav-summary:has-text("已确认复发")').waitFor();
+    assert.equal(await el('#pav-order_id').inputValue(),ids.order_id);
+    await click('#pav-board a[href="#journey/order/'+ids.order_id+'"]');
+    await el('.jrv-summary').waitFor();
+    assert.equal(await el('#jrv-pick-order_id').inputValue(),ids.order_id);
+    await page.goto(base+'/'+orderLink);
+    await click('.rp-head a[href="#relations/order/'+ids.order_id+'"]');
+    await el('.rlv-options').waitFor();
+    assert.equal(await el('#rlv-order_id').inputValue(),ids.order_id);
+    await click('#tl-trail a[href="'+orderLink+'"]');
+    await el('.rp-head').waitFor();
+    assert.equal(new URL(page.url()).hash,orderLink);
+    console.log('Order, scenario review, full journey and relation picker share an authorized selection');
     for(const [type,field] of [['order','order_id'],['run','run_id']]){
       await page.goto(base+'/#journey/'+type+'/'+ids[field]);
       await el('.jrv-summary').waitFor();
@@ -97,9 +114,9 @@ const stopped=once(server,'exit');
     }
     await open();
     assert.equal(await el('#main h1').innerText(),'运营验收');
-    assert.equal(await el('#jrv-pick-run_id option').first().getAttribute('value'),ids.run_id);
-    assert.equal(await el('#jrv-pick-order_id option').first().getAttribute('value'),ids.order_id);
-    assert.equal(await el('#jrv-pick-case_id option').first().getAttribute('value'),ids.case_id);
+    assert.equal(await el('#jrv-pick-run_id option:not([value=""])').first().getAttribute('value'),ids.run_id);
+    assert.equal(await el('#jrv-pick-order_id option:not([value=""])').first().getAttribute('value'),ids.order_id);
+    assert.equal(await el('#jrv-pick-case_id option:not([value=""])').first().getAttribute('value'),ids.case_id);
     await query();
     assert.equal(await el('.jrv-steps [data-state=ok]').count(),8);
     assert.equal(await el('.jrv-steps li:first-child a[href^="#case/'+ids.case_id+'/timeline/"]').count(),1);
@@ -118,6 +135,9 @@ const stopped=once(server,'exit');
     let content='';
     for await(const chunk of await file.createReadStream())content+=chunk.toString();
     assert.equal(JSON.parse(content).steps.length,8);
+    assert.match(JSON.parse(content).conclusion,/复发/);
+    assert.equal(await el('.jrv-summary').getAttribute('data-risk'),'danger');
+    assert.match(await el('.jrv-coverage').innerText(),/8 .*8/);
     assert.match(content,/合成演练台账/);
     assert.doesNotMatch(content,/private-only|CVE-|192\.0\.2\.|[a-f0-9]{32}|local|demo:|detail\//);
     await file.delete();
@@ -158,6 +178,7 @@ const stopped=once(server,'exit');
     assert.equal(await el('.jrv-steps li:visible').count(),3);
     await click('[data-action=jrv-filter]');
     assert.equal(await el('.jrv-steps li:visible').count(),8);
+    await click('#jrv-query summary');
     await el('#jrv-order_id').fill('f'.repeat(32));
     assert.equal(await el('.jrv-summary').count(),0);
     await click('#jrv-query [type=submit]');

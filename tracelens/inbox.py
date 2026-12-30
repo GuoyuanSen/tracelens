@@ -167,7 +167,7 @@ class _Queue:
 
     def add(self, kind, key, title, status, reason, action, *, priority='pending', due=0, updated=0,
             owner=None, assignee='', mine=True, team=False, review=False, evidence=False,
-            repair=False, supplement=False, job=None, facts=()):
+            repair=False, supplement=False, job=None, facts=(), risk=''):
         _require(_ID.fullmatch(key) and (job is None or _ID.fullmatch(job)))
         _require(owner is None or USER.fullmatch(owner))
         _require(assignee == '' or USER.fullmatch(assignee))
@@ -189,7 +189,7 @@ class _Queue:
             source_id=key, kind=kind, title=title + ' · ' + key[:8], summary=relation + ' · ' + status,
             priority=priority, status=status, owner=origin, assignee=assignee, due=due,
             updated=updated if updated <= self.at else 0,
-            reason=reason, action=action, path=route, filters=tags, supplement=supplement,
+            reason=reason, risk=risk, action=action, path=route, filters=tags, supplement=supplement,
             facts=[dict(label=label, value=str(value)) for label, value in facts])
 
         # Retain a sentinel past the display limit, without keeping every
@@ -337,11 +337,18 @@ class _Queue:
             label, reason, action = '复测未通过', '复测仍报告受影响。', '复查结果或退回重办'
         else:
             label, reason, action = '待人工复核', '复测已通过，仍需发起人确认。', '核对证据并关闭'
+        # A receipt, a deadline and an approval are not evidence of remediation.
+        # Keep the risk assessment separate from the current workflow stage.
+        risk = '依据已变化，原结论待核实' if stale else {
+            'assigned': '整改结果尚未核实', 'submitted': '已收到回执，风险尚未排除',
+            'inconclusive': '复测证据不足，风险尚未排除', 'failed': '复测仍显示受影响',
+            'verified': '本轮复测通过，尚未关闭'
+        }[state]
         supplement = bool(eligible and not stale and state in ('submitted', 'inconclusive'))
         self.add('repair', key, '整改工单', label, reason, action, priority=row['priority'], due=due,
                  updated=max(_seconds(updated), _seconds(row['history.-1.at'])), assignee=who, mine=mine,
                  team=who != self.actor and status == 'working' and task in self.own_jobs,
-                 evidence=supplement, supplement=supplement, job=job_id, facts=facts)
+                 evidence=supplement, supplement=supplement, job=job_id, facts=facts, risk=risk)
 
     def exception(self, key, row, extra):
         state, review, due = row['state'], row['review_at'], row['until']

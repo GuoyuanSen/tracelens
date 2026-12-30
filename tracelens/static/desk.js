@@ -89,9 +89,17 @@ function matches(origin,state,d,j){
   return !origin.policy&&!origin.remedy;
 }
 const roleText=(d,k)=>[d.members[k]?.admin?'管理员':'',...(d.members[k]?.roles||[]).map(x=>d.role_names[x])].filter(Boolean).join(' · ')||'个人权限';
-const whom=j=>(j.exception||j.rollout)&&!pending(j)?j.reviewers.join('、'):
-   j.status==='queued'?j.unit+' · 待领取':j.status==='review'?j.reviewers.filter(u=>!j.votes.includes(u)).join('、'):
-   j.status==='overdue'?j.backup:j.votes.length?j.votes.join('、'):j.assignee||j.owner;
+function whom(j){
+  // A receipt does not need a ballot. Older projections omit vote fields.
+  if(j.repair||j.remedy)return j.assignee||j.owner;
+  const voters=Array.isArray(j.votes)?j.votes:[];
+  const reviewers=Array.isArray(j.reviewers)?j.reviewers:[];
+  if((j.exception||j.rollout)&&!pending(j))return reviewers.join('、')||'待核对';
+  if(j.status==='queued')return (j.unit?j.unit+' · ':'')+'待领取';
+  if(j.status==='review')return reviewers.filter(u=>!voters.includes(u)).join('、')||'待核对';
+  if(j.status==='overdue')return j.backup||'待核对';
+  return voters.length?voters.join('、'):j.assignee||j.owner;
+}
 const duration=n=>n==null?'—':n<60?n+' 秒':n<3600?Math.round(n/60)+' 分':(n/3600).toFixed(1)+' 小时';
 const late=j=>pending(j)&&j.due<=Date.now()/1000;
 const due=j=>j.repair?(late(j)?'已逾期 · ':'')+'截止 '+stamp(j.due):
@@ -602,12 +610,19 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
     if(!j?.actions.includes(action))return;
     operation={action,id,revision:j.rev};
     if(action==='take'){
-      await send('act',operation);await route();toast('已领取，只有当前办理人可提交。');return;
+      const request=operation;
+      await send('act',request);
+      if(operation!==request||!b.isConnected||access!==context(state))return;
+      await route();toast('已领取，只有当前办理人可提交。');return;
     }
+    const subject=`<div class="dk-confirm-subject">
+      <strong>${esc(j.label)}</strong>
+      <span>TL-${j.id.slice(0,7).toUpperCase()} · 第 ${esc(j.round)} 轮 · 经办人 ${esc(whom(j)||'待核对')}</span>
+      <span>截止 ${esc(stamp(j.due))} · 本次操作人 ${esc(data.actor)}</span></div>`;
     if(j.rollout){
       const approve=action==='approve';
       return modal(approve?'仅批准本次模拟':'驳回本次模拟',`<form class="pb-form" id="dk-act">
-        <strong>${esc(j.label)}</strong>${rolloutSummary(j)}
+        ${subject}${rolloutSummary(j)}
         <p>${approve?simulationNotice:'驳回将结束本次审批，该计划不能继续模拟。'}</p>
         <small>每人只能投票一次。仅记录审批选择，不收集自由文本。</small>
         ${formEnd(approve?'确认仅批准模拟':'确认驳回')}`);
@@ -625,7 +640,8 @@ export function createDesk({state,api,modal,closeModal,toast,route}){
       risk.reject='本次调查不会执行。策略下次检查时将停止派发。';
     }
     const receipt=needRefs&&(j.remedy||j.repair),title=receipt?submitLabel(j):buttons[action];
-    modal(title,`<form class="pb-form" id="dk-act"><strong>${esc(j.label)} · 第 ${j.round} 轮</strong>
+    if(needRefs)risk[action]=receipt?'仅提交本轮回执，后续仍需发起人复核。':'提交后将按当前剧本进入下一步，核查意见与引用会留在本轮记录中。';
+    modal(title,`<form class="pb-form" id="dk-act">${subject}
      ${j.exception?exceptionSummary(j):''}
      ${risk[action]?`<p>${risk[action]}</p>`:''}
      ${action==='move'?choice('member','办理人',Object.fromEntries([...new Set([data.actor,...people(data,'analyst')])].map(k=>[k,k])),j.assignee):''}
