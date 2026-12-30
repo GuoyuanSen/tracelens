@@ -78,7 +78,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1', 0), Handler
     const hubLink = '#main a[href="#hub"]';
     const metric = (board, key) => board.sections.find(s => s.route === key);
     async function response(endpoint, trigger) {
-      const [res] = await Promise.all([page.waitForResponse(base + '/api/' + endpoint), trigger()]);
+      const [res] = await Promise.all([page.waitForResponse(base + '/api/' + endpoint, {timeout: 30000}), trigger()]);
       assert.ok(res.ok(), endpoint + ' ' + res.status());
       return res.json();
     }
