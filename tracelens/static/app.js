@@ -2,6 +2,7 @@ import {createIntegrations} from './integrations.js';
 import {createChanges} from './changes.js';
 import {createAssets} from './assets.js';
 import {createAccess} from './access.js';
+import {createQuality} from './quality.js';
 import {createCloud} from './cloud.js';
 import {createRunbooks} from './runbooks.js';
 import {createCorrelations} from './correlations.js';
@@ -65,6 +66,7 @@ const scopedScreens=[
   ['assets','agv',createAssets],
   ['access','iav',createAccess],
   ['cloud','cgv',createCloud],
+  ['quality','sqv',createQuality],
   ['runbooks','kbv',createRunbooks],
   ['correlations','crv',createCorrelations],
   ['orchestration','orc',createOrchestration],

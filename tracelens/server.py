@@ -27,6 +27,7 @@ from .changes import Changes
 from .assets import Assets
 from .access import Access
 from .cloud import Cloud
+from .quality import Quality
 from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
@@ -89,6 +90,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/workbench.css': ('workbench.css','text/css; charset=utf-8'),
          '/navigator.css': ('navigator.css','text/css; charset=utf-8'),
          '/desktop.css': ('desktop.css','text/css; charset=utf-8'),
+         '/quality.js': ('quality.js','text/javascript; charset=utf-8'),
+         '/quality.css': ('quality.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
          '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
@@ -202,6 +205,7 @@ class Application:
         self.correlations = Correlations(self)
         self.runbooks = Runbooks(self)
         self.cloud = Cloud(self)
+        self.quality = Quality(self)
         self.access = Access(self)
         self.assets = Assets(self)
         self.changes = Changes(self)
@@ -261,6 +265,8 @@ class Application:
             return self.assets.dashboard()
         if path=='/api/access':
             return self.access.dashboard()
+        if path=='/api/quality':
+            return self.quality.dashboard()
         if path=='/api/cloud':
             return self.cloud.dashboard()
         if path=='/api/runbooks':
@@ -390,6 +396,8 @@ class Application:
             return self.assets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/access/') and path.count('/')==3:
             return self.access.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/quality/') and path.count('/')==3:
+            return self.quality.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/cloud/') and path.count('/')==3:
             return self.cloud.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/runbooks/') and path.count('/')==3:
@@ -706,6 +714,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise AppError('请求必须是 JSON。', 415)
             length = int(self.headers.get('Content-Length', '0'))
             limit=1048576 if urlsplit(self.path).path in ('/api/intel/import','/api/telemetry/import','/api/exchange/import',
+                '/api/quality/preview','/api/quality/import','/api/quality/retry',
                 '/api/vulns/preview','/api/vulns/import','/api/vulns/intel') else 65536
             if not 0 < length <= limit:
                 raise AppError('请求大小不合法。', 413)

@@ -52,7 +52,7 @@ function sourcePage(data,dashboard) {
   const ready=data.items.filter(x=>x.enabled&&x.ready).length;
   const scope=scopeName(data.scope);
   return `<div class="page-heading"><div><h1>数据源中心</h1><p class="subtitle">当前范围 · ${esc(scope)}　${ready} 个数据源可用</p></div>
-    <div class="actions">${btn('offline',data.offline?'退出离线模式':'进入离线模式','','')}<a class="button" href="#intel">${icon('intel')} 情报中心</a>${btn('add','＋ 添加 TDP 实例','','primary')}</div></div>
+    <div class="actions"><a class="button" href="#quality">接入与同步质量</a>${btn('offline',data.offline?'退出离线模式':'进入离线模式','','')}<a class="button" href="#intel">${icon('intel')} 情报中心</a>${btn('add','＋ 添加 TDP 实例','','primary')}</div></div>
     ${data.offline?'<div class="callout warning">离线模式已启用。暂停真实 TDP、云情报、模型和外部通知请求，仍可查阅本地记录。</div>':''}
     ${data.scope.startsWith('demo:')?'<div class="callout warning">演练中禁用真实查询。配置完成后请退出演练，再测试已授权的数据源。</div>':''}
     <div class="ti-cards">${data.items.map(p=>sourceCard(p,{...data,...dashboard})).join('')}</div>

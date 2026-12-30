@@ -71,6 +71,12 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/quality' or path.startswith('/api/quality/'):
+        if (method,path)==('GET','/api/quality'):
+            return set()
+        if method=='POST' and path in ('/api/quality/preview','/api/quality/import','/api/quality/retry','/api/quality/discard'):
+            return {'investigate'}
+        raise AppError('未知同步操作。',404)
     if path=='/api/integrations' or path.startswith('/api/integrations/'):
         if (method,path)==('GET','/api/integrations'):
             return set()

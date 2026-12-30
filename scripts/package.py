@@ -38,6 +38,7 @@ COMMON = [
     'tracelens/cloud.py','tracelens/cloud_import.py','tracelens/cloud_posture.py',
     'tracelens/static/cloud.js','tracelens/static/cloud.css','docs/cloud.md',
     'docs/cloud-posture.md','docs/cloud-import.md',
+    'tracelens/static/quality.js','tracelens/static/quality.css','docs/quality.md',
     'tracelens/access.py','tracelens/access_inventory.py','tracelens/access_risk.py',
     'tracelens/static/access.js','tracelens/static/access.css','docs/access.md',
     'docs/access-risk.md','docs/access-inputs.md',
