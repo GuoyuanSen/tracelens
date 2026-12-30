@@ -1,0 +1,140 @@
+/* The queue and its reading pane share the remaining desktop viewport. */
+#ibx-board {
+  --ibx-pad:clamp(16px,1.45vw,26px);
+  --ibx-height:clamp(426px,calc(100dvh - var(--bar,60px) - 224px),920px);
+  display:grid;
+  gap:16px;
+  min-width:0;
+  color:var(--ink);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+#ibx-board .panel {border-radius:12px}
+#ibx-board h1 {font-size:24px;letter-spacing:0}
+#ibx-board h2,#ibx-board h3 {font-size:15px}
+#ibx-board h2 small {font-weight:450;margin-left:6px}
+#ibx-board .late {color:var(--critical)}
+#ibx-board .soon {color:var(--warn)}
+.ibx-head,.ibx-line,#ibx-pages,.ibx-type,.ibx-deadline,.ibx-tabs,.ibx-tabs a,#ibx-filter {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.ibx-head,.ibx-line,#ibx-pages {justify-content:space-between}
+.ibx-head {flex-wrap:wrap}
+.ibx-head small {font-size:13px}
+.ibx-gaps,#ibx-notice {font-size:13px;color:var(--warn);overflow-wrap:anywhere}
+.ibx-gaps ul {margin:6px 0 0;padding-left:20px;color:var(--text)}
+.ibx-tabs {padding:0 var(--ibx-pad);gap:clamp(16px,1.8vw,36px);border-bottom:1px solid var(--edge);flex-wrap:wrap;row-gap:0}
+.ibx-tabs a {
+  position:relative;
+  color:var(--text);
+  font-weight:520;
+  gap:7px;
+  white-space:nowrap;
+  min-height:48px;
+}
+.ibx-tabs a:hover,.ibx-tabs a[aria-current] {color:var(--accent)}
+.ibx-tabs a[aria-current] {font-weight:650}
+.ibx-tabs a[aria-current]::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:3px;background:currentColor}
+.ibx-tabs span {font-size:12px;color:var(--muted)}
+.ibx-tabs [aria-current] span {color:inherit}
+#ibx-filter {padding:13px var(--ibx-pad);gap:12px}
+.ibx-search {flex:1;min-width:0;position:relative}
+.ibx-search .icon {position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+#ibx-filter input,#ibx-filter select {min-height:38px;padding-block:7px}
+#ibx-filter input {padding-left:37px;font-size:14px}
+#ibx-filter input::placeholder {color:var(--muted)}
+#ibx-filter select {width:clamp(132px,12vw,198px)}
+#ibx-board :is(input,select):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.ibx-columns {display:grid;grid-template-columns:minmax(0,1.26fr) minmax(380px,1fr);gap:16px}
+.ibx-queue,#ibx-detail {height:var(--ibx-height);overflow:hidden}
+.ibx-queue {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ibx-line,#ibx-pages {padding:10px var(--ibx-pad);min-height:52px}
+.ibx-line {border-bottom:1px solid var(--edge)}
+.ibx-line select {width:auto;min-height:32px;padding:4px 10px}
+#ibx-list,#ibx-detail {overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.ibx-row {
+  display:grid;
+  align-items:center;
+  width:100%;
+  grid-template-columns:auto minmax(0,1fr) auto auto;
+  gap:12px;
+  text-align:left;
+  padding:clamp(13px,1.75vh,20px) var(--ibx-pad);
+  background:transparent;
+  color:var(--text);
+  border:0;
+  border-bottom:1px solid var(--edge);
+}
+.ibx-row:last-child {border:0}
+.ibx-row:hover {background:var(--above)}
+.ibx-row[aria-pressed=true] {box-shadow:inset 3px 0 0 var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.ibx-row:focus-visible {outline-offset:-3px;border-radius:4px}
+.ibx-rank {
+  display:inline-block;
+  text-align:center;
+  padding:2px 5px;
+  min-width:34px;
+  color:var(--text);
+  background:var(--above);
+  font:600 12px/18px var(--mono);
+  border-radius:5px;
+}
+.ibx-rank[data-rank=P1] {background:var(--danger-fill);color:var(--critical)}
+.ibx-rank[data-rank=P2] {background:var(--warning-fill);color:var(--warn)}
+.ibx-rank[data-rank=P3] {background:var(--blue-fill);color:var(--blue)}
+.ibx-copy,.ibx-time {display:grid;min-width:0;gap:4px}
+.ibx-copy>* {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibx-copy strong {font-size:14px;color:var(--ink)}
+.ibx-copy span {font-size:13px;color:var(--muted)}
+.ibx-time {text-align:right;font-size:13px}
+.ibx-time small {font:12px/1.7 var(--mono)}
+.ibx-row>.icon {color:var(--muted);width:15px}
+.ibx-row[aria-pressed=true]>.icon {color:var(--accent)}
+.ibx-due {font-weight:560}
+#ibx-pages {border-top:1px solid var(--edge);color:var(--text);font-size:13px}
+.ibx-type {font-weight:600}
+.ibx-type .icon {color:var(--accent)}
+#ibx-detail .badge {white-space:normal}
+.ibx-body {padding:var(--ibx-pad)}
+#ibx-detail h2 {font-size:clamp(17px,1.25vw,20px);line-height:1.5}
+.ibx-deadline {margin:8px 0 16px;gap:7px;flex-wrap:wrap;color:var(--text)}
+.ibx-deadline .icon {color:var(--muted)}
+.ibx-deadline small {margin-left:4px}
+.ibx-next {
+  border-radius:10px;
+  padding:14px 16px 16px;
+  margin-bottom:18px;
+  background:color-mix(in srgb,var(--accent) 5%,var(--panel));
+  border:1px solid color-mix(in srgb,var(--accent) 22%,var(--edge));
+}
+#ibx-detail .ibx-next h3 {font-size:13px;color:var(--accent)}
+.ibx-next p {margin-top:4px;line-height:1.65}
+.ibx-next .ibx-reason {display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--warn);margin-top:7px}
+.ibx-reason .icon {width:15px;margin-top:2px}
+.ibx-next .actions:not(:empty) {margin-top:13px}
+.ibx-summary {color:var(--text);line-height:1.7;margin:7px 0}
+.ibx-facts {margin:8px 0 0;font-size:13px}
+.ibx-facts div {display:grid;grid-template-columns:clamp(78px,23%,132px) minmax(0,1fr);gap:12px;padding:6px 0}
+.ibx-facts dt {color:var(--muted)}
+.ibx-facts dd {margin:0;color:var(--text);white-space:pre-wrap}
+.ibx-id {font:12px/1.75 var(--mono)}
+.ibx-columns.ibx-blank {grid-template-columns:1fr}
+.ibx-blank .ibx-queue {height:auto}
+.ibx-empty {display:grid;justify-items:center;gap:8px;text-align:center;padding:60px 20px}
+.ibx-empty .icon {color:var(--accent);width:30px;height:30px;margin-bottom:6px}
+.ibx-empty p {color:var(--muted)}
+.ibx-empty .button {margin-top:10px}
+@media (max-width:1199px) {
+  .ibx-row {gap:8px}
+  .ibx-tabs {column-gap:16px}
+  .ibx-columns {grid-template-columns:minmax(0,1.1fr) minmax(350px,1fr);gap:12px}
+}
+@media (max-width:900px) {
+  .ibx-columns {grid-template-columns:minmax(0,1fr)}
+  .ibx-queue {height:min(500px,65vh)}
+  #ibx-detail {height:auto}
+  #ibx-filter {flex-wrap:wrap}
+  .ibx-search {flex-basis:100%}
+}
