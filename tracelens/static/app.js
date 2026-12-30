@@ -1,3 +1,4 @@
+import {createTickets} from './tickets.js';
 import {createIntegrations} from './integrations.js';
 import {createChanges} from './changes.js';
 import {createOwnership} from './ownership.js';
@@ -62,6 +63,7 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 const scopedScreens=[
   ['hub','hub',createHub],
   ['inbox','ibx',createInbox],
+  ['tickets','tkv',createTickets],
   ['integrations','ix',createIntegrations],
   ['changes','chg',createChanges],
   ['assets','agv',createAssets],

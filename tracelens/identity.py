@@ -77,6 +77,15 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/quality/preview','/api/quality/import','/api/quality/retry','/api/quality/discard'):
             return {'investigate'}
         raise AppError('未知同步操作。',404)
+    if path=='/api/tickets' or path.startswith('/api/tickets/'):
+        if (method,path)==('GET','/api/tickets'):
+            return set()
+        if method=='POST' and path=='/api/tickets/export':
+            return {'investigate','automate','export'}
+        if method=='POST' and path in ('/api/tickets/link','/api/tickets/revoke','/api/tickets/remind',
+                                       '/api/tickets/escalate','/api/tickets/import','/api/tickets/collect'):
+            return {'investigate','automate'}
+        raise AppError('未知工作区操作。',404)
     if path=='/api/integrations' or path.startswith('/api/integrations/'):
         if (method,path)==('GET','/api/integrations'):
             return set()

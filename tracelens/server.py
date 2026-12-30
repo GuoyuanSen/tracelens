@@ -22,6 +22,7 @@ from .remedy import Remedy
 from .vulns import Vulnerabilities
 from .repairs import Repairs, active_order
 from .governance import Governance
+from .tickets import Tickets
 from .integrations import Integrations
 from .changes import Changes
 from .assets import Assets
@@ -67,6 +68,8 @@ STATIC = Path(__file__).parent / 'static'
 
 
 FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
+         '/tickets.js': ('tickets.js','text/javascript; charset=utf-8'),
+         '/tickets.css': ('tickets.css','text/css; charset=utf-8'),
          '/integrations.js': ('integrations.js','text/javascript; charset=utf-8'),
          '/integrations.css': ('integrations.css','text/css; charset=utf-8'),
          '/changes.js': ('changes.js','text/javascript; charset=utf-8'),
@@ -214,6 +217,7 @@ class Application:
         self.ownership = Ownership(self)
         self.changes = Changes(self)
         self.integrations = Integrations(self)
+        self.tickets = Tickets(self)
         self.inbox = Inbox(self)
         self.lookup = Lookup(self)
         self.supplements = Supplements(self)
@@ -261,6 +265,8 @@ class Application:
                                           refs if refs is not None else relation['evidence'])
 
     def get(self, path):
+        if path=='/api/tickets':
+            return self.tickets.dashboard()
         if path=='/api/integrations':
             return self.integrations.dashboard()
         if path=='/api/changes':
@@ -394,6 +400,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/tickets/') and path.count('/')==3:
+            return self.tickets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/integrations/') and path.count('/')==3:
             return self.integrations.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/changes/') and path.count('/')==3:

@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.5.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.5.0) · 企业工单协同与结果回收
+
+- 关联原有企业集成记录或生成可交付的脱敏交换文件，按期限查看待跟进的工单。
+- 通过站内通知催办和升级，记录经办人、操作时间与处理结果。
+- 支持从已有集成及人工回执回收结果，检查重复、版本冲突及撤销状态。外部平台完成不等于本地关单。
+
+[使用说明](docs/tickets.md)
+
 ## [v3.4.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.4.0) · CMDB 与资产责任映射
 
 - 导入 CMDB 快照前预览字段、增量和冲突。标识不足、重名或多个候选人时保留人工核对。

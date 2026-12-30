@@ -466,7 +466,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const tools=(order.verification?button('proof','核对证据'):'')+
       (canRetest(order)?button('retest',order.verification?'重新复测':'填写复测报告','primary'):'');
     mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`,tools)+summary()+
-      `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>`:''}${receipt()}${evidenceLog()}
+      `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<div class="actions"><a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>${!ended(order)?`<a class="button small" href="#tickets/detail/${esc(order.id)}">企业工单协同 ↗</a>`:''}</div>`:''}${receipt()}${evidenceLog()}
         ${order.verification?proof(order):''}${review()}</div>
         <div class="rp-stack">${report(order.baseline,order.vid)}${timeline(order.history)}</div></div>`);
     const time=$('rp-verify')?.elements.observed_at;

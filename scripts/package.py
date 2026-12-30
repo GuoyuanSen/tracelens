@@ -51,6 +51,7 @@ COMMON = [
     'tracelens/changes.py','tracelens/change_gate.py','tracelens/change_tracking.py',
     'tracelens/change_metrics.py','tracelens/static/changes.js','tracelens/static/changes.css',
     'docs/changes.md','docs/change-metrics.md',
+    'tracelens/tickets.py','tracelens/static/tickets.js','tracelens/static/tickets.css','docs/tickets.md',
     'docs/integrations.png','docs/integration-history.png',
     'docs/release-notes.md','tracelens/integrations.py','tracelens/integration_registry.py',
     'tracelens/integration_tickets.py','tracelens/integration_builds.py','tracelens/static/integrations.js',
