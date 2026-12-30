@@ -94,7 +94,7 @@ async function install(data){
       const r=route.request(),url=new URL(r.url());
       if(url.origin===base&&r.method()==='GET'){
         if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
-        if(/^\/(?:[a-z-]+\.css|(?:inbox|desk|ui)\.js|favicon\.svg)$/.test(url.pathname))
+        if(/^\/(?:[a-z_-]+\.css|(?:inbox|desk|ui)\.js|favicon\.svg)$/.test(url.pathname))
           return route.fulfill({path:path.join(assets,url.pathname.slice(1))});
       }
       failures.push('Blocked '+r.method()+' '+r.url());

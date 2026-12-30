@@ -84,7 +84,9 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0), Handler)
       await click(button(id));
       await see(full);
       assert.equal(await el('dialog[open]').count(),1);
-      assert.equal(await el('#dialog .tl-peek button,#dialog .tl-peek form').count(),0);
+      // Preview stays read-only. Its only button opens the context assistant.
+      assert.equal(await el('#dialog .tl-peek button:not(.cai-open),#dialog .tl-peek form').count(),0);
+      assert.equal(await el('#dialog .tl-peek button.cai-open[aria-haspopup=dialog]').count(),1);
       assert.equal(await el(full).getAttribute('href'),'#desk/task/'+id);
       await layout();
     };
