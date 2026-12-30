@@ -87,5 +87,6 @@
   "inc_history": {"shared":false,"columns":["scope","id","eid","at","actor","action","note","other"],"types":["TEXT","TEXT","TEXT","INTEGER","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[[false,["scope","eid","at"]]],"required":[],"defaults":{}},
   "inc_mute": {"shared":false,"columns":["scope","signal","expires","note","eid"],"types":["TEXT","TEXT","INTEGER","TEXT","TEXT"],"pk":["scope","signal"],"indexes":[],"required":[],"defaults":{}},
   "inc_refs": {"shared":false,"columns":["scope","aid","cid","sid","ref"],"types":["TEXT","TEXT","TEXT","TEXT","TEXT"],"pk":["scope","aid","sid","ref"],"indexes":[[false,["scope","sid"]]],"required":[],"defaults":{}},
-  "inc_snap": {"shared":false,"columns":["scope","sid","duplicates","partial"],"types":["TEXT","TEXT","INTEGER","INTEGER"],"pk":["scope","sid"],"indexes":[],"required":[],"defaults":{}}
+  "inc_snap": {"shared":false,"columns":["scope","sid","duplicates","partial"],"types":["TEXT","TEXT","INTEGER","INTEGER"],"pk":["scope","sid"],"indexes":[],"required":[],"defaults":{}},
+  "inc_tickets": {"shared":false,"columns":["scope","id","ref","doc"],"types":["TEXT","TEXT","TEXT","TEXT"],"pk":["scope","id"],"indexes":[],"required":["doc"],"defaults":{}}
 }
