@@ -1,0 +1,82 @@
+/* Knowledge review uses the console palette and the shell's native dialog. */
+#main:has(#cuv-board){padding-top:clamp(14px,2vh,24px)}
+#cuv-board,.cuv-modal{font-size:13px;line-height:1.65;overflow-wrap:anywhere;color:var(--text);font-variant-numeric:tabular-nums}
+#cuv-board,#cuv-board aside,.cuv-panel,.cuv-stack,.cuv-empty,.cuv-modal,.cuv-modal form,.cuv-preview{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:15px}
+#cuv-board :is(h1,h2,h3,b),.cuv-modal :is(h3,b){color:var(--ink)}
+#cuv-board :focus-visible,.cuv-modal :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#cuv-board h1{letter-spacing:0;font-size:clamp(23px,1.75vw,28px)}
+#cuv-board header p,.cuv-panel p,.cuv-empty p,.cuv-pager,.cuv-modal>p{color:var(--muted)}
+#cuv-board header p{margin-top:4px}
+#cuv-board header .button{min-height:36px;padding-inline:13px}
+#cuv-board .actions,.cuv-modal .actions,.cuv-line,.cuv-entry,.cuv-event,#cuv-search,#cuv-origin,
+.cuv-panel h2,.cuv-hint,#cuv-board nav,#cuv-board nav a{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.cuv-line,.cuv-entry,#cuv-origin{justify-content:space-between}
+.cuv-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(256px,22vw,330px);align-items:start;gap:16px}
+.cuv-panel{padding:18px 20px;gap:12px}
+.cuv-panel h2{font-size:15px}
+.cuv-panel h2 .icon,.cuv-panel .cuv-line b,#cuv-board .cuv-match{color:var(--accent)}
+.cuv-panel a.cuv-line{border-bottom:1px solid var(--edge);padding:3px 0 10px;color:var(--text)}
+.cuv-panel a.cuv-line:hover{color:var(--accent)}
+.cuv-panel .cuv-line .icon,#cuv-origin .icon{width:14px}
+#cuv-board nav{padding-inline:20px;gap:4px 24px;border-bottom:1px solid var(--edge)}
+#cuv-board nav a{padding:15px 0 12px;gap:7px;color:var(--text);font-weight:550;border-bottom:2px solid transparent}
+#cuv-board nav a b{color:var(--muted);font-size:12px;padding:0 6px;border-radius:5px;background:var(--above)}
+#cuv-board nav a[aria-current],#cuv-board nav a:hover{color:var(--accent);border-color:currentColor}
+#cuv-board nav a[aria-current] b{background:var(--positive-fill);color:var(--accent)}
+#cuv-search{padding:15px 20px;background:var(--inset);border-bottom:1px solid var(--edge)}
+#cuv-search label{position:relative;flex:1 1 220px}
+#cuv-search input{padding-left:39px;min-height:37px;background:var(--panel)}
+#cuv-search .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+#cuv-rows>ul{list-style:none;padding:0;margin:0}
+.cuv-stack{gap:5px;flex:1 1 300px}
+.cuv-stack h3,.cuv-empty h3,.cuv-preview b{font-size:15px}
+.cuv-entry,.cuv-event,.cuv-pager{padding:17px 20px}
+.cuv-entry+.cuv-entry,.cuv-event+.cuv-event,.cuv-pager{border-top:1px solid var(--edge)}
+.cuv-entry:hover{background:var(--desk-row)}
+.cuv-event{gap:8px 13px}
+.cuv-event .icon{color:var(--accent);width:16px}
+.cuv-event small{margin-left:auto}
+.cuv-note{border-left:2px solid var(--border);padding-left:10px;color:var(--muted)}
+.cuv-pager{padding-block:12px}
+.cuv-empty{justify-items:center;text-align:center;gap:7px;padding:clamp(46px,10vh,110px) 22px}
+.cuv-empty p{max-width:30em}
+.cuv-empty>.icon{width:34px;height:34px;color:var(--accent);margin-bottom:4px}
+.cuv-error{color:var(--critical);background:var(--danger-fill);padding:10px 13px;border-radius:7px;flex-basis:100%}
+.cuv-error:empty,#cuv-origin:empty{display:none}
+#dialog:has(.cuv-modal){width:min(660px,95vw);max-height:94dvh}
+.cuv-modal{justify-items:stretch}
+.cuv-modal :is(form,.field){min-width:0}
+.cuv-modal :is(input,select,textarea){min-width:0;max-width:100%}
+.cuv-modal .field{gap:4px}
+.cuv-modal textarea{min-height:76px;resize:vertical}
+.cuv-modal .check{align-items:flex-start}
+.cuv-modal .check input{margin-top:4px}
+.cuv-modal>.badge{justify-self:start}
+.cuv-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cuv-modal .actions:last-child{justify-content:flex-end}
+.cuv-preview,.cuv-hint{border-radius:9px;background:var(--inset);padding:14px 17px}
+.cuv-preview{border:1px solid var(--edge);gap:13px}
+.cuv-preview p{white-space:pre-wrap}
+.cuv-preview h3{font-size:13px;margin-bottom:4px}
+.cuv-preview .cuv-line{padding-top:11px;border-top:1px solid var(--edge);color:var(--muted);font-size:12px}
+.cuv-preview .icon{width:15px;margin-right:6px}
+.cuv-hint{flex-wrap:nowrap;background:var(--positive-fill);padding-block:10px}
+.cuv-hint .icon{flex-shrink:0;color:var(--accent)}
+@media(max-height:800px){
+  #cuv-board,.cuv-grid,.cuv-panel,#cuv-board aside,.cuv-modal,.cuv-modal form{gap:10px}
+  .cuv-entry,.cuv-event,.cuv-panel,#cuv-search{padding:12px 16px}
+  #dialog:has(.cuv-modal) :is(.dialog-header,.dialog-body){padding:12px 18px}
+  #cuv-draft :is(input,select,textarea){padding:6px 9px;min-height:34px}
+}
+@media(max-width:950px){
+  .cuv-grid{grid-template-columns:minmax(0,1fr)}
+  #cuv-board aside{grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr))}
+}
+@media(max-width:600px){
+  .cuv-fields{grid-template-columns:minmax(0,1fr)}
+  #cuv-search label{flex-basis:100%}
+  #cuv-board nav{gap:0 14px}
+  .cuv-event small{margin-left:0}
+}
