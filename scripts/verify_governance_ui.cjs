@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // NODE_PATH=<existing Playwright modules> node scripts/verify_governance_ui.cjs
 // Local Chrome, fully intercepted requests. No server, customer data or real model.
 const assert=require('node:assert/strict');
@@ -138,7 +139,7 @@ async function verify(page){
   const detail=(section,row)=>section+'/detail/'+row.id;
   const newRoute='exceptions/new/'+item.id;
   const link=hash=>see(`#gv-board a[href="#${hash}"]`);
-  const local=t=>new Date((t+8*3600)*1000).toISOString().slice(0,19); // Asia/Shanghai
+  const local=t=>dateTimeInput(new Date((t+8*3600)*1000)); // Asia/Shanghai
   async function materials(form,until=now+3*day){
     for(const [k,value] of Object.entries(fields))await input(form,k).fill(value);
     await input(form,'review_at').fill(local(now+day));

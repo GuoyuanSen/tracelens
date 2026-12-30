@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // Run with playwright-core on NODE_PATH and local Chrome. Everything, including
 // app assets, is fulfilled in memory. No listener, real account or live service.
 const assert=require('node:assert/strict');
@@ -166,7 +167,7 @@ async function verify(page){
       }
     }
   }
-  const local=t=>new Date(t*1000).toISOString().slice(0,19);
+  const local=t=>dateTimeInput(new Date(t*1000));
   const note=(action,text)=>input(action,'note').fill(text);
   const target='/detail/'+key(10),newOrder='/new/'+v.id;
   const rows=async n=>assert.equal(await el('.rp-table tbody tr').count(),n);

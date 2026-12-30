@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // Run with playwright-core on NODE_PATH and Chrome installed. All data is temporary.
 const {chromium}=require('playwright-core');
 const {spawn}=require('node:child_process');
@@ -105,7 +106,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     assert.equal(count('graph'),0);
     const start=new Date(Date.parse(end)-7200000);
     start.setMinutes(start.getMinutes()-start.getTimezoneOffset());
-    await input('start').fill(start.toISOString().slice(0,19));
+    await input('start').fill(dateTimeInput(start));
     const request=page.waitForRequest(base+'/api/graph');
     await query();
     const body=(await request).postDataJSON();
@@ -144,8 +145,8 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await click('[data-action=dk-submit]');
     assert.equal(await el('.dk-detail a[href="'+event+'"]').count(),1);
     const done=new Date(Date.now()-1800000);
-    done.setMinutes(done.getMinutes()-done.getTimezoneOffset());
-    await fill('performed',done.toISOString().slice(0,19));
+    done.setMinutes(done.getMinutes()-done.getTimezoneOffset(),0,0);
+    await fill('performed',dateTimeInput(done));
     await fill('note','记录已核对');
     // A failed write must leave the same form open for correction.
     await page.route('**/api/desk/act',r=>r.fulfill({status:409,json:{error:'请核对回执'}}),{times:1});

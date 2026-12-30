@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // NODE_PATH=/path/to/node_modules node scripts/verify_trail.cjs
 // A disposable, synthetic workspace. Neither the browser nor the server needs an external connection.
 const {chromium}=require('playwright-core');
@@ -145,7 +146,7 @@ with TemporaryDirectory() as root, patch('socket.socket.connect',side_effect=Ass
     await click('[data-action=dk-submit]');
     const date=new Date();
     date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
-    await el('#dk-act [name=performed]').fill(date.toISOString().slice(0,19));
+    await el('#dk-act [name=performed]').fill(dateTimeInput(date));
     await el('#dk-act [name=note]').fill('演练回执 · 待核对复测');
     await click('#dk-act button[type=submit]');
     await see('#rp-verify');assert.equal(hash(),'#repairs/detail/'+ids.other);await trail('#repairs/active');

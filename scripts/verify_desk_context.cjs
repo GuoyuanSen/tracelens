@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // Isolated Chrome + real loopback Desk. No account, profile or external services.
 const {chromium}=require('playwright-core');
 const {spawn}=require('node:child_process');
@@ -154,7 +155,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0), Handler)
     await click('[data-action=dk-submit]');
     const date=new Date(Date.now()-60000);
     date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
-    await el('#dk-act [name=performed]').fill(date.toISOString().slice(0,19));
+    await el('#dk-act [name=performed]').fill(dateTimeInput(date));
     await el('#dk-act [name=note]').fill('合成整改回执，等待复核');
     await click('#dk-act [type=submit]');
     await focus(button(repair));

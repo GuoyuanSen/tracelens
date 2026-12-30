@@ -1,3 +1,4 @@
+const dateTimeInput=require('./browser_datetime.cjs');
 // Optional end-to-end regression. All traffic stays on a fresh loopback server.
 const {chromium}=require('playwright-core');
 const {spawn}=require('node:child_process');
@@ -51,7 +52,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
  await click('[data-action=dk-submit]');
  let d=new Date(Date.now()-1800000);
  d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
- await fill('performed',d.toISOString().slice(0,19));
+ await fill('performed',dateTimeInput(d));
  await fill('note','已登记回执');
  await submit();
  await page.locator('dialog[open]').waitFor({state:'hidden'});
