@@ -71,6 +71,13 @@ def cookie(key,value,ttl):
 
 def permissions(path,method,body):
     """Map server operations to capabilities. Personal reads remain scoped by Application."""
+    if path=='/api/grading' or path.startswith('/api/grading/'):
+        if (method,path) in (('GET','/api/grading'),('POST','/api/grading/detail')):
+            return set()
+        if method=='POST' and path in ('/api/grading/preview','/api/grading/save','/api/grading/annotate',
+                                       '/api/grading/correct','/api/grading/review'):
+            return {'investigate'}
+        raise AppError('未知研判评测操作。',404)
     if path=='/api/quality' or path.startswith('/api/quality/'):
         if (method,path)==('GET','/api/quality'):
             return set()

@@ -1,14 +1,14 @@
-# TraceLens v3.6.0 · 团队知识共享与独立评审
+# TraceLens v3.7.0 · AI 研判质量与人工纠正
 
-从个人条目或调查快照整理脱敏稿，指定另一名成员评审，明确谁能引用以及引用何时失效。
+在同一批证据上对比两份研判，核对每条引用、遗漏与误判，保留原始输出和人工纠正记录。
 
 ## 本版更新
 
-- 个人工作区和团队共享稿独立存放。Local 可以保存和预览草稿，不会产生虚假的团队批准。
-- Team 逐版指定审核人，作者不能审核自己的共享稿。按账号、租户、数据来源和适用范围限制检索。
-- 引用前重查授权与当前版本。撤回、到期、依据失效或权限收回后，停止提供旧内容。
+- 从已有记录或授权样本对齐案例和轮次。存档前核对配对数、版本和缺失项。
+- 标出无效引用、反证引用错误、误判和漏项，允许人工复核与纠正。保留原始结论、修订和审核依据。
+- 按批次查看结果和统计口径。重放只用已有材料，不调用外部模型，不修改原调查结果。
 
-[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.6.0/docs/curation.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.6.0/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.5.0...v3.6.0)
+[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/grading.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.6.0...v3.7.0)
 
 ## 安装与升级
 
@@ -16,4 +16,4 @@ Windows 选 x64 Setup.exe。Apple 芯片 Mac 选 arm64 DMG，Intel Mac 选 x64 D
 
 升级前请暂停写入和调度，备份个人与共享协作数据。保留原数据目录、应用标识和 MCP 配置。PostgreSQL 部署先使用本版 initialize 任务，再部署相同版本的 Web 和 Worker。
 
-[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.6.0/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.6.0/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.6.0/docs/roadmap.md)
+[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/roadmap.md)

@@ -31,6 +31,7 @@ from .access import Access
 from .cloud import Cloud
 from .quality import Quality
 from .curation import Curation
+from .grading import Grading
 from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
@@ -99,6 +100,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/workbench.css': ('workbench.css','text/css; charset=utf-8'),
          '/navigator.css': ('navigator.css','text/css; charset=utf-8'),
          '/desktop.css': ('desktop.css','text/css; charset=utf-8'),
+         '/grading.js': ('grading.js','text/javascript; charset=utf-8'),
+         '/grading.css': ('grading.css','text/css; charset=utf-8'),
          '/quality.js': ('quality.js','text/javascript; charset=utf-8'),
          '/quality.css': ('quality.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
@@ -216,6 +219,7 @@ class Application:
         self.curation = Curation(self)
         self.cloud = Cloud(self)
         self.quality = Quality(self)
+        self.grading = Grading(self)
         self.access = Access(self)
         self.assets = Assets(self)
         self.ownership = Ownership(self)
@@ -281,6 +285,8 @@ class Application:
             return self.assets.dashboard()
         if path=='/api/access':
             return self.access.dashboard()
+        if path=='/api/grading':
+            return self.grading.dashboard()
         if path=='/api/quality':
             return self.quality.dashboard()
         if path=='/api/cloud':
@@ -418,6 +424,8 @@ class Application:
             return self.assets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/access/') and path.count('/')==3:
             return self.access.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/grading/') and path.count('/')==3:
+            return self.grading.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/quality/') and path.count('/')==3:
             return self.quality.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/cloud/') and path.count('/')==3:

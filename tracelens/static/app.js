@@ -4,6 +4,7 @@ import {createChanges} from './changes.js';
 import {createOwnership} from './ownership.js';
 import {createAssets} from './assets.js';
 import {createAccess} from './access.js';
+import {createGrading} from './grading.js';
 import {createQuality} from './quality.js';
 import {createCloud} from './cloud.js';
 import {createCuration} from './curation.js';
@@ -73,6 +74,7 @@ const scopedScreens=[
   ['cloud','cgv',createCloud],
   ['quality','sqv',createQuality],
   ['curation','cuv',createCuration],
+  ['grading','gqv',createGrading],
   ['runbooks','kbv',createRunbooks],
   ['correlations','crv',createCorrelations],
   ['orchestration','orc',createOrchestration],

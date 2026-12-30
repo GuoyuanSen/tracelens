@@ -207,7 +207,7 @@ export function createEvaluationUI({api,state,modal,closeModal,toast,route}){
     view=page==='result'?'compare':Object.hasOwn(pages,page)?page:'review';
     const key=id||data.runs.find(registered)?.id;
     $('main').innerHTML=`<div class="page-heading"><div><h1>评估中心</h1><p class="subtitle">${esc(data.scope.startsWith('demo:')?'合成演练':data.scope.startsWith('local:')?'本机离线库':data.scope)} · 调查质量与证据复盘</p></div>
-      <div class="actions"><a class="button" href="#collab">${icon('collab')} 协同调查</a><a href="#evaluation/compare" class="button primary">＋ 新建对比</a></div></div>
+      <div class="actions"><a class="button" href="#collab">${icon('collab')} 协同调查</a><a class="button" href="#grading">核对研判质量</a><a href="#evaluation/compare" class="button primary">＋ 新建对比</a></div></div>
       <div class="tabs mg-tabs">${Object.entries(pages).map(([k,t])=>`<a href="#evaluation/${k}" class="tab ${k===view?'active':''}">${t}</a>`).join('')}</div>
       <div id="ev-main"></div>`;
     if(view==='cases')return put(caseCards(data));

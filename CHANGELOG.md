@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.7.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.7.0) · AI 研判质量与人工纠正
+
+- 从已有记录或授权样本对齐案例和轮次。存档前核对配对数、版本和缺失项。
+- 标出无效引用、反证引用错误、误判和漏项，允许人工复核与纠正。保留原始结论、修订和审核依据。
+- 按批次查看结果和统计口径。重放只用已有材料，不调用外部模型，不修改原调查结果。
+
+[使用说明](docs/grading.md)
+
 ## [v3.6.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.6.0) · 团队知识共享与独立评审
 
 - 个人工作区和团队共享稿独立存放。Local 可以保存和预览草稿，不会产生虚假的团队批准。
