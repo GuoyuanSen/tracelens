@@ -125,6 +125,11 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0), Handler)
     assert.match(await body(),/暂不能关闭.*回执.*经办人是 local/);
     assert.match(await el('.cai-notice').innerText(),/演练/);
     await fits();
+    if(process.env.TL_SHOTS){
+      await require('node:fs/promises').mkdir(process.env.TL_SHOTS,{recursive:true});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:path.join(process.env.TL_SHOTS,'assistant-400.png'),animations:'disabled',caret:'hide'});
+    }
     await el('#cai-ask input').fill('谁是经办人？');
     await el('#cai-ask input').press('Enter');
     await see('.cai-history');

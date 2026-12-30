@@ -79,7 +79,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
    await see('#wb-role');
    await el('#wb-role').selectOption('operator');
    await see('#main a[href="#inbox/overdue"]');
-   await screenshot('workbench-310');
+   await screenshot('workbench-400');
    await go('hub');
    await click('#hub-actions a[href="#repairs/overdue"]');
    await see('.rp-table');

@@ -463,7 +463,8 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
   }
   function detail(focus){
-    const tools=(order.verification?button('proof','核对证据'):'')+
+    const reviewLink=order.synthetic_history?'':`<a class="button small" href="#journey/order/${esc(order.id)}">运营验收</a>`;
+    const tools=reviewLink+(order.verification?button('proof','核对证据'):'')+
       (canRetest(order)?button('retest',order.verification?'重新复测':'填写复测报告','primary'):'');
     mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`,tools)+summary()+
       `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<div class="actions"><a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>${!ended(order)?`<a class="button small" href="#tickets/detail/${esc(order.id)}">企业工单协同 ↗</a>`:''}</div>`:''}${receipt()}${evidenceLog()}

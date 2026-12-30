@@ -38,6 +38,7 @@ from .orchestration import Orchestration
 from .readiness import Readiness
 from .outcomes import Outcomes
 from .hub import Hub
+from .journey import Journey
 from .inbox import Inbox
 from .lookup import Lookup
 from .supplements import Supplements
@@ -107,6 +108,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/quality.css': ('quality.css','text/css; charset=utf-8'),
          '/outcomes.js': ('outcomes.js','text/javascript; charset=utf-8'),
          '/outcomes.css': ('outcomes.css','text/css; charset=utf-8'),
+         '/journey.js': ('journey.js','text/javascript; charset=utf-8'),
+         '/journey.css': ('journey.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
          '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
@@ -215,6 +218,7 @@ class Application:
         self.governance = Governance(self)
         self.outcomes = Outcomes(self)
         self.hub = Hub(self)
+        self.journey = Journey(self)
         self.rollouts = Rollouts(self)
         self.readiness = Readiness(self)
         self.orchestration = Orchestration(self)
@@ -309,6 +313,8 @@ class Application:
             return self.tasks()
         if path=='/api/outcomes':
             return self.outcomes.dashboard()
+        if path=='/api/journey':
+            return self.journey.dashboard()
         if path=='/api/hub':
             return self.hub.dashboard()
         if path=='/api/rollouts':
@@ -418,6 +424,8 @@ class Application:
         raise AppError('资源不存在。', 404)
 
     def post(self, path, body):
+        if path.startswith('/api/journey/') and path.count('/')==3:
+            return self.journey.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/tickets/') and path.count('/')==3:
             return self.tickets.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/integrations/') and path.count('/')==3:

@@ -135,14 +135,14 @@ function download(data,result){
 }
 
 export function createJourney({state,api,toast,route}){
-  let root,board,version,workspace,output,selection,result,epoch=0;
+  let root,board,version,workspace,output,selection,result,hash,epoch=0;
   function destroy(){
     epoch++;
     root?.remove();
     root=board=output=selection=result=null;
   }
   function current(token){
-    if(token!==epoch||location.hash!=='#journey'||version!==state.routeVersion)return false;
+    if(token!==epoch||location.hash!==hash||version!==state.routeVersion)return false;
     if(workspace!==context(state)){
       destroy();
       toast(invalid,true);
@@ -157,7 +157,10 @@ export function createJourney({state,api,toast,route}){
   }
   async function show(page,section,id){
     destroy();
-    if(page!=='journey'||section||id||location.hash!=='#journey')throw Error('请从运营分析重新打开运营验收。');
+    hash=location.hash;
+    const field=section==='order'?'order_id':section==='run'?'run_id':'';
+    const linked=field&&record.test(id)&&hash==='#journey/'+section+'/'+id;
+    if(page!=='journey'||(hash!=='#journey'&&!linked))throw Error('请从运营分析重新打开运营验收。');
     const token=epoch;
     version=state.routeVersion;
     workspace=context(state);
@@ -181,6 +184,10 @@ export function createJourney({state,api,toast,route}){
     root.onclick=e=>{if(e.target.closest('a')&&!current(epoch))e.preventDefault()};
     reset();
     document.getElementById('main').replaceChildren(root);
+    if(linked){
+      form.elements[field].value=id;
+      await request({[field]:id});
+    }
   }
   async function request(ids,exporting=false){
     const token=++epoch;

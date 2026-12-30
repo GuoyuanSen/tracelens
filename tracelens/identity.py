@@ -191,6 +191,12 @@ def permissions(path,method,body):
         if (method,path)==('POST','/api/outcomes/attribute'):
             return {'investigate'}
         raise AppError('未知治理成效操作。',404)
+    if path=='/api/journey' or path.startswith('/api/journey/'):
+        if (method,path) in (('GET','/api/journey'),('POST','/api/journey/query')):
+            return set()
+        if (method,path)==('POST','/api/journey/export'):
+            return {'export'}
+        raise AppError('未知运营验收操作。',404)
     if path=='/api/hub' or path.startswith('/api/hub/'):
         if (method,path)==('GET','/api/hub'):
             return set()

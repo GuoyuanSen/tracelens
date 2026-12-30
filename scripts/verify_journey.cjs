@@ -89,6 +89,12 @@ const stopped=once(server,'exit');
       await click('#jrv-query [type=submit]');
       await complete();
     };
+    for(const [type,field] of [['order','order_id'],['run','run_id']]){
+      await page.goto(base+'/#journey/'+type+'/'+ids[field]);
+      await el('.jrv-summary').waitFor();
+      assert.equal(await el('#jrv-'+field).inputValue(),ids[field]);
+      assert.equal(await el('#jrv-'+(type==='order'?'run_id':'order_id')).inputValue(),'');
+    }
     await open();
     assert.equal(await el('#main h1').innerText(),'运营验收');
     assert.equal(await el('#jrv-pick-run_id option').first().getAttribute('value'),ids.run_id);
@@ -134,6 +140,11 @@ const stopped=once(server,'exit');
         });
         assert.deepEqual(layout.overflow,[]);
         colors.add(layout.color);
+        if(process.env.TL_SHOTS&&width===1440&&theme==='dark'){
+          await require('node:fs/promises').mkdir(process.env.TL_SHOTS,{recursive:true});
+          await page.evaluate(()=>window.scrollTo(0,0));
+          await page.screenshot({path:path.join(process.env.TL_SHOTS,'journey-400.png'),animations:'disabled',caret:'hide'});
+        }
         if(process.env.TL_JOURNEY_SHOT&&width===1440&&theme==='dark')
           await page.screenshot({path:process.env.TL_JOURNEY_SHOT,animations:'disabled',fullPage:true});
         console.log(width+' × '+height,theme,'OK');

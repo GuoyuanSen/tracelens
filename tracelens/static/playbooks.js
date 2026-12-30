@@ -176,7 +176,7 @@ export function createPlaybookUI({state,api,modal,closeModal,toast,route}){
     const canRetry=r.status==='failed'&&r.failed_node&&['web','debug'].includes(r.trigger);
     return `<div class="pb-header"><div class="actions"><a class="button small" href="#playbooks/runs">← 执行中心</a>
       <h1>${esc(r.book_name)}</h1>${badge(r.book_version?'v'+r.book_version:'草稿','outline')}${status(r.status)}</div>
-      <div class="actions">${btn('back','编辑副本')}
+      <div class="actions"><a class="button small" href="#journey/run/${esc(r.id)}">运营验收</a>${btn('back','编辑副本')}
         ${active(r)?(r.status==='running'?btn('pause','暂停'):r.status==='paused'?btn('resume','继续'):'')+btn('stop','停止','','small stop'):
          `${canRetry?btn('retry','从失败节点重试'):''}<a class="button small" href="#evaluation/replay/${r.id}">任务回放</a>
          <a class="button small" href="#evaluation/review/${r.id}">评估详情</a>`}

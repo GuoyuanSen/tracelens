@@ -16,6 +16,7 @@ import {createInbox} from './inbox.js';
 import {createHandoffs} from './supplements.js';
 import {createOutcomes} from './outcomes.js';
 import {createHub} from './hub.js';
+import {createJourney} from './journey.js';
 import {createRollouts} from './rollouts.js';
 import {createGovernance} from './governance.js';
 import {createRepairs} from './repairs.js';
@@ -66,6 +67,7 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 const scopedScreens=[
   ['outcomes','ocv',createOutcomes],
   ['hub','hub',createHub],
+  ['journey','jrv',createJourney],
   ['inbox','ibx',createInbox],
   ['tickets','tkv',createTickets],
   ['integrations','ix',createIntegrations],

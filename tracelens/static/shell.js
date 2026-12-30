@@ -47,7 +47,7 @@ export function navigation(state){
     [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本']]);
   group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','通知中心'],['desk/audit','操作审计']],
     [['desk/mine','我的协作任务'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
-  group('ops','运营分析',[['ops','流程统计'],['outcomes','风险趋势与治理成效'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心'],['grading','AI 研判质量']],
+  group('ops','运营分析',[['ops','流程统计'],['journey','运营验收'],['outcomes','风险趋势与治理成效'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心'],['grading','AI 研判质量']],
     [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
   group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],['quality','同步质量'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
     can('configure')&&['settings','连接设置'],can('configure')&&['management','Agent 与模型'],can('mcp')&&['mcp','MCP 管理'],['about','关于 TraceLens']],
@@ -73,6 +73,7 @@ const aliases={
   vulns:'漏洞台账 cve 漏洞报告',repairs:'修复 工单 复测 ticket',exceptions:'豁免 风险接受',
   tickets:'回执 催办 升级 关联 企业工单 jira servicenow',
   integrations:'外部编号 jira 绑定',access:'权限 身份账号',cloud:'容器 kubernetes k8s',
+  journey:'运营验收 证据追溯 断点 复测缺证 复发跟踪',
   grading:'引用检查 人工纠正 漏报 误判 效果重放',
   curation:'团队知识库 共享评审 脱敏 证据卡',
   runbooks:'操作手册 sop',playbooks:'工作流 自动化编排',ops:'运营报表 统计',
@@ -730,15 +731,15 @@ export function createShell({state,api,modal,closeModal,toast}){
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>${{'status-investigating':'批量调整 · 调查中','status-closed':'批量调整 · 已归档','status-monitoring':'批量调整 · 持续观察',
           vuln_sync:'同步漏洞情报',vuln_intel:'导入漏洞情报',vuln_demo:'载入演练情报'}[x.action]||'状态调整'} · ${x.count} 条</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.9.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v4.0.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>
       <div class="actions">${badge('v'+state.version,'green')}${badge(state.account?'Team 私有部署':'Local 本地运行','outline')}</div>
-      <h2>AI 驱动的企业安全运营与风险治理平台</h2>
-      <p>从运营概览查看优先事项，核对告警与资产证据，跟进漏洞整改、复测和例外审批。</p>
+      <h2>可信 AI 安全运营平台</h2>
+      <p>从待办追溯原始证据，核对每次审批、回执、复测与复发记录。AI 建议保留引用，业务操作由获授权的人员确认。</p>
       <p>TraceLens 为独立的非官方项目，未获得 ThreatBook 官方背书。支持与已授权的 ThreatBook TDP 环境对接，产品名称仅用于说明兼容性。</p>
-      <div class="actions"><a href="#hub" class="button primary">运营概览</a><a href="#system" class="button">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/tree/v2.0.0/docs">使用文档 ↗</a></div></section>`;
+      <div class="actions"><a href="#journey" class="button primary">运营验收</a><a href="#hub" class="button">运营概览</a><a href="#system" class="button">系统检查</a><a target="_blank" rel="noreferrer" class="button" href="https://github.com/GuoyuanSen/tracelens/blob/v4.0.0/docs/README.md">使用文档 ↗</a></div></section>`;
   }
   async function launch(target='',mode='single'){
     if(!menu?.investigate)throw new Error('当前账号没有发起调查的权限。');

@@ -10,6 +10,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
+    'docs/brand-4.md','docs/brand/banner-v4.svg',
+    'docs/journey-400.png','docs/workbench-400.png','docs/assistant-400.png',
     'docs/signing-guide.md',
     'tracelens/identity.py','tracelens/oidc.py','tracelens/cluster_state.py',
     'tracelens/context_ai.py','tracelens/static/context_ai.js','tracelens/static/context_ai.css','docs/context_ai.md',
@@ -22,6 +24,7 @@ COMMON = [
     'docs/workbench.md','docs/global-search.md','docs/navigation.md','docs/handoffs.md','docs/roadmap.md',
     'docs/hub-v3.png','docs/home-v3.png',
     'tracelens/outcomes.py','tracelens/static/outcomes.js','tracelens/static/outcomes.css','docs/outcomes.md',
+    'tracelens/journey.py','tracelens/static/journey.js','tracelens/static/journey.css','docs/journey.md',
     'tracelens/hub.py','tracelens/static/hub.js','tracelens/static/hub.css',
     'docs/hub.md','docs/edition-guide.md','docs/upgrade-v3.md',
     'docs/brand-3.md','docs/v3-acceptance.md','docs/brand/banner-v3.svg',

@@ -1,4 +1,4 @@
-# TraceLens · 威胁透镜 3.9 品牌与入口
+# TraceLens · 威胁透镜 3.9 品牌与入口（历史版本）
 
 ![TraceLens · 威胁透镜 3.9｜AI 驱动的企业安全运营与风险治理平台](brand/banner-v3.svg)
 
@@ -15,3 +15,5 @@
 系统中的应用名称仍为 `TraceLens`。升级后沿用原有个人数据目录（默认为 `~/.local/share/tracelens-tdp`）、MCP 服务标识 `tracelens-tdp` 和启动参数 `--mcp`。参见 [Local 使用指南](local.md) 和 [MCP 接入手册](mcp.md)。
 
 [查看 3.9 品牌横幅](brand/banner-v3.svg) · [返回使用手册](README.md)
+
+[查看 4.0 产品说明](brand-4.md)

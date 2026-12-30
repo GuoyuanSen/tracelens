@@ -30,6 +30,7 @@ const lists={incidents:'事件列表',cases:'调查档案',desk:'协作中心',c
 const inbox=/^#inbox(?:\/(?:all|mine|review|overdue|soon|evidence|repairs|team|item\/[a-f0-9]{32}))?$/;
 const canonical=hash=>hash.replace(/\/full$/,'');
 function objectName(hash){
+  if(/^#journey\/(?:order|run)\/[a-f0-9]{32}$/.test(hash))return '运营验收';
   const detail=/^#([a-z]+)\/detail\/[a-f0-9]{32}$/.exec(hash);
   if(detail&&Object.hasOwn(modules,detail[1]))return modules[detail[1]];
   if(/^#incidents\/[a-f0-9]{32}(?:\/full)?$/.test(hash))return '安全事件';
