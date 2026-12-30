@@ -211,8 +211,9 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
       identity:{...boot.identity,team:true,actor:profile.account,admin,roles}}}));
     await page.route('**/api/workspace',r=>r.fulfill({json:{scope:boot.identity.scope,active:0,cases:[],runs:[],
       desk:{actor:profile.account,scope:boot.identity.scope,team:true,admin,roles,role_names:{},jobs:[],notices:[]}}}));
-    await page.route('**/api/workspace/library',r=>r.fulfill({json:{scope:'local://offline',cases:[{id:'private-case',title:'Other scope'}]}}));
-    await page.route('**/api/desk',r=>r.fulfill({json:{scope:boot.identity.scope,actor:'different',jobs:[{id:'private-task',label:'Other actor'}]}}));
+    await page.route('**/api/search',r=>r.fulfill({json:{scope:boot.identity.scope,actor:'different',
+      items:[{id:'a'.repeat(32),kind:'desk',title:'Other actor',subtitle:'private-task',
+        path:'desk/task/'+'a'.repeat(32),exact:false}],gaps:[],truncated:false}}));
     async function reloadTeam(){
       await page.reload();await wait('#tl-tenant');await ready('about');
       await page.waitForFunction(()=>document.querySelector('[data-group="recent"] small')?.textContent==='1');

@@ -302,6 +302,8 @@ class Repairs:
                     if type(b.get('rev')) is not int or b['rev'] != order['rev'] or prior_rev != order['rev']:
                         raise AppError('工单或回执已更新，请刷新后重新确认。', 409)
                     self._transition(db, scope, order, doc, action, b, now, choices)
+                    if action in ('return', 'verify', 'close', 'cancel'):
+                        self.app.supplements.changed(db, scope, order)
                 if choices and order['rev'] != prior_rev:
                     if not write and order['state'] == 'cancelled':
                         _ledger(db, scope, order, doc)

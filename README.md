@@ -1,12 +1,12 @@
-![TraceLens 3.0 · 威胁透镜｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
+![TraceLens 3.1 · 威胁透镜｜AI 驱动的企业安全运营与风险治理平台](docs/brand/banner-v3.svg)
 
-# TraceLens 3.0 · 威胁透镜
+# TraceLens 3.1 · 威胁透镜
 
 **AI 驱动的企业安全运营与风险治理平台**
 
 今天先处理哪些风险？判断依据在哪里？上次整改有没有通过复测？TraceLens 把这三个问题放进同一个工作区。安全团队可以从运营概览进入事件或资产，沿证据时间线核实影响，安排整改和复核，再跟踪例外到期与风险复发。
 
-[下载 v3.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [从 2.x 升级](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md)
+[下载 v3.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [从 2.x 升级](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md)
 
 ## 下载安装
 
@@ -14,19 +14,19 @@
 
 | 下载 | 适用环境 | 开始使用 |
 | --- | --- | --- |
-| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Windows-x64-v3.0.0-Setup.exe) | 64 位 Windows | 运行安装向导，从开始菜单打开 TraceLens |
-| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-macOS-arm64-v3.0.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖到“应用程序” |
-| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-macOS-x64-v3.0.0.dmg) | Intel Mac | 打开 DMG，将应用拖到“应用程序” |
-| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Local-v3.0.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后双击 `start.bat`、`start.command`，或运行 `python3 run.py` |
-| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.0.0/TraceLens-Team-v3.0.0.zip) | 团队协作、内网或多租户环境 | 按[部署指南](docs/deployment.md)配置身份、HTTPS 和存储 |
+| [Windows x64 · EXE](https://github.com/GuoyuanSen/tracelens/releases/download/v3.1.0/TraceLens-Windows-x64-v3.1.0-Setup.exe) | 64 位 Windows | 运行安装向导，从开始菜单打开 TraceLens |
+| [macOS · Apple 芯片](https://github.com/GuoyuanSen/tracelens/releases/download/v3.1.0/TraceLens-macOS-arm64-v3.1.0.dmg) | M 系列 Mac | 打开 DMG，将应用拖到“应用程序” |
+| [macOS · Intel](https://github.com/GuoyuanSen/tracelens/releases/download/v3.1.0/TraceLens-macOS-x64-v3.1.0.dmg) | Intel Mac | 打开 DMG，将应用拖到“应用程序” |
+| [Local 源码版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.1.0/TraceLens-Local-v3.1.0.zip) | Windows、macOS、Linux，Python 3.9+ | 解压后双击 `start.bat`、`start.command`，或运行 `python3 run.py` |
+| [Team 私有部署版 · ZIP](https://github.com/GuoyuanSen/tracelens/releases/download/v3.1.0/TraceLens-Team-v3.1.0.zip) | 团队协作、内网或多租户环境 | 按[部署指南](docs/deployment.md)配置身份、HTTPS 和存储 |
 
-Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
+Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
 
 ## 从运营概览开始
 
 **运营概览** 汇总当前授权范围内的待办与风险，点开对应入口即可核对依据。**工作台** 保留常用功能、个人任务与调查入口。想比较剧本运行量和耗时时，请进入 **运营分析 → 流程统计**。
 
-![TraceLens 3.0 运营概览，使用合成数据展示优先事项与下钻入口](docs/hub-v3.png)
+![TraceLens 3.1 运营概览，使用合成数据展示优先事项与下钻入口](docs/hub-v3.png)
 
 ### 第一次演练
 

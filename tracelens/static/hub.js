@@ -37,10 +37,11 @@ function validate(state,data){
 }
 
 // Resolve only fixed feature paths already available in this visitor's navigation.
-function row(features,path,cls,content){
+function row(features,path,cls,content,subset){
   const target=typeof path==='string'&&features.get(path.replace(/^#/,''));
   if(!target||target.path==='hub')return `<div class="${cls}">${content}</div>`;
-  return `<a class="${cls}" href="#${target.path}" title="查看${target.name}">${content}${icon('chevron')}</a>`;
+  const dest=target.path==='repairs'&&subset?'repairs/'+subset:target.path;
+  return `<a class="${cls}" href="#${dest}" title="查看${target.name}">${content}${icon('chevron')}</a>`;
 }
 
 function emptyQueue(sections){
@@ -61,7 +62,7 @@ function queue({actions,sections},features){
       const [label,tone]=priorities[a.priority];
       return row(features,a.route,'hub-action',`${badge(label,tone)}
         <span class="hub-copy"><strong>${esc(a.title)}</strong><small>${esc(a.reason)}</small></span>
-        <b class="hub-value">${a.count}</b>`);
+        <b class="hub-value">${a.count}</b>`,a.priority==='high'?'overdue':'active');
     }).join('')||emptyQueue(sections)}</div>
   </section>`;
 }

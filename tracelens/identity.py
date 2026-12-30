@@ -139,6 +139,13 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/readiness/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if (method,path) in (('GET','/api/inbox'),('POST','/api/search')):
+        return set()
+    if method=='POST' and path in ('/api/supplements/options','/api/supplements/create',
+                                   '/api/supplements/detail','/api/supplements/act'):
+        return {'investigate'}
+    if path.split('/')[:3] in (['','api','inbox'],['','api','search'],['','api','supplements']):
+        raise AppError('未知待办操作。',404)
     if path=='/api/hub' or path.startswith('/api/hub/'):
         if (method,path)==('GET','/api/hub'):
             return set()

@@ -7,6 +7,8 @@ import {createRunbooks} from './runbooks.js';
 import {createCorrelations} from './correlations.js';
 import {createOrchestration} from './orchestration.js';
 import {createReadiness} from './readiness.js';
+import {createInbox} from './inbox.js';
+import {createHandoffs} from './supplements.js';
 import {createHub} from './hub.js';
 import {createRollouts} from './rollouts.js';
 import {createGovernance} from './governance.js';
@@ -56,6 +58,7 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 // cannot inadvertently keep the previous account's view after a context switch.
 const scopedScreens=[
   ['hub','hub',createHub],
+  ['inbox','ibx',createInbox],
   ['integrations','ix',createIntegrations],
   ['changes','chg',createChanges],
   ['assets','agv',createAssets],
@@ -93,6 +96,7 @@ const incidents=createIncidents({state,api,modal,toolModal,closeModal,toast,rout
 const mssp=createMssp({state,api,modal,closeModal,toast,route});
 const autonomy=createAutonomy({state,api,modal,closeModal,toast,route});
 const shell=createShell({state,api,modal,closeModal,toast,route});
+const handoffs=createHandoffs({state,api,modal,closeModal,toast,route,accessKey});
 const workspace=createWorkspace({state,api,desk,modal,closeModal,toast,setConfig,route});
 const library=createLibrary({state,api,modal,closeModal,toast,route});
 const playbooks=createPlaybookUI({state,api,modal,closeModal,toast,route});
@@ -133,7 +137,7 @@ async function api(path, body) {
     if(!response.ok){
       if(response.status===403&&state.account&&path.startsWith('/api/')){
         const resource=path.slice(5).split(/[/?]/)[0];
-        if(scopedPages.has(resource)||resource==='governance')await verifyAccess();
+        if(scopedPages.has(resource)||['governance','supplements','search'].includes(resource))await verifyAccess();
       }
       throw Object.assign(new Error(data.error||'本次操作未完成，请检查连接和权限。'),{status:response.status});
     }
@@ -163,6 +167,7 @@ function accessKey(user=state){
     [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
 }
 function clearEventData(){
+  handoffs.reset();
   incidents.clear();copilot.clear();chain.destroy();vulns.destroy();repairs.destroy();governance.destroy();clearScreens();
 }
 async function verifyAccess(){
@@ -221,6 +226,7 @@ async function route() {
   clearTimeout(agentTimer);
   const [page,id,tab,snapshotId]=location.hash.replace('#','').split('/');
   shell.sync(page,id);
+  handoffs.sync();
   $('#main').innerHTML=busy('正在加载…');
   try {
     if(scopedPages.has(page)&&!await verifyAccess())return;
@@ -474,6 +480,7 @@ document.addEventListener('click',event=>{
   if(button.closest('.tl-extra'))button.closest('.tl-extra').open=false;
   if(button.closest('#ic-tools'))$('.ic-tool-error').textContent='';
   if(name==='ic-tool'||name==='ic-dismiss')return action(null,()=>incidents.click(button));
+  if(['request-supplement','handle-supplement'].includes(name))return action(button,()=>handoffs.open(button));
   const screen=screenFor(name);
   if(screen)return action(button,()=>screen.click(button));
   if(name.startsWith('gv-'))return action(button,()=>governance.click(button));
@@ -577,6 +584,7 @@ document.addEventListener('submit',event=>{
   const values=Object.fromEntries(new FormData(form));
   if(form.closest('#ic-tools'))$('.ic-tool-error').textContent='';
   action(button,async()=>{
+    if(form.id==='tl-supplement')return handoffs.save(form,values);
     const screen=screenFor(form.id);
     if(screen)return screen.submit(form,values);
     if(form.id.startsWith('gv-'))return governance.submit(form,values);

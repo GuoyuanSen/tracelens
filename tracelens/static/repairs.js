@@ -279,7 +279,9 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const back=allowed('return')&&!allowed('close')?button('return','退回重办'):'';
     const revoked=editable()&&!ended(o)&&!o.stale&&!board.members.includes(o.assignee);
     const help=revoked?notice(o.performed?'当前办理人已不可选，请退回重办并重新指定办理人。':'当前办理人已不可选，请改派。'):'';
-    return card('办理回执',body+help,`<div class="actions">${back}${link}</div>`);
+    const request=editable()&&!o.stale&&['submitted','inconclusive'].includes(o.state)
+      ?`<button type="button" class="button small" data-action="request-supplement" data-order="${esc(o.id)}">补证协作</button>`:'';
+    return card('办理回执',body+help+request,`<div class="actions">${back}${link}</div>`);
   }
   function verificationForm(){
     const controls=Object.entries(fields).map(([key,name])=>{
@@ -473,7 +475,9 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     $('main').innerHTML='<div id="rp-board"></div>';
     if(vuln)return create();
     if(order)return detail();
-    size=10;reset();list();
+    size=10;reset();
+    if(section==='overdue'||section==='active')filters.metric=section;
+    list();
     $('rp-board').addEventListener('change',e=>{
       if(e.target.matches('#rp-filter select'))filter(e.target.form,`[name="${e.target.name}"]`);
       if(e.target.id==='rp-size'){size=Number(e.target.value);page=1;list('#rp-size')}

@@ -1,0 +1,67 @@
+/* Shared desktop surfaces, before the navigation and workspace components. */
+:root {
+  --base:#09121f;--panel:#101f32;--above:#182c42;--inset:#0b1929;
+  --ink:#f1f6ff;--text:#c7d6e9;--muted:#a2b6cc;--accent:#59e2d0;
+  --edge:#273c53;--border:#3c556f;--head:#0c1b2c;--head-line:#22384f;
+  --corner:12px;--lift:0 5px 14px rgb(1 9 21 / 9%);
+  --desk-wash:rgb(36 121 157 / 8%);--desk-halo:rgb(53 215 194 / 13%);
+  --desk-row:color-mix(in srgb,var(--accent) 5%,var(--panel));
+}
+:root[data-theme=light] {
+  --base:#f2f6fa;--panel:#fff;--above:#edf3f9;--inset:#f6f9fc;
+  --edge:#dbe4ee;--border:#bdccdc;--ink:#122a43;--text:#354e67;
+  --muted:#506883;--accent:#006f67;--head:#fff;--head-line:#dce5ee;
+  --lift:0 4px 15px rgb(21 55 94 / 4%);
+  --desk-wash:rgb(60 121 180 / 5%);--desk-halo:rgb(39 180 159 / 9%);
+}
+body {background:linear-gradient(180deg,var(--desk-wash),transparent 375px) no-repeat,var(--base)}
+#main {font-variant-numeric:tabular-nums}
+#main .panel {border-radius:var(--corner)}
+#main :where(h1,h2,h3) {text-wrap:balance}
+#main :where(.page-heading,.panel-header,.op-row) {row-gap:10px}
+#main :where(.page-heading h1,.case-heading h1) {letter-spacing:-.018em}
+#main :where(.page-heading p,.subtitle,.panel-header small,.op-hint) {line-height:1.65}
+#main :where(th) {font-size:12px;font-weight:580;background-color:var(--inset)}
+#main :where(tbody tr:not(.selected):not([aria-selected=true])):hover {background-color:var(--desk-row)}
+#main :where(.button,.btn) {font-variant-numeric:tabular-nums}
+#main :where(input,select,textarea):focus-visible,
+#dialog :where(input,select,textarea):focus-visible {border-color:var(--accent);outline:2px solid var(--desk-halo);outline-offset:1px}
+#dialog:not(.evidence-drawer) {border-radius:14px;box-shadow:0 22px 100px rgb(2 10 25 / 36%)}
+#dialog::backdrop {backdrop-filter:blur(5px);background:rgb(3 13 29 / 56%)}
+#dialog .dialog-header h2 {line-height:1.4}
+#tl-trail {width:var(--page);margin:16px auto 0;font-size:13px}
+#tl-trail[hidden] {display:none}
+#tl-trail:not([hidden]) + #main {padding-top:12px}
+#tl-trail a {display:inline-flex;align-items:center;padding:5px 10px;background:var(--panel);border:1px solid var(--edge);border-radius:7px;color:var(--accent)}
+#tl-trail a:hover {border-color:var(--teal-edge)}
+#tl-supplement {display:grid;gap:16px;color:var(--text);font-size:14px;line-height:1.65}
+#tl-supplement small {color:var(--muted);font-size:13px}
+#tl-supplement [hidden] {display:none}
+#tl-supplement strong {color:var(--ink)}
+#tl-supplement .hand-line {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 15px;font-size:13px}
+#tl-supplement .hand-audit {display:grid;gap:7px;padding:14px 16px;background:var(--inset);border-radius:10px;border:1px solid var(--edge);overflow-wrap:anywhere}
+#tl-supplement .hand-audit+.hand-audit {margin-top:8px}
+#tl-supplement .hand-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+#tl-supplement :is(select,input) {width:100%;min-height:40px}
+#tl-supplement .hand-order {font-size:13px;border-left:3px solid var(--accent);background:var(--inset);padding:10px 14px}
+#tl-supplement .hand-error:empty {display:none}
+#tl-supplement .hand-error {color:var(--critical);background:var(--danger-fill);border-radius:8px;padding:11px 14px}
+#tl-supplement .actions {justify-content:flex-end;padding-top:12px;border-top:1px solid var(--edge)}
+#tl-supplement details {font-size:13px}
+#tl-supplement summary {color:var(--accent);cursor:pointer;margin-bottom:7px}
+#hub-board #hub-actions {background:linear-gradient(112deg,var(--desk-wash),transparent 75%),var(--panel)}
+#hub-board .hub-action {transition:background-color .15s}
+#hub-board .hub-value {font-variant-numeric:tabular-nums}
+#hub-board .hub-summary {background:radial-gradient(ellipse at 28% 60%,var(--desk-halo),transparent 67%),var(--panel)}
+@media (min-width:991px) {
+  :root {--gutter:clamp(24px,2.2vw,44px)}
+  #main {padding-top:clamp(22px,1.8vw,34px);padding-bottom:36px}
+  .page-heading .subtitle {max-width:80ch}
+  #main .panel-header {min-height:54px}
+  #main .callout {border-radius:10px}
+  #main .button:not(.small,.ghost) {min-height:39px}
+  #main .button.primary:not(:disabled) {box-shadow:0 2px 7px var(--desk-halo)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #main *,#dialog * {transition-duration:0s!important;scroll-behavior:auto!important}
+}

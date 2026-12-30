@@ -32,6 +32,9 @@ from .correlations import Correlations
 from .orchestration import Orchestration
 from .readiness import Readiness
 from .hub import Hub
+from .inbox import Inbox
+from .lookup import Lookup
+from .supplements import Supplements
 from .rollouts import Rollouts
 from .chain import Chain
 from .value import Value
@@ -79,6 +82,12 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/orchestration.css': ('orchestration.css','text/css; charset=utf-8'),
          '/readiness.js': ('readiness.js','text/javascript; charset=utf-8'),
          '/readiness.css': ('readiness.css','text/css; charset=utf-8'),
+         '/inbox.js': ('inbox.js','text/javascript; charset=utf-8'),
+         '/inbox.css': ('inbox.css','text/css; charset=utf-8'),
+         '/supplements.js': ('supplements.js','text/javascript; charset=utf-8'),
+         '/workbench.css': ('workbench.css','text/css; charset=utf-8'),
+         '/navigator.css': ('navigator.css','text/css; charset=utf-8'),
+         '/desktop.css': ('desktop.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
          '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
@@ -193,6 +202,12 @@ class Application:
         self.assets = Assets(self)
         self.changes = Changes(self)
         self.integrations = Integrations(self)
+        self.inbox = Inbox(self)
+        self.lookup = Lookup(self)
+        self.supplements = Supplements(self)
+
+    def tasks(self):
+        return self.supplements.attach(self.inbox.dashboard())
 
     def client(self):
         config = self.storage.config()
@@ -252,6 +267,8 @@ class Application:
             return self.orchestration.dashboard()
         if path=='/api/readiness':
             return self.readiness.dashboard()
+        if path=='/api/inbox':
+            return self.tasks()
         if path=='/api/hub':
             return self.hub.dashboard()
         if path=='/api/rollouts':
@@ -271,7 +288,11 @@ class Application:
         if path=='/api/incidents':
             return self.incidents.list()
         if path=='/api/workspace':
-            return self.workspace.home()
+            work = self.workspace.home()
+            tasks = self.tasks()
+            if work['scope'] != tasks['scope'] or work['desk']['actor'] != tasks['actor']:
+                raise AppError('账号或来源已变化，请刷新工作台。', 409)
+            return dict(work, inbox=tasks)
         if path=='/api/workspace/library':
             return self.workspace.library()
         if path=='/api/workspace/health':
@@ -375,6 +396,10 @@ class Application:
             return self.orchestration.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/readiness/') and path.count('/')==3:
             return self.readiness.dispatch(path.rsplit('/',1)[1],body)
+        if path=='/api/search':
+            return self.lookup.query(body)
+        if path.startswith('/api/supplements/') and path.count('/')==3:
+            return self.supplements.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/rollouts/') and path.count('/')==3:
             return self.rollouts.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/governance/') and path.count('/')==3:
