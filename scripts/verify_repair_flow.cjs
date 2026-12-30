@@ -8,6 +8,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('TRACELENS_')));
 const app=spawn('python3',['-u','-c',`
+import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 from tracelens.server import Application, Handler, ThreadingHTTPServer
@@ -17,18 +18,17 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     Thread(target=server.serve_forever,daemon=True).start()
     print(server.server_port)
     try:
-        input()
-    except EOFError:
-        pass
+        sys.stdin.buffer.read(1)
     finally:
         server.shutdown()
 `],{env,stdio:['pipe','pipe','inherit']});
 (async()=>{
  let browser,page;
+ const exited=once(app,'exit');
  try {
  const port=Number(await Promise.race([
    once(app.stdout,'data').then(([chunk])=>chunk.toString().trim()),
-   once(app,'exit').then(()=>{throw Error('demo server stopped')})
+   exited.then(()=>{throw Error('demo server stopped')})
  ]));
  assert.ok(Number.isInteger(port)&&port>0);
  const base='http://127.0.0.1:'+port;
@@ -144,5 +144,15 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
  }catch(e){
   if(page)console.error(page.url(),(await page.locator('body').innerText().catch(()=>'' )).slice(-650));
   console.error(e);process.exitCode=1;
- }finally{await browser?.close();app.stdin.end()}
+ }finally{
+   // Stop the disposable server explicitly before waiting for browser shutdown.
+   // Other concurrent helpers can keep inherited pipes open after the last page.
+   const watchdog=setTimeout(()=>{if(app.exitCode===null)app.kill('SIGTERM')},10000);
+   try{
+     if(app.stdin.writable)app.stdin.end('q');
+     await browser?.close();
+     const [code,signal]=await exited;
+     assert.equal(code,0,'Synthetic backend shutdown failed: '+(signal||code));
+   }finally{clearTimeout(watchdog)}
+ }
 })();
