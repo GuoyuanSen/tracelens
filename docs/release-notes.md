@@ -1,15 +1,15 @@
-# TraceLens v3.1.2 · 表格视图、批量预览与通知中心
+# TraceLens v3.2.0 · 全局 AI 调查助手
 
-把档案和工单列表调整为个人常用视图，批量修改前核对差异，提交后逐条查看结果。
+在当前待办、工单、漏洞、事件或协作任务中直接提问，查看引用、反证、证据缺口与下一步预览。
 
 ## 本版更新
 
-- 调查档案和整改工单可选列、排列、固定列与操作区。个人视图按账号、角色、数据来源和租户隔离。
-- 最多选择 100 份档案预览状态变更，显示将跳过的项目和原因。提交后区分更新、跳过、失败和待复核。
-- 从顶部铃铛打开通知中心，按已读状态和类型筛选，查看原任务后返回，或只标记选中通知。
-- 升级前请备份保存视图。旧视图中的搜索词会被清除，Team 旧视图因缺少创建时的角色信息需按当前身份重新保存。
+- 顶栏和对象预览提供调查助手入口，支持切换对象、追问和跳转原始证据，保留原事件调查助手。
+- 本地规则核对当前轮次的回执、办理人和复测结果。跨模块查阅不会改写工单或触发处置。
+- 可选模型复核先展示脱敏内容和发送范围。每次发送单独确认，复核建议必须引用已提供的选项和依据，失效授权或来源变更后放弃结果。
+- 演练和离线场景只使用本地判断。模型测试采用模拟响应，不包含生产数据。
 
-[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/saved-views.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.1.1...v3.1.2)
+[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.2.0/docs/context_ai.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.2.0/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.1.2...v3.2.0)
 
 ## 安装与升级
 
@@ -17,4 +17,4 @@ Windows 选 x64 Setup.exe。Apple 芯片 Mac 选 arm64 DMG，Intel Mac 选 x64 D
 
 升级前请暂停写入和调度，备份个人与共享协作数据。保留原数据目录、应用标识和 MCP 配置。PostgreSQL 部署先使用本版 initialize 任务，再部署相同版本的 Web 和 Worker。
 
-[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/roadmap.md)
+[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.2.0/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.2.0/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.2.0/docs/roadmap.md)

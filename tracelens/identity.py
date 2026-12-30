@@ -193,6 +193,12 @@ def permissions(path,method,body):
         return set() if path=='/api/autonomy/query' else {'automate','investigate'}
     if path=='/api/mssp/query':
         return set()
+    if path.split('/')[:3]==['','api','context_ai']:
+        if method=='POST' and path in ('/api/context_ai/list','/api/context_ai/ask'):
+            return {'investigate'}
+        if method=='POST' and path in ('/api/context_ai/preview','/api/context_ai/ai'):
+            return {'investigate','model'}
+        raise AppError('未知调查助手操作。',404)
     if path=='/api/copilot/ask':
         return set()
     if path in ('/api/copilot/preview','/api/copilot/ai'):

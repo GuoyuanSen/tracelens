@@ -17,6 +17,7 @@ import {createVulns} from './vulns.js';
 import {createRemedy} from './remedy.js';
 import {createChain} from './chain.js';
 import {createValue} from './value.js';
+import {createContextAI} from './context_ai.js';
 import {createCopilot} from './copilot.js';
 import {createMssp} from './mssp.js';
 import {createAutonomy} from './autonomy.js';
@@ -91,6 +92,9 @@ const vulns=createVulns({state,api,modal,closeModal,toast,route,setConfig});
 const remedy=createRemedy({state,api,modal,closeModal,toast,route});
 const chain=createChain({state,api,modal:toolModal});
 const value=createValue({state,api,modal,closeModal,toast,route});
+const contextAI=createContextAI({state,api,modal,closeModal,toast,route,accessKey});
+$('#tl-advisor').innerHTML=icon('agent')+'<span>AI 调查助手</span>';
+$('#tl-advisor').onclick=event=>contextAI.open(event.currentTarget);
 const copilot=createCopilot({state,api,modal:toolModal,closeModal,accessKey});
 const incidents=createIncidents({state,api,modal,toolModal,closeModal,toast,route,setConfig,chain,copilot,verifyAccess});
 const mssp=createMssp({state,api,modal,closeModal,toast,route});
@@ -137,7 +141,7 @@ async function api(path, body) {
     if(!response.ok){
       if(response.status===403&&state.account&&path.startsWith('/api/')){
         const resource=path.slice(5).split(/[/?]/)[0];
-        if(scopedPages.has(resource)||['governance','supplements','search'].includes(resource))await verifyAccess();
+        if(scopedPages.has(resource)||['governance','supplements','search','context_ai'].includes(resource))await verifyAccess();
       }
       throw Object.assign(new Error(data.error||'本次操作未完成，请检查连接和权限。'),{status:response.status});
     }
@@ -168,6 +172,7 @@ function accessKey(user=state){
     [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
 }
 function clearEventData(){
+  contextAI.reset();
   library.clear();
   handoffs.reset();
   incidents.clear();copilot.clear();chain.destroy();vulns.destroy();repairs.destroy();governance.destroy();clearScreens();
@@ -210,6 +215,7 @@ function heading(eyebrow,title,subtitle,buttons='') {
 function modal(title,body,footer='') {$('#dialog').classList.remove('evidence-drawer');$ ('#dialog-content').innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="close-button" data-action="close" aria-label="关闭">×</button></div><div class="dialog-body">${body}</div>${footer?`<div class="dialog-footer">${footer}</div>`:''}`;if(!$('#dialog').open)$('#dialog').showModal();const field=$('input:not([type=checkbox])',$('#dialog'));if(field)field.focus();}
 function closeModal() {$('#dialog').close();}
 async function route() {
+  contextAI.reset();
   incidents.leave();chain.destroy();copilot.destroy();vulns.destroy();repairs.destroy();governance.destroy();clearScreens();
   workspace.destroy();
   market.destroy();

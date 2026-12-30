@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = re.search(r"__version__ = '([^']+)'", (ROOT / 'tracelens/__init__.py').read_text()).group(1)
 COMMON = [
     'tracelens/identity.py','tracelens/oidc.py','tracelens/cluster_state.py',
+    'tracelens/context_ai.py','tracelens/static/context_ai.js','tracelens/static/context_ai.css','docs/context_ai.md',
     'docs/context-311.png',
     'docs/detail-context.md',
     'docs/workbench-310.png','docs/inbox-310.png','docs/search-310.png','docs/handoff-310.png',

@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="/navigator.css">
   <link rel="stylesheet" href="/workbench.css">
   <link rel="stylesheet" href="/inbox.css">
+  <link rel="stylesheet" href="/context_ai.css">
   <script src="/cytoscape.min.js" defer></script>
   <script type="module" src="/app.js"></script>
 </head>
@@ -62,6 +63,7 @@
       <div class="tl-right">
         <button id="tl-tenant" type="button" data-action="iam-switch" hidden></button>
         <button id="quick-find" data-action="tl-find" aria-label="全局搜索" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog"></button>
+        <button type="button" id="tl-advisor" aria-label="AI 调查助手" title="AI 调查助手" aria-haspopup="dialog">AI 调查助手</button>
         <a id="connection-badge" href="#sources">未配置连接</a>
         <button class="exit-demo" data-action="live-mode" hidden>退出演练</button>
         <a class="tl-icon" id="tl-notices" href="#desk/notices" aria-label="通知中心" title="通知中心"></a>

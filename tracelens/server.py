@@ -39,6 +39,7 @@ from .rollouts import Rollouts
 from .chain import Chain
 from .value import Value
 from .copilot import Copilot
+from .context_ai import ContextAI
 from .mssp import Mssp
 from .autonomy import Autonomy
 from .incidents import Incidents
@@ -101,6 +102,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/remedy.js': ('remedy.js','text/javascript; charset=utf-8'),
          '/chain.js': ('chain.js','text/javascript; charset=utf-8'),
          '/value.js': ('value.js','text/javascript; charset=utf-8'),
+         '/context_ai.js': ('context_ai.js','text/javascript; charset=utf-8'),
+         '/context_ai.css': ('context_ai.css','text/css; charset=utf-8'),
          '/copilot.js': ('copilot.js','text/javascript; charset=utf-8'),
          '/mssp.js': ('mssp.js','text/javascript; charset=utf-8'),
          '/autonomy.js': ('autonomy.js','text/javascript; charset=utf-8'),
@@ -184,6 +187,7 @@ class Application:
         self.autonomy = Autonomy(self)
         self.mssp = Mssp(self)
         self.copilot = Copilot(self)
+        self.context_ai = ContextAI(self)
         self.value = Value(self)
         self.chain = Chain(self)
         self.remedy = Remedy(self)
@@ -420,6 +424,8 @@ class Application:
             return self.autonomy.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/mssp/') and path.count('/')==3:
             return self.mssp.dispatch(path.split('/')[-1],body)
+        if path.startswith('/api/context_ai/') and path.count('/')==3:
+            return self.context_ai.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/copilot/') and path.count('/')==3:
             return self.copilot.dispatch(path.split('/')[-1],body)
         if path.startswith('/api/value/') and path.count('/')==3:
