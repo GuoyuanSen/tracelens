@@ -16,6 +16,12 @@ const maxLength=key=>key==='cve'?128:key==='source'?160:256;
 const optional=k=>k==='node'||k==='ip';
 const ended=o=>['closed','cancelled'].includes(o.state);
 const awaiting=o=>['submitted','failed','inconclusive','verified'].includes(o.state);
+const sorts={due:'未结优先，按截止时间升序',priority:'优先级从高到低',recent:'最近发起'};
+const byDue=(a,b)=>Number(ended(a))-Number(ended(b))||(ended(a)?b.closed-a.closed:a.due-b.due);
+const queueRoutes=['#repairs','#repairs/active','#repairs/overdue'];
+const inTrip=hash=>queueRoutes.includes(hash)||/^#(?:repairs\/detail|vulns\/detail|desk\/task)\/[a-f0-9]{32}$/.test(hash);
+const workspace=s=>JSON.stringify([s.tenant,s.org,s.org_id,s.session,s.account,s.identity.actor,s.identity.scope,
+  s.identity.admin,s.identity.lead,s.identity.roles,s.permissions,s.config.mode,s.config.tdp_url,s.config.instance,s.config.offline]);
 const metrics=[
   ['active','未结工单','desk',o=>!ended(o)],
   ['awaiting','待验收','agent',awaiting],
@@ -70,12 +76,22 @@ function timeline(history){
       ${entry.performed?`<p>实际处置 ${esc(stamp(entry.performed))}</p>`:''}${entry.note?`<p>${esc(entry.note)}</p>`:''}
       ${entry.verification?evidenceDetails(entry.verification):''}</li>`).join('')}</ol>`);
 }
-function proof(result,stale){
+function comparison(o){
+  const v=o.baseline,e=o.verification.evidence||{};
+  const rows=[['资产 ID',v.asset_id,e.asset_id],['漏洞编号',v.cve,e.cve],['组件',v.component,e.component],
+    ['修复 / 实际版本',v.fixed_version,e.version],['报告来源',v.source,e.source]];
+  return `<div class="rp-compare"><div class="rp-line"><b>证据核对</b>${badge(label(findings,e.result),'outline')}</div>
+    <table aria-label="原始报告与复测报告对照"><thead><tr><th>核对项</th><th>原始报告</th><th>复测报告</th></tr></thead>
+      <tbody>${rows.map(([title,before,after])=>`<tr><th scope="row">${title}</th><td>${esc(before||'—')}</td><td>${esc(after||'—')}</td></tr>`).join('')}</tbody></table>
+    <small>处置完成 ${esc(stamp(o.performed))}　·　复测 ${esc(stamp(e.observed_at))}　·　报告编号 ${esc(e.reference||'未提供')}</small></div>`;
+}
+function proof(o){
+  const {verification:result,stale}=o;
   const conclusion=stale?'原结论已失效':result.state==='verified'?'验证通过':label(states,result.state);
-  return card('Agent 复测结果',`<p>${esc(result.summary)}</p>
+  return card('Agent 复测结果',`<p>${esc(result.summary)}</p>${comparison(o)}
+    ${result.gaps.length?notice(result.gaps.join('\n')):''}
     <ul class="rp-checks rp-proof">${result.checks.map(c=>`<li>${badge(c.ok?'通过':'未通过',c.ok?'green':'orange')}
       <span><b>${esc(c.label)}</b>　${esc(c.reason)}</span></li>`).join('')}</ul>
-    ${result.gaps.length?notice(result.gaps.join('\n')):''}
     ${evidenceDetails(result)}`,
     badge(conclusion,stale?'orange':label(tones,result.state,'outline')));
 }
@@ -122,7 +138,13 @@ async function parseReport(form){
 
 export function createRepairs({state,api,modal,closeModal,toast,route}){
   let board,order,vuln,filters,page,size,version,epoch=0,saving=false,loadedAt;
-  const current=n=>n===epoch&&version===state.routeVersion;
+  let hash,context,results,queue,returnPoint,origin;
+  function current(n){
+    if(n!==epoch||version!==state.routeVersion||hash!==location.hash)return false;
+    if(context===workspace(state))return true;
+    destroy();toast('工作区已切换，请刷新后重新进入。',true);
+    return false;
+  }
   const demo=()=>state.config.mode==='demo'&&board.scope.startsWith('demo:');
   const editable=()=>!board.readonly&&board.members.length>0&&!state.identity?.roles?.includes('auditor')&&
     (!state.account||state.permissions?.includes('investigate'));
@@ -132,10 +154,11 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   const reset=()=>{filters={};page=1};
   const mount=body=>{$('rp-board').innerHTML=body};
   function heading(title,sub,tools=''){
-    return `<div class="rp-line rp-head"><div><div class="actions"><h1>${title}</h1>
+    const detail=title==='工单详情';
+    return `<div class="rp-line rp-head ${detail?'tl-record-head':''}"><div><div class="actions"><h1>${title}</h1>
       ${demo()?badge('合成演练','orange'):''}${!editable()?badge('只读','outline'):''}</div>
-      <p>${sub}</p></div><div class="actions">
-      ${title!=='整改工单'?'<a class="button small" href="#repairs">返回工单列表</a>':''}
+      <p class="${detail?'tl-record-meta':''}">${sub}</p></div><div class="actions ${detail?'tl-record-actions':''}">
+      ${title!=='整改工单'?`<a class="button small" href="${esc(queue?.hash||'#repairs')}">返回工单列表</a>`:''}
       ${button('refresh',icon('refresh'),'','aria-label="刷新工单" title="刷新工单"')}${tools}</div></div>`;
   }
   function overview(){
@@ -158,7 +181,8 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     const drill=f.metric==='rate'?'已关闭':metrics.find(m=>m[0]===f.metric)?.[1];
     return `<div class="rp-line rp-title"><div class="actions"><h2>我发起的工单</h2>
       <small role="status">共 ${count} 单</small>${drill?button('clear',esc(drill)+' ×','rp-chip','aria-label="清除指标筛选"'):''}</div>
-      <small>未结优先，按截止时间升序　·　统计于 ${esc(stamp(board.now))}</small></div>
+      <div class="actions"><small>统计于 ${esc(stamp(board.now))}</small>
+        <select id="rp-sort" name="sort" aria-label="工单排序" form="rp-filter">${options(sorts,f.sort)}</select></div></div>
       <form id="rp-filter" autocomplete="off">
         <label class="rp-search">${icon('search')}<input type="search" name="q" maxlength="160" value="${esc(f.q)}"
           placeholder="目标、单号、漏洞、组件或资产" aria-label="搜索工单"></label>
@@ -171,14 +195,17 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   }
   function row(o){
     const v=o.baseline,href=detailLink(o.id);
-    return `<tr><td>${priority(o.priority)}</td>
+    return `<tr data-id="${esc(o.id)}"><td>${priority(o.priority)}</td>
       <td><a class="rp-goal" href="${href}">${clip(o.goal)}</a><small>${clip('#'+o.id.slice(0,8)+' · '+v.cve)}</small></td>
       <td>${clip(v.asset_name||v.asset_id)}<small>${clip(v.component+' '+v.version)}</small></td>
       <td>${clip(o.assignee)}<small>第 ${esc(o.round)} 轮</small></td>
       <td>${status(o)}${o.stale?'<small class="rp-warn">依据已变更</small>':''}</td>
-      <td>${deadline(o)}</td><td><a href="${href}" aria-label="查看工单 ${esc(o.id)}">详情</a></td></tr>`;
+      <td>${deadline(o)}</td><td><div class="actions rp-row-tools">
+        ${button('peek','快捷查看','',`aria-haspopup="dialog" aria-label="快捷查看 ${esc(o.goal)}"`)}
+        <a href="${href}" aria-label="查看工单 ${esc(o.id)}">详情</a></div></td></tr>`;
   }
   function list(focus){
+    origin=null;
     const f=filters,metric=metrics.find(m=>m[0]===f.metric);
     const items=board.items.filter(o=>{
       const v=o.baseline;
@@ -186,7 +213,12 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
         (!f.sla||f.sla===o.sla.state)&&(!f.assignee||f.assignee===o.assignee)&&
         (!f.q||[o.goal,'#'+o.id,o.assignee,v.cve,v.title,v.asset_id,v.asset_name,v.ip,v.component,v.version]
           .some(value=>value?.toLowerCase().includes(f.q.toLowerCase())));
-    }).sort((a,b)=>Number(ended(a))-Number(ended(b))||(ended(a)?b.closed-a.closed:a.due-b.due));
+    }).sort((a,b)=>{
+      if(f.sort==='recent')return b.created-a.created;
+      if(f.sort==='priority')return a.priority.localeCompare(b.priority)||byDue(a,b);
+      return byDue(a,b);
+    });
+    results=items;
     const pages=Math.max(1,Math.ceil(items.length/size));
     page=Math.min(page,pages);
     const start=(page-1)*size;
@@ -239,16 +271,108 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       `<div class="rp-columns">${card('分派信息',content,priority(Object.hasOwn(priorities,p)?p:'待核实'))}${report(vuln,vuln.id)}</div>`);
   }
 
-  function allowed(action){
-    if(!editable()||!order||order.owner!==board.actor||ended(order))return false;
+  function allowed(action,o=order){
+    if(!editable()||!o||o.owner!==board.actor||ended(o))return false;
     if(action==='cancel')return true;
-    if(order.stale)return false;
-    if(action==='move')return order.state==='assigned'&&candidates(action).length>0;
-    if(action==='return')return awaiting(order);
-    if(!board.members.includes(order.assignee))return false;
-    if(action==='verify')return awaiting(order);
-    if(action==='close')return order.state==='verified'&&order.verification?.state==='verified';
+    if(o.stale)return false;
+    if(action==='move')return o.state==='assigned'&&candidates(action).length>0;
+    if(action==='return')return awaiting(o);
+    if(!board.members.includes(o.assignee))return false;
+    if(action==='verify')return awaiting(o);
+    if(action==='close')return o.state==='verified'&&o.verification?.state==='verified';
     return false;
+  }
+  const canRetest=o=>allowed('verify',o)&&o.state!=='verified';
+  function peekNote(o){
+    if(o.stale)return notice('原始依据已变更，旧结论不可用于关闭。');
+    if(o.verification){
+      const {summary,gaps}=o.verification;
+      return `<p>${esc(summary)}</p>${gaps.length?notice(gaps.join('\n')):''}`;
+    }
+    if(ended(o))return '<p>本轮没有复测记录。</p>';
+    if(!o.performed)return '<p>等待办理人提交回执后再复测。</p>';
+    return canRetest(o)?'<p>请核对本轮回执，并在工单详情中提供独立复测报告。</p>':'<p>已收到本轮回执，等待复测。</p>';
+  }
+  function peekContent(o){
+    const v=o.baseline,result=o.verification,e=result?.evidence;
+    const target=canRetest(o)?'verify':result?'proof':'';
+    return `<div class="rp-stack rp-peek-body" tabindex="0">
+      <div class="rp-peek-intro"><div class="actions">${priority(o.priority)}${status(o)}${!editable()?badge('只读','outline'):''}
+        ${demo()?badge('合成演练','orange'):''}
+        <small>#${esc(o.id.slice(0,8))} · 第 ${esc(o.round)} 轮</small></div>
+        <h2>${esc(o.goal)}</h2><div class="tl-record-meta actions">办理人 ${esc(o.assignee)}${deadline(o)}</div></div>
+      ${card('关联漏洞',facts([['漏洞编号',v.cve],['资产名称',v.asset_name],['资产 ID',v.asset_id],['组件',v.component],
+        ['原版本',v.version],['报告所列修复版本',v.fixed_version]]),
+        `<a href="#vulns/detail/${esc(o.vid)}">查看漏洞 ${icon('arrow')}</a>`)}
+      ${card('回执与复测',`${o.performed?`<small>实际处置 ${esc(stamp(o.performed))}</small><p class="rp-note">${esc(o.receipt)}</p>`:''}
+        ${peekNote(o)}${e?facts([['报告编号',e.reference],['复测时间',stamp(e.observed_at)],['复测实际版本',e.version],['报告结论',label(findings,e.result)]]):''}`)}
+      </div><div class="rp-line rp-peek-foot tl-record-actions">
+        <a class="button small ${target?'':'primary'}" href="${detailLink(o.id)}">完整详情 ${icon('arrow')}</a>
+        ${target?`<a class="button small primary" data-rp-jump="${target}" href="${detailLink(o.id)}">${target==='verify'?'进入详情复测':'核对复测证据'}</a>`:''}
+      </div>`;
+  }
+  function preview(opener){
+    if($('rp-drawer')||$('dialog').open)return;
+    const n=epoch,id=opener.closest('tr').dataset.id;
+    let index=results.findIndex(o=>o.id===id),ticket=0;
+    if(index<0)return;
+    const drawer=document.createElement('dialog');
+    drawer.id='rp-drawer';
+    drawer.setAttribute('aria-labelledby','rp-peek-title');
+    drawer.innerHTML=`<div class="tl-peek rp-peek">
+      <div class="rp-line tl-record-head"><div class="actions"><h2 id="rp-peek-title">工单速览</h2>
+        <small id="rp-index" role="status"></small></div>
+        <div class="actions tl-record-actions">
+          <button type="button" class="button small" aria-keyshortcuts="ArrowLeft">上一单</button>
+          <button type="button" class="button small" aria-keyshortcuts="ArrowRight">下一单</button>
+          <button type="button" class="close-button" aria-label="关闭快捷查看" title="关闭 (Esc)" autofocus>×</button>
+        </div></div><div id="rp-peek-content"></div></div>`;
+    $('rp-board').append(drawer);
+    const [prev,next,close]=drawer.querySelectorAll('button');
+    const content=$('rp-peek-content');
+    function dismiss(){
+      drawer.close();drawer.remove();
+      if(current(n)&&opener.isConnected)opener.focus({preventScroll:true});
+    }
+    async function read(i){
+      if(!current(n)||!results[i])return;
+      index=i;
+      const row=results[i],serial=++ticket;
+      const active=()=>current(n)&&drawer.isConnected&&drawer.open&&serial===ticket;
+      const focused=document.activeElement;
+      prev.disabled=i===0;next.disabled=i===results.length-1;
+      if(content.contains(focused)||focused.disabled)close.focus({preventScroll:true});
+      $('rp-index').textContent=`${i+1} / ${results.length} 单`;
+      content.innerHTML='<div class="loading" role="status">正在读取工单…</div>';
+      try{
+        const data=await post('detail',{id:row.id});
+        if(!active())return;
+        checkWorkspace(state,board.scope,board.actor);
+        validateOrder(data,row.id,row);
+        content.innerHTML=peekContent(data);
+      }catch(error){
+        if(!active())return;
+        content.innerHTML=`<div class="rp-card"><p class="rp-error" role="alert">${esc(error.message)}</p>
+          <button type="button" class="button small">重新读取</button></div>`;
+        content.querySelector('button').onclick=()=>read(i);
+      }
+    }
+    prev.onclick=()=>read(index-1);next.onclick=()=>read(index+1);
+    close.onclick=dismiss;
+    drawer.oncancel=e=>{e.preventDefault();dismiss()};
+    drawer.onclick=e=>{if(e.target===drawer)dismiss()};
+    drawer.onkeydown=e=>{
+      if(e.isComposing)return;
+      if(e.metaKey||e.ctrlKey){
+        if(e.key.toLowerCase()==='k')dismiss();
+        return;
+      }
+      if(e.altKey||e.shiftKey)return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        e.preventDefault();read(index+(e.key==='ArrowLeft'?-1:1));
+      }
+    };
+    drawer.showModal();read(index);
   }
   function steps(){
     const step=order.state==='assigned'?0:order.state==='closed'?3:order.state==='verified'?2:1;
@@ -301,6 +425,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       return `<label class="field">${name}${optional(key)?'（可选）':''}${input}</label>`;
     }).join('');
     return card(order.verification?'重新复测':'Agent 复测',`<p>按独立复测报告填写，时间须晚于实际处置且不晚于当前时间。当前时区为 ${esc(localZone)}。</p>
+      ${facts([['实际处置时间',stamp(order.performed)],['报告所列修复版本',order.baseline.fixed_version]])}
       <form id="rp-verify" class="rp-form" autocomplete="off">
         <div role="status" class="rp-filled"></div>
         <div class="rp-pair">${controls}</div>
@@ -313,17 +438,21 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       `<div class="actions">${button('return','退回重办')}${button('close','复核关闭','primary')}</div>`)+
       `<details class="rp-retest"><summary>提供新报告重新验证</summary>${verificationForm()}</details>`;
   }
+  function jump(selector){
+    const target=$('rp-board').querySelector(selector)?.closest('.rp-card,.rp-head');
+    if(!target)return;
+    target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+  }
   function detail(focus){
-    mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`)+summary()+
+    const tools=(order.verification?button('proof','核对证据'):'')+
+      (canRetest(order)?button('retest',order.verification?'重新复测':'填写复测报告','primary'):'');
+    mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`,tools)+summary()+
       `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>`:''}${receipt()}${evidenceLog()}
-        ${order.verification?proof(order.verification,order.stale):''}${review()}</div>
+        ${order.verification?proof(order):''}${review()}</div>
         <div class="rp-stack">${report(order.baseline,order.vid)}${timeline(order.history)}</div></div>`);
     const time=$('rp-verify')?.elements.observed_at;
     time?.addEventListener('input',()=>delete time.dataset.seconds);
-    if(focus){
-      const target=document.querySelector(focus).closest('.rp-card,.rp-head');
-      target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
-    }
+    if(focus)jump(focus);
   }
   function fill(data,message){
     const form=$('rp-verify');
@@ -374,6 +503,9 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     if(name==='dismiss')return closeModal();
     if(saving)return;
     if(name==='refresh')return route();
+    if(name==='peek')return preview(btn);
+    if(name==='proof'&&order?.verification)return jump('.rp-proof');
+    if(name==='retest'&&canRetest(order))return jump('#rp-verify');
     if(name==='reset'){reset();return list('#rp-filter input')}
     if(name==='clear'){delete filters.metric;page=1;return list('.rp-list')}
     if(name==='metric'){
@@ -411,8 +543,11 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     if(['move','return'].includes(action))body.assignee=v.assignee;
     return body;
   }
-  function validateOrder(o,id){
-    if(!validId(o.id)||o.id!==id||o.owner!==board.actor)throw Error('工单身份不匹配，请刷新后重试。');
+  function validateOrder(o,id,prior=board.items.find(item=>item.id===id)){
+    if(!validId(o?.id)||o.id!==id||o.owner!==board.actor||!validId(o.vid))
+      throw Error('工单身份不匹配，请刷新后重试。');
+    if(!Number.isSafeInteger(o.rev)||prior&&(o.vid!==prior.vid||o.rev<prior.rev))
+      throw Error('工单已变更，请刷新列表后重新核对。');
     return o;
   }
   async function submit(form,values){
@@ -444,7 +579,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
         location.hash='repairs/detail/'+result.id;
         return;
       }
-      order=validateOrder(result,body.id);
+      order=validateOrder(result,body.id,order);
       if(dialog?.open&&form.isConnected)closeModal();
       detail(action==='verify'?'.rp-proof':'.rp-head');
       toast(action==='verify'?order.verification.summary:actions[action]+'成功');
@@ -454,24 +589,65 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       slot.textContent=e.message;slot.scrollIntoView({block:'nearest'});
     }finally{if(current(n))saving=false}
   }
+  // Keep navigation state only for this trip. Always reload orders and evidence from the service.
+  function remember(){
+    const next=location.hash;
+    if(!inTrip(next)||(context&&context!==workspace(state))){
+      context=queue=returnPoint=null;
+      return;
+    }
+    if(!$('rp-board'))return;
+    if(filters&&queueRoutes.includes(hash)){
+      const wrap=$('rp-board').querySelector('.table-wrap');
+      queue={hash,scope:board.scope,editable:editable(),filters,page,size,origin,top:window.scrollY,left:wrap?.scrollLeft||0};
+    }else if(order&&next==='#vulns/detail/'+order.vid){
+      returnPoint={hash,top:window.scrollY};
+    }
+  }
+  function restore(point,n){
+    // The shell restores its own hash position in the first frame after routing.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!current(n)||!$('rp-board')||$('rp-drawer'))return;
+      if(point.jump){
+        if(point.jump==='verify'&&canRetest(order))jump('#rp-verify');
+        else if(order.verification)jump('.rp-proof');
+        return;
+      }
+      const root=$('rp-board'),wrap=root.querySelector('.table-wrap');
+      if(wrap)wrap.scrollLeft=point.left;
+      window.scrollTo(0,point.top);
+      const target=order?root.querySelector('a[href^="#vulns/detail/"]'):
+        point.origin&&root.querySelector(`tr[data-id="${point.origin.id}"] ${point.origin.control}`);
+      target?.focus({preventScroll:true});
+    }));
+  }
   function destroy(){
+    remember();
     epoch++;saving=false;
+    $('rp-drawer')?.close();
     const dialog=$('dialog');
     const form=dialog?.querySelector('.rp-modal');
     if(form&&dialog.open)closeModal();
     form?.remove();$('rp-board')?.remove();
-    board=order=vuln=filters=null;
+    board=order=vuln=filters=results=origin=null;
   }
   async function show(section,id){
     destroy();
     const n=epoch;
-    version=state.routeVersion;
+    version=state.routeVersion;hash=location.hash;context=workspace(state);
     if(['new','detail'].includes(section)&&!validId(id))throw Error('请重新选择工单或漏洞记录。');
     const data=await api('/api/repairs');
     if(!current(n))return;
+    if(queue&&(queue.scope!==data.scope||data.actor!==state.identity.actor))queue=returnPoint=null;
     checkWorkspace(state,data.scope,data.actor);
-    if(data.team!==!!state.account||data.items.some(o=>o.owner!==data.actor))throw Error('工作区已切换，请刷新后重新进入。');
+    const scope=state.identity.scope;
+    if(data.team!==!!state.account||data.items.some(o=>o.owner!==data.actor||!validId(o.id)||!validId(o.vid))||
+        (state.config.mode==='demo'&&scope?.startsWith('demo:')&&scope!==data.scope)){
+      queue=returnPoint=null;
+      throw Error('工作区已切换，请刷新后重新进入。');
+    }
     board=data;loadedAt=performance.now();
+    if(queue&&queue.editable!==editable())queue=returnPoint=null;
     if(section==='new'){
       const {item}=await api('/api/vulns/detail',{scope:data.scope,id});
       if(!current(n))return;
@@ -485,12 +661,36 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
     checkWorkspace(state,data.scope,data.actor);
     $('main').innerHTML='<div id="rp-board"></div>';
     if(vuln)return create();
-    if(order)return detail();
+    const point=returnPoint;
+    returnPoint=null;
+    if(order){
+      detail();
+      if(point?.hash===hash)restore(point,n);
+      return;
+    }
     size=10;reset();
-    if(section==='overdue'||section==='active')filters.metric=section;
+    if(queue?.hash===hash){
+      ({filters,page,size}=queue);
+      if(filters.assignee&&!data.items.some(o=>o.assignee===filters.assignee))filters.assignee='';
+    }else{
+      queue=null;
+      if(section==='overdue'||section==='active')filters.metric=section;
+    }
     list();
+    if(queue)restore(queue,n);
+    $('rp-board').addEventListener('click',e=>{
+      if(!current(n)){e.preventDefault();e.stopPropagation();return}
+      const link=e.target.closest('[data-rp-jump]');
+      if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)returnPoint={hash:link.hash,jump:link.dataset.rpJump};
+      const row=e.target.closest('tr[data-id]');
+      if(row){
+        const control=e.target.closest('button')?'button':e.target.closest('.rp-goal')?'.rp-goal':'.rp-row-tools a';
+        origin={id:row.dataset.id,control};
+      }
+    },true);
     $('rp-board').addEventListener('change',e=>{
-      if(e.target.matches('#rp-filter select'))filter(e.target.form,`[name="${e.target.name}"]`);
+      if(!current(n))return;
+      if(e.target.matches('#rp-filter select,#rp-sort'))filter(e.target.form,`[name="${e.target.name}"]`);
       if(e.target.id==='rp-size'){size=Number(e.target.value);page=1;list('#rp-size')}
     });
   }
