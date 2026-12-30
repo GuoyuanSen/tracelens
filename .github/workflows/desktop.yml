@@ -23,11 +23,12 @@ jobs:
         include:
           - os: windows-2025
             platform: Windows-x64
-          - os: macos-26
+          - os: macos-15
             platform: macOS-arm64
           - os: macos-15-intel
             platform: macOS-x64
-    runs-on: ${{ matrix.os }}
+    # A retry after the hosted ARM pool times out can use the other ARM image.
+    runs-on: ${{ matrix.platform == 'macOS-arm64' && github.run_attempt == '2' && 'macos-26' || matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +37,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify CPU before bundling
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          case "${{ matrix.platform }}" in
+            macOS-arm64) test "$(uname -m)" = arm64 ;;
+            macOS-x64) test "$(uname -m)" = x86_64 ;;
+            *) exit 1 ;;
+          esac
       - name: Install build dependencies
         run: |
           python -m pip install --only-binary=:all: pyinstaller==6.22.3 pillow==13.0.0 certifi==2026.11.20
