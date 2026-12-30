@@ -164,6 +164,7 @@ async function action(button, fn) {
 function accessKey(user=state){
   const {mode,tdp_url,instance,offline}=user.config;
   return JSON.stringify([user.account,user.tenant,user.org_id,user.session,user.identity?.actor,
+    user.identity?.scope,user.identity?.admin,user.identity?.lead,[...(user.identity?.roles||[])].sort(),
     [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
 }
 function clearEventData(){
@@ -234,14 +235,14 @@ async function route() {
     if(pages.has(page))return await pages.get(page).show(page,id,tab);
     if(['recurrences','exceptions'].includes(page))return await governance.show(page,id,tab);
     if(page==='repairs')return await repairs.show(id,tab);
-    if(page==='vulns')return await vulns.show(id,tab);
+    if(page==='vulns')return await vulns.show(id,tab,snapshotId);
     if(page==='remedy')return await remedy.show(id,tab,snapshotId);
     if(page==='chain')return await chain.show(id,tab,snapshotId);
     if(page==='value')return await value.show(id,tab,snapshotId);
     if(page==='copilot')return await copilot.show(id,tab,snapshotId);
     if(page==='mssp')return await mssp.show(id,tab,snapshotId);
     if(page==='autonomy')return await autonomy.show(id,tab,snapshotId);
-    if(page==='incidents')return await incidents.show(id);
+    if(page==='incidents')return await incidents.show(id,tab,snapshotId);
     if(page==='identity')return await identity.show(id);
     if(page==='system')return await shell.system();
     if(page==='about')return shell.about();

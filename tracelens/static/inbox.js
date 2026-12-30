@@ -146,17 +146,17 @@ function factValue(f){
 }
 function detail(item,board,readOnly){
   const {kind,status,priority,summary,action,reason,owner,assignee}=item;
-  return `<div class="ibx-line">
+  return `<div class="ibx-line tl-record-head">
       <div class="ibx-type">${icon('desk')}${sources[kind][0]} <span class="ibx-rank" data-rank="${esc(priority)}">${priorities[priority]}</span></div>
       ${badge(status,'blue')}
     </div>
     <div class="ibx-body">
       <h2>${esc(item.title)}</h2>
-      <div class="ibx-deadline">${icon('clock')}${deadline(item,board.now)}${item.due?`<small>${esc(stamp(item.due))} 截止</small>`:''}</div>
+      <div class="ibx-deadline tl-record-meta">${icon('clock')}${deadline(item,board.now)}${item.due?`<small>${esc(stamp(item.due))} 截止</small>`:''}</div>
       <div class="ibx-next">
         <h3>下一步</h3><p>${esc(action||'核对当前状态与处理记录。')}</p>
         ${reason?`<p class="ibx-reason">${icon('alert')}<span>${esc(reason)}</span></p>`:''}
-        <div class="actions">${actions(item,board,readOnly)}</div>
+        <div class="actions tl-record-actions">${actions(item,board,readOnly)}</div>
       </div>
       <h3>证据与处理记录</h3>
       ${summary?`<p class="ibx-summary">${esc(summary)}</p>`:''}
@@ -172,18 +172,19 @@ function detail(item,board,readOnly){
 
 export function createInbox({state,api,toast,route}){
   let epoch=0,version,context,hash,root,board,readOnly,results;
-  // Keep only a selection and its filters across routes. Each visit reloads the authorized rows.
-  let owner,view=defaults();
+  // Store only view state in this tab. Reload authorized rows on every visit.
+  let owner,resume,view=defaults();
   const find=selector=>root.querySelector(selector);
 
   function destroy(){
     epoch++;
     if(root){
       view.scroll=find('#ibx-list').scrollTop;
+      resume={id:view.selected,offset:find('#ibx-detail').scrollTop};
       root.remove();
     }
     root=board=results=null;
-    if(context&&context!==workspace(state)){view=defaults();owner=null}
+    if(context&&context!==workspace(state)){view=defaults();owner=resume=null}
   }
   function current(n){
     if(epoch!==n||version!==state.routeVersion||hash!==location.hash)return false;
@@ -336,8 +337,10 @@ export function createInbox({state,api,toast,route}){
       data.roles.some(role=>role==='lead'||role==='admin');
     if(filter==='team'&&!team)throw Error('当前账号无团队队列权限。');
     const key=JSON.stringify([context,data.scope,data.roles]);
-    if(owner!==key||(!target&&view.filter!==filter)||(target&&view.selected!==id))
+    if(owner!==key||(!target&&view.filter!==filter)||(target&&view.selected!==id)){
       view=defaults(target?'all':filter);
+      resume=null;
+    }
     owner=key;
     board=data;
     const requested=target?id:view.selected;
@@ -354,6 +357,12 @@ export function createInbox({state,api,toast,route}){
     }
     paint();
     bind(n);
+    if(resume?.id&&resume.id===view.selected&&!missing){
+      find('#ibx-detail').scrollTop=resume.offset;
+      if(document.activeElement===document.body)
+        find('.ibx-row[aria-pressed=true]')?.focus({preventScroll:true});
+    }
+    resume=null;
   }
   return {show,click,submit,destroy};
 }
