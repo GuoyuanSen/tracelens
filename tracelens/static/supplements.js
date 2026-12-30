@@ -17,38 +17,203 @@ const summary=r=>`<div class="hand-line"><strong>${esc(r.reason_text)}</strong><
   <div class="hand-line"><span>${esc(r.owner)} → ${esc(r.assignee)}</span><span>补证期限　${esc(stamp(r.due))}</span></div>
   ${r.reference?`<div>报告编号　<strong>${esc(r.reference)}</strong></div>`:''}`;
 
-export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey}){
-  const identity=()=>JSON.stringify([accessKey(),state.identity?.roles,state.identity?.admin]);
-  let returning=null,editing=null,serial=0;
-  // Navigation originates in this tab. Never trust a free-form return URL.
-  document.addEventListener('click',event=>{
-    const a=event.target.closest('a[data-inbox-origin]');
-    if(!a||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||
-      !location.hash.startsWith('#inbox')||!key(a.dataset.inboxOrigin))return;
-    returning={from:routeOf(a.dataset.inboxOrigin),to:a.hash,actor:identity()};
-  },true);
-  function reset(){
-    returning=editing=null;
-    serial++;
-    const trail=byId('tl-trail');
-    if(trail){trail.hidden=true;trail.replaceChildren()}
-    if(byId('tl-supplement')&&byId('dialog').open)closeModal();
+// Only retain routable object IDs and fixed list names. Never use link text,
+// query parameters, search results or an externally supplied return address.
+const modules={repairs:'整改工单',vulns:'漏洞',assets:'资产',access:'身份风险',cloud:'云资源',
+  exceptions:'风险例外',recurrences:'复发记录',changes:'变更观察',integrations:'集成记录',
+  correlations:'跨平台关联',runbooks:'运营知识',orchestration:'Agent 编排',rollouts:'模拟计划'};
+const lists={incidents:'事件列表',cases:'调查档案',desk:'协作中心',chain:'资产画像',remedy:'处置验证',
+  autonomy:'自主运营策略',copilot:'调查助手','playbooks/runs':'执行中心',
+  'repairs/active':'进行中工单','repairs/overdue':'逾期工单','vulns/triage':'漏洞研判','vulns/plans':'修复中心',
+  'desk/mine':'我的协作任务','desk/issued':'我发起的','desk/board':'任务看板','desk/review':'审批中心',
+  'desk/notices':'站内通知','desk/audit':'操作审计'};
+const inbox=/^#inbox(?:\/(?:all|mine|review|overdue|soon|evidence|repairs|team|item\/[a-f0-9]{32}))?$/;
+const canonical=hash=>hash.replace(/\/full$/,'');
+function objectName(hash){
+  const detail=/^#([a-z]+)\/detail\/[a-f0-9]{32}$/.exec(hash);
+  if(detail&&Object.hasOwn(modules,detail[1]))return modules[detail[1]];
+  if(/^#incidents\/[a-f0-9]{32}(?:\/full)?$/.test(hash))return '安全事件';
+  if(/^#vulns\/detail\/[a-f0-9]{32}\/full$/.test(hash))return '漏洞';
+  if(/^#vulns\/(?:event\/[a-f0-9]{32}|asset\/[a-f0-9]{64})$/.test(hash))return '关联漏洞';
+  if(/^#desk\/task\/[a-f0-9]{32}$/.test(hash))return '协作任务';
+  if(/^#case\/[a-f0-9]{32}(?:\/(?:overview|work|memory|agent|groups|timeline|network|related|notes|remediation|ai)(?:\/[a-f0-9]{32})?)?$/.test(hash))return '调查详情';
+  if(/^#playbooks\/run\/[a-f0-9]{32}$/.test(hash))return '剧本执行';
+  if(/^#remedy\/[a-f0-9]{32}$/.test(hash))return '处置验证';
+  if(/^#copilot\/[a-f0-9]{32}$/.test(hash))return '调查助手';
+  if(/^#chain\/(?:[a-f0-9]{32}|(?:[a-f0-9]{32})?\/[a-f0-9]{64}\/[1-9]\d{0,5})$/.test(hash))return '资产画像';
+  if(/^#(?:repairs|exceptions|integrations|rollouts)\/new\/[a-f0-9]{32}$/.test(hash))return '申请页面';
+}
+function routeName(hash){
+  const path=hash.slice(1);
+  if(inbox.test(hash))return '统一待办';
+  if(Object.hasOwn(lists,path))return lists[path];
+  if(Object.hasOwn(modules,path))return modules[path]+'列表';
+  return objectName(hash);
+}
+function append(path,hash){
+  // Revisiting an ancestor, including a different view of it, unwinds the trail.
+  const at=path.findIndex(item=>canonical(item)===canonical(hash));
+  const next=at<0?path.slice():path.slice(0,at);
+  // Bound long investigations while keeping the original queue reachable.
+  if(next.length>=12)next.splice(1,1);
+  next.push(hash);
+  return next;
+}
+
+function createTrail(identity){
+  const trail=byId('tl-trail'),main=byId('main'),visits=new Map();
+  const navigation=window.navigation;
+  const entry=()=>navigation?.currentEntry?.key??history.state?.tlVisit;
+  let actor,serial=0,path=[],drawerHash='';
+  trail.setAttribute('role','navigation');
+  trail.setAttribute('aria-label','返回路径');
+
+  function remember(next){
+    let id=entry();
+    // Browsers without Navigation API need only an opaque history marker.
+    if(!id){
+      id=performance.timeOrigin+'-'+(++serial);
+      history.replaceState({...history.state,tlVisit:id},'');
+    }
+    visits.set(id,next);
+    if(visits.size>64)visits.delete(visits.keys().next().value);
   }
+  function reset(){
+    observer.disconnect();
+    visits.clear();actor=null;path=[];drawerHash='';
+    trail.replaceChildren();trail.hidden=true;
+    if(trail.nextElementSibling!==main)main.before(trail);
+  }
+  function valid(){
+    if(actor===identity())return true;
+    reset();return false;
+  }
+  function activePath(){
+    if(drawerHash&&byId('vl-drawer')?.open)return append(path,drawerHash);
+    return path;
+  }
+  function paint(){
+    const drawer=byId('vl-drawer');
+    // A modal makes links outside it inert. Reuse the single navigation node
+    // even when the drawer rebuilds its contents after a tab switch.
+    if(drawer?.open){
+      if(!drawer.contains(trail))drawer.prepend(trail);
+    }else{
+      drawerHash='';
+      if(trail.nextElementSibling!==main)main.before(trail);
+    }
+    const current=activePath(),parent=current.at(-2);
+    const targets=parent?[parent]:[];
+    if(current.length>2&&inbox.test(current[0]))targets.unshift(current[0]);
+    trail.replaceChildren(...targets.map(hash=>{
+      const a=document.createElement('a');
+      a.href=hash;a.textContent='← 返回'+routeName(hash);
+      return a;
+    }));
+    trail.hidden=!parent;
+  }
+  const observer=new MutationObserver(()=>{
+    const drawer=byId('vl-drawer');
+    if(!drawer||!valid())return;
+    observer.observe(drawer,{childList:true,attributes:true,attributeFilter:['open']});
+    if(!navigation)replace();
+    paint();
+  });
   function sync(){
+    observer.disconnect();
+    if(!valid())actor=identity();
+    if(!navigation)replace();
+    const hash=location.hash,saved=visits.get(entry());
+    path=saved?.at(-1)===hash?saved:routeName(hash)?[hash]:[];
+    drawerHash='';
+    paint();
+    if(hash.startsWith('#vulns'))observer.observe(main,{childList:true});
+  }
+  // replaceState does not fire hashchange. Preserve view changes and the
+  // existing Desk receipt flow, which replaces the task with its source order.
+  function replace(){
+    const hash=location.hash,previous=path.at(-1);
+    if(!previous||previous===hash)return;
+    const known=path.some(item=>canonical(item)===canonical(hash));
+    const same=previous.split('/')[0]===hash.split('/')[0];
+    path=routeName(hash)&&(same||known)?append(path.slice(0,-1),hash):[];
+    if(path.length>1)remember(path);
+    else visits.delete(entry());
+  }
+  if(navigation){
+    navigation.addEventListener('currententrychange',event=>{
+      if(event.navigationType!=='replace'||!valid())return;
+      replace();paint();
+    });
+  }else{
+    // Without currententrychange, reconcile silent replacements at the next
+    // render or click. Never infer a replacement across a real navigation.
+    window.addEventListener('hashchange',()=>{path=[];drawerHash=''});
+  }
+  function follow(a,event){
+    const returning=trail.contains(a);
+    if(returning)event.preventDefault();
+    if(!valid()||!a.isConnected)return;
+    if(!navigation)replace();
+    if(path.at(-1)!==location.hash)return;
+    const to=a.getAttribute('href');
+    if(!to||to!==a.hash||!routeName(to)||a.href!==new URL(to,location.href).href||
+        a.hasAttribute('download')||a.target&&a.target.toLowerCase()!=='_self')return;
+    let current=activePath();
+    if(returning){
+      if(!current.slice(0,-1).includes(to))return;
+      if(to===location.hash){
+        byId('vl-drawer')?.querySelector('[data-action="vl-close"]')?.click();
+        return;
+      }
+    }else{
+      if(!main.contains(a)||!objectName(to))return;
+      if(inbox.test(location.hash)){
+        const id=a.dataset.inboxOrigin;
+        if(!key(id)||!a.closest('#ibx-detail')||id!==main.querySelector('.ibx-row[aria-pressed=true]')?.dataset.id)return;
+        current=[routeOf(id)];
+      }
+    }
+    if(to===location.hash)return;
+    // Commit to the newly created history entry only. An unrelated visit to
+    // the same hash (bookmark, global search, another tab) starts afresh.
+    event?.preventDefault();
+    location.hash=to;
+    if(location.hash===to)remember(append(current,to));
+  }
+  window.addEventListener('click',event=>{
+    if(!event.isTrusted||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    const a=event.target.closest('a[href]');
+    if(a)return follow(a,event);
+    const nodes=event.composedPath();
+    const button=nodes.find(node=>node.matches?.('button'));
+    if(!button||!nodes.includes(main)||!valid())return;
+    // A module may switch the current object to full view in its click handler.
+    const current=activePath(),hash=location.hash;
+    if(current.length&&hash!==path.at(-1)&&objectName(hash)&&canonical(current.at(-1))===canonical(hash)){
+      remember(append(current,hash));
+      return;
+    }
+    // List drawers may open without changing the address bar.
+    if(/^vl-(detail|events|related|retry)$/.test(button.dataset.action)&&key(button.dataset.key)&&byId('vl-drawer')?.open){
+      drawerHash='#vulns/detail/'+button.dataset.key;
+      paint();
+    }
+  });
+  return {reset,sync,follow};
+}
+
+export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey}){
+  const identity=()=>JSON.stringify([accessKey(),state.org,state.identity?.scope,state.identity?.roles,
+    state.identity?.admin,state.identity?.lead,state.identity?.team]);
+  const trail=createTrail(identity);
+  let editing=null,serial=0;
+  function clearEditor(){
     serial++;editing=null;
     if(byId('tl-supplement')&&byId('dialog').open)closeModal();
-    const trail=byId('tl-trail');
-    if(!trail)return;
-    if(!returning||returning.actor!==identity()||location.hash!==returning.to){
-      returning=null;
-      trail.hidden=true;trail.replaceChildren();return;
-    }
-    trail.hidden=false;
-    const link=document.createElement('a');
-    link.href=returning.from;
-    link.textContent='← 返回统一待办';
-    trail.replaceChildren(link);
   }
+  function reset(){clearEditor();trail.reset()}
+  function sync(){clearEditor();trail.sync()}
   async function open(button){
     const id=button.dataset.order;
     if(!key(id)||byId('dialog').open)return;
@@ -112,7 +277,7 @@ export function createHandoffs({state,api,modal,closeModal,toast,route,accessKey
       if(!valid())return;
       checkWorkspace(state,reply.scope,reply.actor);
       closeModal();editing=null;
-      if(reply.state==='received'&&pending.source?.isConnected)pending.source.click();
+      if(reply.state==='received'&&pending.source?.isConnected)trail.follow(pending.source);
       else if(reply.state==='submitted'&&reply.owner!==reply.actor)location.hash='inbox/mine';
       else if(['received','cancelled'].includes(reply.state)||location.hash===routeOf(reply.id))await route();
       else location.hash=routeOf(reply.id);
