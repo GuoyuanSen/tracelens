@@ -167,3 +167,19 @@
   .wb .wb-next {grid-template-columns:auto minmax(0,1fr) auto}
   .wb .wb-next .wb-step,.wb .wb-next>.icon {display:none}
 }
+
+.wb .wb-priorities {overflow:hidden}
+.wb .wb-first {
+  background:radial-gradient(ellipse at 40% 130%,var(--desk-halo),transparent 72%),
+    linear-gradient(102deg,color-mix(in srgb,var(--accent) 7%,var(--panel)),var(--panel));
+  box-shadow:inset 3px 0 var(--accent);
+}
+.wb .wb-first:hover {background:var(--above)}
+.wb .wb-summary .wb-metrics strong {font-size:clamp(23px,1.9vw,31px);letter-spacing:-.03em}
+.wb .wb-approval {min-width:0;overflow-wrap:anywhere}
+.wb .wb-approval .dk-kv {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wb .wb-approval .dk-kv div {display:grid;gap:3px}
+.wb .wb-approval .dk-kv small {color:var(--muted)}
+.wb .wb-approval .dk-kv strong {font-size:14px}
+.wb .wb-approval .dk-opinion,.wb .wb-receipt {border-top:1px solid var(--edge);margin-top:14px;padding-top:13px}
+.wb .wb-approval .dk-opinion p {margin:5px 0 0;line-height:1.7}

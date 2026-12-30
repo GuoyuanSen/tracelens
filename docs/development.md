@@ -121,3 +121,14 @@ done
 ```
 
 运行前按需设置 `TL_SHOTS` 指向临时截图目录。请在隔离的 PostgreSQL 实例上验证跨租户用例，避免复用已部署的数据目录。参见[桌面验收](desktop-acceptance.md)、[查询规模测试](governance-scale.md)及[值守隔离](watch-resilience.md)。
+
+## 工作台与全局搜索验收
+
+```bash
+node scripts/verify_workbench_ui.cjs
+node scripts/verify_inbox_ui.cjs
+node scripts/verify_omnibox_ui.cjs
+node scripts/verify_priority_flow.cjs
+```
+
+最后一项使用临时 Local 服务、两张超期工单和一张临近截止的工单，核对视角偏好、工作台筛选、原路返回、补证接收、原工单期限与编号查找。跨账号补证权限见 `tests/test_supplements.py` 中的临时 PostgreSQL 用例。

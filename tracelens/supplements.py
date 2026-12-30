@@ -7,7 +7,7 @@ from .desk import denied, now, scope_key
 from .hub import _viewer
 from .incidents import checked_key
 from .memory_index import pack
-from .inbox import _sort
+from .inbox import _LIMIT, _sort, ticket_number
 from .repair_desk import members
 from .tdp import AppError
 from .triage import fingerprint
@@ -74,7 +74,8 @@ def _actions(desk, people, task):
 
 def _public(task, actions):
     result = {k: task[k] for k in ('id','rev','state','owner','assignee','created','due','reason','reference','history')}
-    return dict(result, actions=actions, status=LABEL[task['state']], reason_text=REASONS[task['reason']])
+    return dict(result, actions=actions, status=LABEL[task['state']], reason_text=REASONS[task['reason']],
+                ticket=task['ticket'])
 
 
 def _require_revision(doc, value):
@@ -114,6 +115,12 @@ class Supplements:
                            ORDER BY active IS NULL, rowid DESC LIMIT 20""", (scope_key(scope), actor, link))
         return [json.loads(raw) for raw, in rows]
 
+    def for_order(self, db, scope, key):
+        # Include only references actually acknowledged by this order's owner.
+        return [dict(state=t['state'], at=t['updated'], recipient=t['assignee'],
+                     reference=t['reference'] if t['state']=='received' else '')
+                for t in self._previous(db, scope, key)]
+
     def changed(self, db, scope, order):
         # A new verification, rework or closure ends any outstanding request in the
         # same transaction. It cannot be reused for a later round.
@@ -146,7 +153,7 @@ class Supplements:
             raise AppError('该工单的补证记录已达上限。', 409)
         task = dict(id=uuid.uuid4().hex, rev=0, owner=owner, assignee=recipient,
                     link=_binding(scope, owner, order['id']), grants=grants, priority=order['priority'],
-                    reason=reason, created=at, due=due, reference='', history=[])
+                    reason=reason, created=at, due=due, ticket=ticket_number(order['goal']), reference='', history=[])
         _record(db, scope, task, 'open', owner)
         return task
 
@@ -179,7 +186,8 @@ class Supplements:
                 order = self._order(db, scope, body.get('order_id'))
                 self._eligible(db, scope, order)
                 records = self._previous(db, scope, order['id'])
-                result = dict(rev=order['rev'], due=order['due'], now=now(), members=members(self.desk, db),
+                result = dict(rev=order['rev'], due=order['due'], ticket=ticket_number(order['goal']),
+                              now=now(), members=members(self.desk, db),
                               reasons=REASONS, records=[_public(t, _actions(self.desk,people,t)) for t in records])
             else:
                 if action == 'create':
@@ -235,6 +243,7 @@ class Supplements:
                                     reason='已另行发起补证，原工单期限不变。')
                     original['filters'] = [x for x in original['filters'] if x not in ('evidence','mine')]
                 operation = actions[0]
+                subject = t['ticket'] or ('#' + t['id'][:8])
                 filters = ['all', 'evidence']
                 if operation != 'cancel':
                     filters.append('mine')
@@ -243,7 +252,7 @@ class Supplements:
                 elif t['due'] <= board['now'] + 86400:
                     filters.append('soon')
                 additions.append(dict(id=t['id'], source_id=t['id'], kind='supplement',
-                    title='补证 · ' + REASONS[t['reason']], summary='补证单 ' + t['id'][:8],
+                    title=subject + ' · ' + REASONS[t['reason']], summary='补证单 ' + t['id'][:8],
                     priority=t['priority'], status=LABEL[t['state']], owner=t['owner'], assignee=t['assignee'],
                     due=t['due'], updated=t['updated'], reason='请核收编号后独立核对复测报告。' if t['reference']
                     else '共享脱敏编号，原工单仍按原期限计时。', action=ACTIONS[operation],
@@ -255,6 +264,10 @@ class Supplements:
         if len(tasks)>500:
             board['truncated'] = True
             board['gaps'].append('仅显示最近 500 项未结束的补证请求。')
-        board['items'] = sorted(additions + board['items'], key=_sort)
+        combined = sorted(additions + board['items'], key=_sort)
+        if len(combined) > _LIMIT:
+            board['truncated'] = True
+            board['gaps'].append(f'含补证请求在内仅展示优先级最高的 {_LIMIT} 项。')
+        board['items'] = combined[:_LIMIT]
         board['counts'] = {key: sum(key in i['filters'] for i in board['items']) for key in board['counts']}
         return board

@@ -58,6 +58,12 @@ def _stamp(seconds):
     return datetime.fromtimestamp(seconds, timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
 
 
+def ticket_number(label):
+    """A change number at the start of a task label is safe to show on its own."""
+    match = re.match(r'^(?:CHG|REQ|INC|TASK)-[0-9]{2,12}(?=$|[ ·｜])', str(label))
+    return match.group(0) if match else ''
+
+
 def _sort(item):
     tags = item['filters']
     return ('overdue' not in tags, item['priority'] != 'P1', 'soon' not in tags, 'review' not in tags,
@@ -454,6 +460,9 @@ class _Queue:
         people = self.desk.directory(db, repairs=True)
         if not self.desk.repair_member(people, self.actor):
             denied()
+        # Reuse the authorized Desk projection. Do not put arbitrary task text on the board.
+        tickets = {j['id']: ticket_number(j.get('label')) for j in board['jobs']
+                   if j.get('repair') and j['owner'] == self.actor}
         jobs = [j for j in board['jobs'] if j['status'] in LIVE]
         if len(jobs) > _SCAN:
             jobs = jobs[:_SCAN]
@@ -475,6 +484,8 @@ class _Queue:
                     break
                 try:
                     self.private(kind, key, raw, extra, people)
+                    if kind == 'repair' and tickets.get(extra[1]) and (kind, key) in self.items:
+                        self.items[kind, key]['title'] = '整改工单 · ' + tickets[extra[1]]
                 except (KeyError, TypeError, ValueError, RecursionError):
                     self.gap(_NAMES[kind])
 
@@ -521,7 +532,7 @@ class Inbox:
     def __init__(self, app):
         self.app = app
 
-    def dashboard(self):
+    def dashboard(self, *, desk_snapshot=None):
         app = self.app
         scope = app.intel.scope()
         if scope not in (DEMO_SOURCE, OFFLINE) and validate_url(scope, origin_only=True) != scope:
@@ -533,7 +544,7 @@ class Inbox:
         board = None
         if viewer.investigate:
             try:
-                board = desk.dashboard(scope)
+                board = desk.dashboard(scope) if desk_snapshot is None else desk_snapshot
                 if (board['actor'] != viewer.actor or board['team'] != bool(team) or board['scope'] != scope
                         or (team and (board['admin'] != viewer.admin or board['lead'] != viewer.lead))):
                     denied()

@@ -2,6 +2,15 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0) · 角色化工作台与统一待办
+
+- 按身份推荐工作台视角，提供优先事项、分类入口、临期提示和协作办理。
+- 工作台、运营概览与统一待办常驻导航。按 ⌘ K / Ctrl K 检索功能和十类授权业务记录。
+- 待办列表与详情联动，返回后恢复筛选。整改工单支持补证派发、接单、编号提交与核收，保持原有 SLA 和独立复测要求。
+- 重整深浅主题、顶部搜索、导航层次和键盘操作。升级 Team PostgreSQL 前请先备份并运行本版初始化。
+
+[使用手册](docs/workbench.md) · [补证交接](docs/handoffs.md) · [升级和回退](docs/upgrade-v3.md)
+
 ## [v3.0.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.0.0) · 威胁透镜｜企业安全运营与风险治理
 
 - 统一运营概览汇总当前工作区的调查、治理和运营事项，支持按优先动作回到业务记录。

@@ -107,6 +107,7 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
    const finish=()=>click('#tl-supplement button[type=submit]');
    const task=await result('supplements/create',finish);
    assert.equal(task.state,'open');
+   const reopened=page.waitForResponse(r=>r.url()===base+'/api/repairs/detail');
    for(const [action,status] of [['accept','accepted'],['respond','submitted'],['verify','received']]){
      await click('#ibx-detail [data-action=handle-supplement]');
      const operation=el('#tl-supplement [name=operation]');
@@ -117,7 +118,9 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
      assert.equal(handled.id,task.id);
      assert.equal(handled.state,status);
    }
-   const updated=await result('repairs/detail',()=>go('repairs/detail/'+id));
+   const updated=await (await reopened).json();
+   assert.equal(updated.id,id);
+   assert.equal(updated.handoffs[0].reference,'QA-310');
    assert.equal(updated.due,due);
    assert.equal(updated.state,'submitted');
    assert.equal(updated.verification,null);

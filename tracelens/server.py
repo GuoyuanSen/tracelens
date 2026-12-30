@@ -206,8 +206,8 @@ class Application:
         self.lookup = Lookup(self)
         self.supplements = Supplements(self)
 
-    def tasks(self):
-        return self.supplements.attach(self.inbox.dashboard())
+    def tasks(self, desk_snapshot=None):
+        return self.supplements.attach(self.inbox.dashboard(desk_snapshot=desk_snapshot))
 
     def client(self):
         config = self.storage.config()
@@ -289,7 +289,7 @@ class Application:
             return self.incidents.list()
         if path=='/api/workspace':
             work = self.workspace.home()
-            tasks = self.tasks()
+            tasks = self.tasks(work['desk'])
             if work['scope'] != tasks['scope'] or work['desk']['actor'] != tasks['actor']:
                 raise AppError('账号或来源已变化，请刷新工作台。', 409)
             return dict(work, inbox=tasks)

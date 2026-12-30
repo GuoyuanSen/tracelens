@@ -183,6 +183,9 @@ function rolloutSummary(j){
       <p>计划摘要前缀　<code>${esc(r.digest)}</code></p></div>`;
 }
 const simulationNotice='仅批准本次离线模拟。不会修改真实系统、漏洞状态或工单，也不代表实际复测通过。';
+export function approvalSummary(j){
+  return j.rollout?rolloutSummary(j):exceptionSummary(j);
+}
 function approvalDetail(d,j,events){
   const simulation=!!j.rollout;
   const rejected=events.find(e=>e.action==='reject')?.actor;
@@ -199,7 +202,7 @@ function approvalDetail(d,j,events){
       <div class="panel-body"><h2>${esc(j.label)}</h2><p class="subtitle">${hint}</p>
         <div class="actions">${badge(j.votes.length+' / '+j.quorum+' 票','blue')}
           ${j.reviewers.map(u=>`<span class="dk-user">${esc(u)} · ${marker(u)}</span>`).join('')}</div>
-        ${simulation?rolloutSummary(j):exceptionSummary(j)}
+        ${approvalSummary(j)}
       </div></section></div><aside class="dk-stack">
     <section class="panel"><div class="panel-header"><h2>${j.independent?(j.quorum>1?'独立会签':'独立审批'):'本人复核'}</h2></div>
       <div class="panel-body"><strong>${simulation?simulationNotice:'批准例外不代表漏洞已修复。'}</strong>

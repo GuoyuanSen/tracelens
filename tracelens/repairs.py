@@ -314,7 +314,10 @@ class Repairs:
                     self._assignee(current, order['assignee'])
             else:
                 self.app.intel.check_scope({'scope': scope})
-            return dict(order, sla=describe(order, now))
+            result = dict(order, sla=describe(order, now))
+            if action == 'detail' and choices:
+                result['handoffs'] = self.app.supplements.for_order(db, scope, order['id'])
+            return result
 
     def _board(self, scope, write, compact):
         from . import repair_sla

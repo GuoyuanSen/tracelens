@@ -139,6 +139,11 @@ function actions(item,board,readOnly){
     `<button type="button" class="button" data-action="request-supplement" data-order="${id}">请求补证</button>`:'');
 }
 
+function factValue(f){
+  const utc=typeof f.value==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/.test(f.value);
+  if(utc)return stamp(Date.parse(f.value.slice(0,19).replace(' ','T')+'Z')/1000);
+  return f.value;
+}
 function detail(item,board,readOnly){
   const {kind,status,priority,summary,action,reason,owner,assignee}=item;
   return `<div class="ibx-line">
@@ -156,7 +161,7 @@ function detail(item,board,readOnly){
       <h3>证据与处理记录</h3>
       ${summary?`<p class="ibx-summary">${esc(summary)}</p>`:''}
       <dl class="ibx-facts">
-        ${(item.facts||[]).map(f=>`<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
+        ${(item.facts||[]).map(f=>`<div><dt>${esc(f.label)}</dt><dd>${esc(factValue(f))}</dd></div>`).join('')}
         <div><dt>最近更新</dt><dd>${esc(stamp(item.updated))}</dd></div>
         <div><dt>经办人</dt><dd>${esc(assignee||'未知')}</dd></div>
         <div><dt>负责人</dt><dd>${esc(owner||'未知')}</dd></div>

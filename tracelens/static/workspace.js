@@ -1,6 +1,6 @@
 import {esc,badge,icon,stamp} from './ui.js';
 import {navigation} from './shell.js';
-import {mine,pending,buttons,status,whom,checkWorkspace} from './desk.js';
+import {mine,pending,buttons,status,whom,checkWorkspace,approvalSummary} from './desk.js';
 
 const $=id=>document.getElementById(id);
 const validId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
@@ -55,6 +55,15 @@ function headline(j){
   }
   return j.basis.find(f=>f.status==='conflicted')?.title||j.basis.find(f=>f.status==='supported')?.title||j.label;
 }
+function relatedRecord(d,j){
+  if(!validId(j.run)||j.owner!==d.actor)return '<small>仅限本次协作</small>';
+  if(j.repair)return link('repairs/detail/'+j.run,'查看整改工单 ↗','ghost small');
+  if(j.rollout)return link('rollouts/detail/'+j.run,'查看模拟计划 ↗','ghost small');
+  if(j.exception)return link('exceptions/detail/'+j.run,'查看例外申请 ↗','ghost small');
+  if(j.policy)return link('autonomy','查看调查策略 ↗','ghost small');
+  if(j.remedy)return link('remedy','查看处置验证 ↗','ghost small');
+  return link('playbooks/run/'+j.run,'执行记录与报告 ↗','ghost small');
+}
 function jobView(d,j){
   const proof=[...j.evidence].sort((a,b)=>(a.time||0)-(b.time||0));
   const last=[...j.prior].reverse().find(x=>x.opinion);
@@ -62,8 +71,8 @@ function jobView(d,j){
   const note=log.find(e=>e.action==='return'&&e.note);
   const advice=j.basis.filter(f=>f.status==='insufficient'||f.status==='conflicted').slice(0,3).map(f=>f.title).join(' · ');
   const special=j.rollout?'整改模拟审批':j.exception?'例外审批':j.repair?'整改工单':'';
-  const guidance=j.rollout?'请在任务详情中核对模拟范围、批次和窗口。本次审批仅允许模拟。':
-    j.exception?'请在任务详情中核对例外期限、补偿控制和剩余风险。':
+  const guidance=j.rollout?'请核对下方范围、批次和窗口。审批仅允许离线模拟。':
+    j.exception?'请核对下方期限、补偿措施和剩余风险。批准例外不会关闭漏洞。':
     j.repair?'核对实际完成时间和整改依据，提交回执后由发起人复核。':
     '结论限于当前证据范围，需核实设备身份和业务授权。';
   const label=k=>j.rollout&&k==='approve'?'批准模拟':j.repair&&k==='submit'?'提交整改回执':buttons[k];
@@ -77,14 +86,16 @@ function jobView(d,j){
      <div class="tl-insight"><strong>${esc(special||headline(j))}</strong><p>${esc(advice||guidance)}</p></div>
      ${last||j.opinion?`<div class="tl-opinion"><small>${esc(j.writer||last?.writer)} · 核查意见</small><p>${esc(j.opinion||last?.opinion)}</p></div>`:''}
      ${j.status==='returned'&&note?`<div class="callout warning">补证要求 · ${esc(note.note)}</div>`:''}
-     <div class="op-row tl-section"><h3>关键证据 <small>${proof.length} 条</small></h3><small>仅展示获授权的摘要</small></div>
+     ${j.rollout||j.exception?`<div class="wb-approval">${approvalSummary(j)}</div>`:
+       j.repair?`<div class="wb-receipt"><b>办理期限</b> ${esc(stamp(j.due))}　·　${esc(whom(j))}</div>`:
+       `     <div class="op-row tl-section"><h3>关键证据 <small>${proof.length} 条</small></h3><small>仅展示获授权的摘要</small></div>
      <div class="tl-evidence">${proof.slice(0,6).map(e=>`<button data-action="tl-proof" data-id="${esc(e.ref)}">
       <time>${e.time?clock(e.time):'—'}</time><i class="${e.blocked?'blocked':''}"></i>
       <span>${esc(eventTitle(e))}</span><small>${esc(refNames[e.source]||'其他')}</small><b>${esc(e.ref)} ↗</b></button>`).join('')||
       '<p class="tl-subtitle">暂无可见引用，请从任务详情核对依据或联系发起人。</p>'}</div>
-      ${proof.length>6?link('desk/task/'+j.id,'查看全部证据 →','small ghost'):''}
+      ${proof.length>6?link('desk/task/'+j.id,'查看全部证据 →','small ghost'):''}`}
       <details class="tl-history"><summary>办理记录 · ${log.length}</summary>${log.map(e=>`<p><small>${stamp(e.at)}</small> ${esc(e.actor)} · ${esc(d.actions[e.action])}　${esc(e.note)}</p>`).join('')}</details></div>
-     <div class="tl-detail-footer">${validId(j.run)?link('playbooks/run/'+j.run,'执行记录与报告 ↗','ghost small'):'<small>仅限本次协作</small>'}
+     <div class="tl-detail-footer">${relatedRecord(d,j)}
        ${!pending(j)?badge('已办结','green'):actions?'':link('desk/task/'+j.id,'查看办理进度')}</div>`;
 }
 
@@ -168,7 +179,7 @@ function priorities(box,role){
   // Keep the server's urgency order inside each view's area of responsibility.
   const match={
     analyst:i=>['incident','asset','access','cloud','recurrence'].includes(i.kind),
-    operator:i=>i.filters.includes('mine'),reviewer:i=>i.filters.includes('review'),
+    operator:i=>i.filters.includes('mine')&&['desk','repair','supplement'].includes(i.kind),reviewer:i=>i.filters.includes('review'),
     lead:i=>i.filters.includes('team'),executive:i=>i.filters.includes('overdue')||i.filters.includes('repairs'),
     admin:i=>['change','integration'].includes(i.kind)
   }[role];

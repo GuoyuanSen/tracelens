@@ -4,9 +4,9 @@
 
 **AI 驱动的企业安全运营与风险治理平台**
 
-今天先处理哪些风险？判断依据在哪里？上次整改有没有通过复测？TraceLens 把这三个问题放进同一个工作区。安全团队可以从运营概览进入事件或资产，沿证据时间线核实影响，安排整改和复核，再跟踪例外到期与风险复发。
+接班后，先看分配给自己的工作和最快到期的事项。打开一张工单，可以核对回执、确认缺少的证据，把补证任务交给有权限的同事。调查、审批、整改和复发记录保留各自的依据与时间线。
 
-[下载 v3.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [从 2.x 升级](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md)
+[下载 v3.1.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0) · [工作台与待办](#角色化工作台与统一待办) · [第一次演练](#第一次演练) · [使用手册](docs/README.md) · [团队部署](docs/deployment.md) · [升级指南](docs/upgrade-v3.md) · [版本记录](CHANGELOG.md) · [后续规划](docs/roadmap.md)
 
 ## 下载安装
 
@@ -22,15 +22,38 @@
 
 Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经 Apple 公证。请按组织策略安装，在[正式发布页](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.1.0)核对 SHA-256。[如何选择版本](docs/edition-guide.md) · [本机端口与启动](docs/local.md)
 
-## 从运营概览开始
+## 角色化工作台与统一待办
 
-**运营概览** 汇总当前授权范围内的待办与风险，点开对应入口即可核对依据。**工作台** 保留常用功能、个人任务与调查入口。想比较剧本运行量和耗时时，请进入 **运营分析 → 流程统计**。
+从左侧常驻入口选择工作方式。
 
-![TraceLens 3.1 运营概览，使用合成数据展示优先事项与下钻入口](docs/hub-v3.png)
+| 入口 | 适合做什么 |
+| --- | --- |
+| **工作台** | 按当前视角优先展示三项工作、分类计数和常用操作。可在授权范围内切换调查、办理、审批等视角 |
+| **运营概览** | 按调查、治理和运营查看指标与数据缺口，点“跟进逾期工单”直接打开超期列表 |
+| **统一待办** | 一次查看本人能办理或跟进的任务，按优先级、来源与期限筛选，选中记录后核对证据并继续办理 |
+
+![办理视角下的优先事项、到期提醒与协作任务](docs/workbench-310.png)
+
+**处理一张逾期工单**　从工作台点“已逾期”，选中工单，在右侧核对阻断原因。需要补充证据时，点“请求补证”，选接收人和期限并确认。办理人提交报告编号后，发起人核收并回到原工单独立核对复测结果。补证不改变原截止时间。
+
+![已筛选的两张逾期工单和选中项的办理入口](docs/inbox-310.png)
+
+**查找一条记录**　按 **⌘ K** 或 **Ctrl K**，输入功能名称、编号、IP、域名或标签。精确编号优先，也可以用空格组合条件。演练中试试 `CVE-2099-0001 财务`。结果仅来自当前账号、租户和来源已有的授权记录。
+
+<details>
+<summary>查看搜索结果和补证操作</summary>
+
+![全局搜索关联的漏洞与工单](docs/search-310.png)
+
+![提交补证前核对业务编号、原因、期限与接收人](docs/handoff-310.png)
+
+</details>
+
+[角色与偏好](docs/workbench.md) · [待办和返回](docs/inbox-usage.md) · [补证交接](docs/handoffs.md) · [全局搜索](docs/global-search.md) · [运营概览](docs/hub.md)
 
 ### 第一次演练
 
-1. 在工作台选择合成演练，打开 **漏洞管理中心** 并载入演练数据。进入 **资产治理**，查看财务报表服务上的多条报告如何关联到同一资产。
+1. 在工作台选择合成演练，打开 **漏洞管理中心** 并载入演练数据。进入 **资产治理**，查看财务报表服务上的多条报告如何关联到同一资产。可以从顶部搜索框按演练编号找回原报告。
 2. 从 **AI 修复中心** 选中报告，点击 **生成修复方案**，展开预检结果，核对目标版本、依赖和回退条件。材料不足的条目会保留具体原因。
 3. 提交模拟审批。Local 由本人在协作任务中明确复核。试点通过后，在下一批选择“回执超时”，观察计划如何暂停，再试一次原批次补证。
 4. 返回 **运营概览** 或 **工作台** 查看当前记录。模拟通过不会关闭漏洞。需要办理真实整改时，另行创建工单，核对变更回执和独立复测证据。
@@ -52,7 +75,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 <details>
 <summary>查看工作台与演练截图</summary>
 
-![工作台入口和合成演练](docs/home-v3.png)
+![运营概览中的工作区指标与数据缺口](docs/hub-v3.png)
 
 ![合成演练中的风险例外复核材料](docs/exception-review-212.png)
 
@@ -60,7 +83,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 ![企业工单与流水线的只读状态](docs/integrations.png)
 
-早期版本截图用于说明操作流程，导航以 3.0 工作台为准。
+早期版本截图用于说明操作流程，导航以 3.1 工作台为准。
 
 </details>
 
@@ -70,7 +93,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 [部署选型](docs/edition-guide.md) · [OIDC 与权限](docs/identity.md) · [租户隔离](docs/tenants.md) · [集群部署](docs/cluster.md) · [Kubernetes](docs/kubernetes.md) · [运行诊断](docs/readiness.md)
 
-**从 2.x 升级** 时，先停写并[备份](docs/backup.md)，保留现有数据目录和 MCP 配置。SQLite 启动时自动初始化。PostgreSQL 先执行 3.0 初始化任务，再更新同版 Web 和 Worker。恢复调度前先在隔离工作区验证读写和授权。[升级与回退清单](docs/upgrade-v3.md)
+**从 2.x 或 3.0 升级** 时，先停写并[备份](docs/backup.md)，保留现有数据目录和 MCP 配置。SQLite 启动时自动初始化。PostgreSQL 先执行 3.1.0 初始化任务，再更新同版 Web 和 Worker。恢复调度前先在隔离工作区验证读写和授权。[升级与回退清单](docs/upgrade-v3.md)
 
 ## 数据和操作边界
 
@@ -81,7 +104,7 @@ Windows 安装包未使用发行证书签名。macOS 使用临时签名，未经
 
 ## 开发与反馈
 
-[开发与测试](docs/development.md) · [3.0 验收范围](docs/v3-acceptance.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens/issues)
+[开发与测试](docs/development.md) · [桌面验收](docs/desktop-acceptance.md) · [安装包构建](https://github.com/GuoyuanSen/tracelens/actions/workflows/desktop.yml) · [提交问题](https://github.com/GuoyuanSen/tracelens/issues)
 
 反馈时请提供操作系统、版本和脱敏复现步骤。请勿上传密钥、原始业务日志、客户信息或工作区数据库。
 

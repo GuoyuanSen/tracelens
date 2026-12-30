@@ -1,8 +1,12 @@
 # TraceLens · 威胁透镜 使用手册
 
-**AI 驱动的企业安全运营与风险治理平台** · v3.0.0
+**AI 驱动的企业安全运营与风险治理平台** · v3.1.0
 
 TraceLens 帮助你从已有告警、调查快照、资产台账和整改回执中找到要核查的事项。打开 **运营概览** 查看当前工作区的优先事项，进入对应页面查原始依据，再从 **工作台** 继续办理个人任务。
+
+## 3.1 的工作入口
+
+[角色工作台](workbench.md) · [导航快捷键](navigation.md) · [统一待办](inbox-usage.md) · [权限与计数](inbox.md) · [补证交接](handoffs.md) · [全局搜索](global-search.md) · [产品规划](roadmap.md)
 
 ## 从这里开始
 
@@ -10,7 +14,7 @@ TraceLens 帮助你从已有告警、调查快照、资产台账和整改回执�
 | --- | --- | --- |
 | 第一次使用，想在本机试用 | [按系统选择安装包](edition-guide.md#选择安装包) | [用合成事件完成第一次核查](product.md#首次使用)，无需 TDP 或模型密钥 |
 | 已有团队站点 | 用管理员提供的 HTTPS 地址和个人账号登录 | [确认租户与权限](edition-guide.md#谁负责什么)，再看[当班任务](product.md#处理当班任务) |
-| 正在使用 2.x | [先确定由谁升级](upgrade-v3.md) | [备份](backup.md) → [升级后核对](upgrade-v3.md#恢复使用前的检查) → [必要时回退](upgrade-v3.md#回退) |
+| 正在使用 2.x 或 3.0 | [先确定由谁升级](upgrade-v3.md) | [备份](backup.md) → [升级后核对](upgrade-v3.md#恢复使用前的检查) → [必要时回退](upgrade-v3.md#回退) |
 | 准备为组织部署 | [比较 Local 和 Team](edition-guide.md) | [单组织部署](deployment.md#在部署主机上启动)或[多租户部署](tenants.md) |
 
 ## 当班调查与协作

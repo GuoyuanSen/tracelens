@@ -269,6 +269,17 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
       ${o.stale?notice(ended(o)?'原始报告的关键依据已变更，本单已撤销。':'原始报告的关键依据已变更，旧验证不可用于关闭。请撤销工单并核对最新漏洞记录，再重新发起。'):
         o.state==='cancelled'?'':steps()}</section>`;
   }
+  function evidenceLog(){
+    if(!order.handoffs?.length)return '';
+    const text={open:'待接单',accepted:'待补充',submitted:'待核收',received:'已核收编号',ended:'原工单已更新',cancelled:'已撤回'};
+    const recent=order.handoffs[0];
+    return card('补证记录',`<p class="rp-note">${esc(label(text,recent.state))} · ${esc(recent.recipient)}
+      ${recent.reference?' · '+esc(recent.reference):''}</p>
+      <small>补证编号用于追溯，复测需要另行核实报告原件。</small>
+      <details><summary>查看记录 · ${order.handoffs.length} 次</summary>
+      ${order.handoffs.map(h=>`<p class="rp-note">${esc(stamp(h.at))} · ${esc(h.recipient)} · ${esc(label(text,h.state))}
+        ${h.reference?' · '+esc(h.reference):''}</p>`).join('')}</details>`);
+  }
   function receipt(){
     const o=order;
     const mine=o.state==='assigned'&&o.assignee===board.actor&&!o.stale&&editable();
@@ -304,7 +315,7 @@ export function createRepairs({state,api,modal,closeModal,toast,route}){
   }
   function detail(focus){
     mount(heading('工单详情',`工单号 ${esc(order.id)}${ended(order)?'':'　·　SLA 更新于 '+esc(stamp(order.created+order.sla.elapsed))}`)+summary()+
-      `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>`:''}${receipt()}
+      `<div class="rp-columns"><div class="rp-stack">${!order.synthetic_history&&editable()&&(!state.account||state.permissions?.includes('automate'))?`<a class="button small" href="#integrations/new/${esc(order.id)}">关联外部记录 ↗</a>`:''}${receipt()}${evidenceLog()}
         ${order.verification?proof(order.verification,order.stale):''}${review()}</div>
         <div class="rp-stack">${report(order.baseline,order.vid)}${timeline(order.history)}</div></div>`);
     const time=$('rp-verify')?.elements.observed_at;
