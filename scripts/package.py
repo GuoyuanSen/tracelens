@@ -83,7 +83,7 @@ COMMON = [
     'docs/cluster.md','docs/cluster-v1.1.2.png',
     'docs/tenants.md','docs/tenants-v1.1.1.png','docs/login-v1.1.png','docs/identity-v1.1.png','docs/identity.md','tracelens/static/identity.js','tracelens/static/identity.css',
     'tracelens/workspace.py','tracelens/static/shell.js','tracelens/static/workspace.js',
-    'tracelens/static/library.js','tracelens/static/product.css',
+    'tracelens/static/library.js','tracelens/static/product.css','docs/saved-views.md',
     'CHANGELOG.md','docs/README.md','docs/product.md','docs/backup.md','docs/local.md','docs/development.md','scripts/workspace_backup.py',
     'docs/brand/banner.png','docs/brand/social-preview.png','docs/welcome-201.png','tracelens/static/mark.png','docs/workbench-v1.png','docs/investigation-v1.png',
     'tracelens/market.py','tracelens/operations.py','tracelens/opsclock.py',

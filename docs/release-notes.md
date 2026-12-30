@@ -1,16 +1,15 @@
-# TraceLens v3.1.1 · 统一详情与跨模块返回
+# TraceLens v3.1.2 · 表格视图、批量预览与通知中心
 
-从待办打开整改工单，再核对关联漏洞，可以逐级返回，也可以直接回到原来的队列。
+把档案和工单列表调整为个人常用视图，批量修改前核对差异，提交后逐条查看结果。
 
 ## 本版更新
 
-- 修复 Local ZIP 在干净环境中缺少身份模块导致的启动错误，两个 ZIP 打包后均解压并独立启动检查。
-- 工单、事件、漏洞与协作任务采用一致的详情层次。列表可快速查看，深入核对时打开完整详情。
-- 从列表进入关联对象时保留本标签页的来源。浏览器后退、前进与站内返回分别恢复对应的访问路径。
-- 返回待办后重新读取授权数据，恢复筛选、排序、选中项、滚动位置与键盘焦点。账号或授权范围变化后清除旧上下文。
-- 工单详情对照整改前后的报告。快速查看不代替审批、复测或关单，实际操作保留原有校验。
+- 调查档案和整改工单可选列、排列、固定列与操作区。个人视图按账号、角色、数据来源和租户隔离。
+- 最多选择 100 份档案预览状态变更，显示将跳过的项目和原因。提交后区分更新、跳过、失败和待复核。
+- 从顶部铃铛打开通知中心，按已读状态和类型筛选，查看原任务后返回，或只标记选中通知。
+- 升级前请备份保存视图。旧视图中的搜索词会被清除，Team 旧视图因缺少创建时的角色信息需按当前身份重新保存。
 
-[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.1.1/docs/detail-context.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.1.1/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.1.0...v3.1.1)
+[本版指南](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/saved-views.md) · [使用手册](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/README.md) · [完整变更](https://github.com/GuoyuanSen/tracelens/compare/v3.1.1...v3.1.2)
 
 ## 安装与升级
 
@@ -18,4 +17,4 @@ Windows 选 x64 Setup.exe。Apple 芯片 Mac 选 arm64 DMG，Intel Mac 选 x64 D
 
 升级前请暂停写入和调度，备份个人与共享协作数据。保留原数据目录、应用标识和 MCP 配置。PostgreSQL 部署先使用本版 initialize 任务，再部署相同版本的 Web 和 Worker。
 
-[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.1.1/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.1.1/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.1.1/docs/roadmap.md)
+[安装选型](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/edition-guide.md) · [部署升级](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/deployment.md) · [版本规划](https://github.com/GuoyuanSen/tracelens/blob/v3.1.2/docs/roadmap.md)

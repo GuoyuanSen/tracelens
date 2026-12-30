@@ -76,7 +76,7 @@ for(const [path,prefix,create] of scopedScreens){
   pages.set(path,screen);
   handlers.set(prefix,screen);
 }
-const scopedPages=new Set([...pages.keys(),'incidents','chain','copilot','vulns','repairs','recurrences','exceptions']);
+const scopedPages=new Set([...pages.keys(),'cases','incidents','chain','copilot','vulns','repairs','recurrences','exceptions']);
 const onScopedPage=()=>scopedPages.has(location.hash.slice(1).split('/')[0]);
 function screenFor(key){
   const separator=key.indexOf('-');
@@ -168,6 +168,7 @@ function accessKey(user=state){
     [...(user.permissions||[])].sort(),mode,tdp_url,instance,offline]);
 }
 function clearEventData(){
+  library.clear();
   handoffs.reset();
   incidents.clear();copilot.clear();chain.destroy();vulns.destroy();repairs.destroy();governance.destroy();clearScreens();
 }
