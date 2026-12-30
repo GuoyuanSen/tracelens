@@ -32,6 +32,7 @@ COMMON = [
     'tracelens/correlations.py','tracelens/correlation_inputs.py','tracelens/correlation_engine.py',
     'tracelens/static/correlations.js','tracelens/static/correlations.css','docs/correlations.md',
     'docs/correlation-engine.md','docs/correlation-inputs.md',
+    'tracelens/curation.py','tracelens/static/curation.js','tracelens/static/curation.css','docs/curation.md',
     'tracelens/runbooks.py','tracelens/knowledge_cards.py','tracelens/knowledge_search.py',
     'tracelens/static/runbooks.js','tracelens/static/runbooks.css','docs/runbooks.md',
     'docs/knowledge-search.md','docs/knowledge-cards.md',

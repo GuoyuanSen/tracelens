@@ -74,7 +74,7 @@ export function createRunbooks({state,api,modal,closeModal,toast,route}){
     return `<div class="kbv-line kbv-head"><div><div class="actions"><h1>${title}</h1>
       ${board.demo?badge('合成演练','blue'):''}${manage()?'':badge('只读','outline')}</div>
       <p>由本人复核，发布后仅在当前个人工作区可用，不会共享给其他成员。</p></div>
-      <div class="actions">${tools}</div></div>`;
+      <div class="actions"><a class="button small" href="#curation">团队知识共享</a>${tools}</div></div>`;
   }
   // Use server time. Expiry changes availability, never the saved workflow state.
   function watchExpiry(){

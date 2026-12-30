@@ -131,6 +131,14 @@ def permissions(path,method,body):
         if method=='POST' and path in ('/api/cloud/export',):
             return {'export'}
         raise AppError('未知工作区操作。',404)
+    if path=='/api/curation' or path.startswith('/api/curation/'):
+        if (method,path)==('GET','/api/curation'):
+            return set()
+        if method=='POST' and path in ('/api/curation/draft','/api/curation/submit','/api/curation/approve',
+                                       '/api/curation/reject','/api/curation/withdraw','/api/curation/search',
+                                       '/api/curation/cite'):
+            return {'investigate'}
+        raise AppError('未知知识共享操作。',404)
     if path=='/api/runbooks' or path.startswith('/api/runbooks/'):
         if (method,path)==('GET','/api/runbooks'):
             return set()

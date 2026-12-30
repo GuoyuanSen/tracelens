@@ -2,6 +2,14 @@
 
 从版本号查看对应的发布说明、历史源码和下载文件。当前安装请看 [README](README.md)，升级前请阅读[备份指南](docs/backup.md)。
 
+## [v3.6.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.6.0) · 团队知识共享与独立评审
+
+- 个人工作区和团队共享稿独立存放。Local 可以保存和预览草稿，不会产生虚假的团队批准。
+- Team 逐版指定审核人，作者不能审核自己的共享稿。按账号、租户、数据来源和适用范围限制检索。
+- 引用前重查授权与当前版本。撤回、到期、依据失效或权限收回后，停止提供旧内容。
+
+[使用说明](docs/curation.md)
+
 ## [v3.5.0](https://github.com/GuoyuanSen/tracelens/releases/tag/v3.5.0) · 企业工单协同与结果回收
 
 - 关联原有企业集成记录或生成可交付的脱敏交换文件，按期限查看待跟进的工单。

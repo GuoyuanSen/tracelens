@@ -6,6 +6,7 @@ import {createAssets} from './assets.js';
 import {createAccess} from './access.js';
 import {createQuality} from './quality.js';
 import {createCloud} from './cloud.js';
+import {createCuration} from './curation.js';
 import {createRunbooks} from './runbooks.js';
 import {createCorrelations} from './correlations.js';
 import {createOrchestration} from './orchestration.js';
@@ -71,6 +72,7 @@ const scopedScreens=[
   ['access','iav',createAccess],
   ['cloud','cgv',createCloud],
   ['quality','sqv',createQuality],
+  ['curation','cuv',createCuration],
   ['runbooks','kbv',createRunbooks],
   ['correlations','crv',createCorrelations],
   ['orchestration','orc',createOrchestration],

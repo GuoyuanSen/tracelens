@@ -30,6 +30,7 @@ from .ownership import Ownership
 from .access import Access
 from .cloud import Cloud
 from .quality import Quality
+from .curation import Curation
 from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
@@ -82,6 +83,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/access.css': ('access.css','text/css; charset=utf-8'),
          '/cloud.js': ('cloud.js','text/javascript; charset=utf-8'),
          '/cloud.css': ('cloud.css','text/css; charset=utf-8'),
+         '/curation.js': ('curation.js','text/javascript; charset=utf-8'),
+         '/curation.css': ('curation.css','text/css; charset=utf-8'),
          '/runbooks.js': ('runbooks.js','text/javascript; charset=utf-8'),
          '/runbooks.css': ('runbooks.css','text/css; charset=utf-8'),
          '/correlations.js': ('correlations.js','text/javascript; charset=utf-8'),
@@ -210,6 +213,7 @@ class Application:
         self.orchestration = Orchestration(self)
         self.correlations = Correlations(self)
         self.runbooks = Runbooks(self)
+        self.curation = Curation(self)
         self.cloud = Cloud(self)
         self.quality = Quality(self)
         self.access = Access(self)
@@ -281,6 +285,8 @@ class Application:
             return self.quality.dashboard()
         if path=='/api/cloud':
             return self.cloud.dashboard()
+        if path=='/api/curation':
+            return self.curation.dashboard()
         if path=='/api/runbooks':
             return self.runbooks.dashboard()
         if path=='/api/correlations':
@@ -416,6 +422,8 @@ class Application:
             return self.quality.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/cloud/') and path.count('/')==3:
             return self.cloud.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/curation/') and path.count('/')==3:
+            return self.curation.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/runbooks/') and path.count('/')==3:
             return self.runbooks.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/correlations/') and path.count('/')==3:
