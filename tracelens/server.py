@@ -36,6 +36,7 @@ from .runbooks import Runbooks
 from .correlations import Correlations
 from .orchestration import Orchestration
 from .readiness import Readiness
+from .outcomes import Outcomes
 from .hub import Hub
 from .inbox import Inbox
 from .lookup import Lookup
@@ -104,6 +105,8 @@ FILES = {'/': ('index.html', 'text/html; charset=utf-8'),
          '/grading.css': ('grading.css','text/css; charset=utf-8'),
          '/quality.js': ('quality.js','text/javascript; charset=utf-8'),
          '/quality.css': ('quality.css','text/css; charset=utf-8'),
+         '/outcomes.js': ('outcomes.js','text/javascript; charset=utf-8'),
+         '/outcomes.css': ('outcomes.css','text/css; charset=utf-8'),
          '/hub.js': ('hub.js','text/javascript; charset=utf-8'),
          '/hub.css': ('hub.css','text/css; charset=utf-8'),
          '/rollouts.js': ('rollouts.js','text/javascript; charset=utf-8'),
@@ -210,6 +213,7 @@ class Application:
         self.repairs = Repairs(self)
         self.vulns.store.active_order = active_order
         self.governance = Governance(self)
+        self.outcomes = Outcomes(self)
         self.hub = Hub(self)
         self.rollouts = Rollouts(self)
         self.readiness = Readiness(self)
@@ -303,6 +307,8 @@ class Application:
             return self.readiness.dashboard()
         if path=='/api/inbox':
             return self.tasks()
+        if path=='/api/outcomes':
+            return self.outcomes.dashboard()
         if path=='/api/hub':
             return self.hub.dashboard()
         if path=='/api/rollouts':
@@ -446,6 +452,8 @@ class Application:
             return self.supplements.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/rollouts/') and path.count('/')==3:
             return self.rollouts.dispatch(path.rsplit('/',1)[1],body)
+        if path.startswith('/api/outcomes/') and path.count('/')==3:
+            return self.outcomes.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith('/api/governance/') and path.count('/')==3:
             return self.governance.dispatch(path.rsplit('/',1)[1],body)
         if path.startswith(('/api/vulns/','/api/repairs/')):

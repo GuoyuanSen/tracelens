@@ -20,6 +20,7 @@ COMMON = [
     'tracelens/static/navigator.css','tracelens/static/desktop.css','docs/inbox.md','docs/inbox-usage.md',
     'docs/workbench.md','docs/global-search.md','docs/navigation.md','docs/handoffs.md','docs/roadmap.md',
     'docs/hub-v3.png','docs/home-v3.png',
+    'tracelens/outcomes.py','tracelens/static/outcomes.js','tracelens/static/outcomes.css','docs/outcomes.md',
     'tracelens/hub.py','tracelens/static/hub.js','tracelens/static/hub.css',
     'docs/hub.md','docs/edition-guide.md','docs/upgrade-v3.md',
     'docs/brand-3.md','docs/v3-acceptance.md','docs/brand/banner-v3.svg',

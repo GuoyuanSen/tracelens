@@ -47,7 +47,7 @@ export function navigation(state){
     [automate&&['playbooks/review','人工复核模板'],automate&&['playbooks/new','新建剧本']]);
   group('users','团队协作',[['desk','协作中心'],['desk/board',team?'团队看板':'任务看板'],['desk/review','审批中心'],['desk/notices','通知中心'],['desk/audit','操作审计']],
     [['desk/mine','我的协作任务'],['desk/issued','我发起的'],['desk/metrics','协作统计']]);
-  group('ops','运营分析',[['ops','流程统计'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心'],['grading','AI 研判质量']],
+  group('ops','运营分析',[['ops','流程统计'],['outcomes','风险趋势与治理成效'],['value','价值驾驶舱'],['mssp','客户运营'],['evaluation','评估中心'],['grading','AI 研判质量']],
     [['ops/team','团队效率'],['ops/nodes','耗时热力图'],['ops/trends','趋势与报表'],['evaluation/replay','任务回放'],investigate&&['evaluation/compare','效果对比']]);
   group('settings','系统管理',[['system','系统检查'],['readiness','运行诊断'],['quality','同步质量'],team&&['identity',admin?'企业管理':'账号与安全'],can('configure')&&['sources','数据源'],
     can('configure')&&['settings','连接设置'],can('configure')&&['management','Agent 与模型'],can('mcp')&&['mcp','MCP 管理'],['about','关于 TraceLens']],
@@ -59,6 +59,7 @@ export function navigation(state){
 
 // Search indexes only authorized features. Aliases add vocabulary, never routes.
 const aliases={
+  outcomes:'管理报告 复发成因 整改 证据覆盖',
   home:'首页 主页 工作队列 dashboard',hub:'全局总览 运营大盘 风险概览',
   inbox:'待办中心 任务中心 todo 待处理','inbox/mine':'我的任务 本人办理 分配给我 我来办',
   'inbox/review':'我的审批 待我审批 待审核 复核','inbox/overdue':'超期 超时 过期',
@@ -729,7 +730,7 @@ export function createShell({state,api,modal,closeModal,toast}){
         ${info.logs.slice(0,8).map(x=>`<div class="tl-kv"><span>${stamp(x.at)}</span>${{'status-investigating':'批量调整 · 调查中','status-closed':'批量调整 · 已归档','status-monitoring':'批量调整 · 持续观察',
           vuln_sync:'同步漏洞情报',vuln_intel:'导入漏洞情报',vuln_demo:'载入演练情报'}[x.action]||'状态调整'} · ${x.count} 条</div>`).join('')}</section>
         <section class="panel panel-body"><h2>升级与恢复</h2><p class="subtitle">先停止写入并备份工作区。备份文件包含凭据与敏感证据，恢复时使用独立目录复核，再切换实例。</p>
-         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
+         <a href="https://github.com/GuoyuanSen/tracelens/blob/v3.8.0/docs/backup.md" rel="noreferrer" target="_blank">查看备份与恢复手册 ↗</a></section></div>`;
   }
   function about(){
     $('main').innerHTML=`<section class="panel tl-about"><img src="/favicon.svg" alt="" width="76" height="76"><h1>TraceLens · 威胁透镜</h1>

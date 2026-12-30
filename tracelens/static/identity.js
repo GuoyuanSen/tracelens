@@ -58,7 +58,7 @@ export function createIdentity({api,state,route,modal,closeModal,toast}){
     return panel('身份源配置',`<div class="panel-body">${summary}</div>`,s?btn('check','检查连接','','primary small'):'')+
       (s?panel('用户组映射 · '+esc(s.group_claim),table(['外部组','分组','职责','功能权限'],Object.entries(s.groups).map(([key,r])=>[
           esc(key),esc(r.unit||'未分组'),chips(data.roles,r.roles||[]),esc(data.profiles[r.profile||'operator'].label)]))):'')+
-      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens/blob/v3.7.0/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
+      '<div class="op-hint">身份源、应急账号和组映射由部署管理员配置。<a href="https://github.com/GuoyuanSen/tracelens/blob/v3.8.0/docs/identity.md" target="_blank" rel="noreferrer">查看接入手册 ↗</a></div>';
   }
   function auditRows(){
     const q=$('iam-events-filter').value.toLowerCase().trim();

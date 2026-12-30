@@ -14,6 +14,7 @@ import {createOrchestration} from './orchestration.js';
 import {createReadiness} from './readiness.js';
 import {createInbox} from './inbox.js';
 import {createHandoffs} from './supplements.js';
+import {createOutcomes} from './outcomes.js';
 import {createHub} from './hub.js';
 import {createRollouts} from './rollouts.js';
 import {createGovernance} from './governance.js';
@@ -63,6 +64,7 @@ const identity=createIdentity({state,api,route,modal,closeModal,toast});
 // Keep page identity, action ownership and cleanup together so a new page
 // cannot inadvertently keep the previous account's view after a context switch.
 const scopedScreens=[
+  ['outcomes','ocv',createOutcomes],
   ['hub','hub',createHub],
   ['inbox','ibx',createInbox],
   ['tickets','tkv',createTickets],

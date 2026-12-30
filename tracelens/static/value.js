@@ -11,7 +11,7 @@ export function createValue({state,api}){
     const f=data.filters;
     document.getElementById('main').innerHTML=`<div class="page-heading"><div><h1>安全运营价值驾驶舱</h1>
       <p class="subtitle">${data.demo?'合成演练':'个人工作区'} · 按事件最后告警筛选，核对入选事件全部历史和处置轮次。${index.remaining?'索引尚未完成。':''}</p></div>
-      ${!state.account||state.permissions.includes('export')?'<button type="button" class="button primary" data-action="value-export">导出脱敏管理报告</button>':''}</div>
+      <div class="actions"><a class="button" href="#outcomes">风险趋势与治理成效</a>${!state.account||state.permissions.includes('export')?'<button type="button" class="button primary" data-action="value-export">导出脱敏管理报告</button>':''}</div></div>
       <div class="sec-stack"><form class="panel sec-card sec-form" id="value-query">
       <label>起始日期<input type="date" name="start" value="${localInput(f.start).slice(0,10)}" required></label>
       <label>结束日期<input type="date" name="end" value="${localInput(f.end).slice(0,10)}" required></label>

@@ -183,6 +183,14 @@ def permissions(path,method,body):
         return {'investigate'}
     if path.split('/')[:3] in (['','api','inbox'],['','api','search'],['','api','supplements']):
         raise AppError('未知待办操作。',404)
+    if path=='/api/outcomes' or path.startswith('/api/outcomes/'):
+        if (method,path) in (('GET','/api/outcomes'),('POST','/api/outcomes/report')):
+            return set()
+        if (method,path)==('POST','/api/outcomes/export'):
+            return {'export'}
+        if (method,path)==('POST','/api/outcomes/attribute'):
+            return {'investigate'}
+        raise AppError('未知治理成效操作。',404)
     if path=='/api/hub' or path.startswith('/api/hub/'):
         if (method,path)==('GET','/api/hub'):
             return set()
