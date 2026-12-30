@@ -112,7 +112,13 @@ with TemporaryDirectory() as root, ThreadingHTTPServer(('127.0.0.1',0),Handler) 
     await click('#tl-pin');await wait('#tl-group-favorites a[href="#chain"]');
     await click('#tl-collapse');
     await el(group('monitor')).focus();await wait('#tl-nav-tip');
+    // A queued scroll following focus must not dismiss the keyboard hint.
+    await el('#primary').evaluate(nav=>nav.dispatchEvent(new Event('scroll')));
+    assert.ok(await el('#tl-nav-tip').isVisible());
     assert.equal(await el('#tl-nav-tip').innerText(),'资产与风险');
+    await press('Escape');
+    await el('#primary').evaluate(nav=>nav.dispatchEvent(new Event('scroll')));
+    assert.ok(await el('#tl-nav-tip').isHidden());
     assert.equal(await el(group('monitor')).getAttribute('aria-current'),'location');
     await page.reload();await wait('body.tl-compact #tl-collapse[aria-expanded=false]');
     await click(group('favorites'));await wait('#tl-group-favorites a[href="#chain"]');

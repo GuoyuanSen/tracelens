@@ -449,7 +449,7 @@ export function createShell({state,api,modal,closeModal,toast}){
       const i=links.indexOf(row?.querySelector('a')||e.target);
       const index=({Home:0,End:links.length-1,ArrowDown:i+1,ArrowUp:i-1})[e.key];
       const link=links[(index+links.length)%links.length];
-      link.focus({preventScroll:true});reveal(link);
+      reveal(link);link.focus({preventScroll:true});
     }else if(e.key==='ArrowRight'&&button){
       e.preventDefault();
       if(button.getAttribute('aria-expanded')!=='true')showGroup(button,true);
@@ -463,19 +463,27 @@ export function createShell({state,api,modal,closeModal,toast}){
     }
   };
   const rail=document.querySelector('.tl-rail');
-  function hint(e){
-    const item=e.target.closest('[data-label]');
-    if(!desktop.matches||!compact||!item)return;
+  function hint(item){
+    if(!desktop.matches||!compact||!item){tip.hidden=true;return}
     const rect=item.getBoundingClientRect();
+    if(top.contains(item)){
+      const bounds=top.getBoundingClientRect();
+      if(rect.bottom<=bounds.top||rect.top>=bounds.bottom){tip.hidden=true;return}
+    }
     tip.textContent=item.dataset.label;
     tip.style.top=Math.min(innerHeight-38,Math.max(6,rect.top+(rect.height-32)/2))+'px';
     tip.hidden=false;
   }
-  rail.addEventListener('focusin',hint);
-  rail.addEventListener('mouseover',hint);
+  function focusedHint(){
+    // Scrolling a freshly focused entry into view can fire after focusin.
+    const active=document.activeElement;
+    hint(rail.contains(active)?active.closest('[data-label]'):null);
+  }
+  rail.addEventListener('focusin',focusedHint);
+  rail.addEventListener('mouseover',e=>hint(e.target.closest('[data-label]')));
   rail.addEventListener('focusout',()=>tip.hidden=true);
-  rail.addEventListener('mouseout',()=>tip.hidden=true);
-  top.onscroll=()=>tip.hidden=true;
+  rail.addEventListener('mouseout',()=>{if(!tip.hidden)focusedHint()});
+  top.onscroll=()=>{if(!tip.hidden)focusedHint()};
   desktop.addEventListener('change',paint);
   window.addEventListener('resize',revealCurrent);
   // A login in another tab can replace a Team session without a tenant switch.
